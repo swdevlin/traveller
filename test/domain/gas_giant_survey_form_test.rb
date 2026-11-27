@@ -119,21 +119,17 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_equal %w[1G 2G 3G 4G 5G 6G], all.grep(/\A\dG\z/)
   end
 
-  test 'counts the moons in all, of size 1 or larger, of size S and of size 0' do
-    all = texts
+  test 'counts the moons in all, of size 1 or larger, of size S and of size 0, on the heading line' do
+    line = texts.find { |text| text.start_with?('TOTAL MOONS: ') }
 
-    assert_equal ['TOTAL MOONS', 'SIZE 1+', 'SIZE S', 'SIZE 0'], all.grep(/\A(TOTAL MOONS|SIZE [0-9S+]+)\z/)
-    assert_equal '4', value_after('TOTAL MOONS', all)
-    assert_equal '1', value_after('SIZE 1+', all)
-    assert_equal '2', value_after('SIZE S', all)
-    assert_equal '1', value_after('SIZE 0', all)
+    assert_equal 'TOTAL MOONS: 4  ·  SIZE 1+: 1  ·  SIZE S: 2  ·  SIZE 0: 1', line
   end
 
   test 'rings are counted when there are any' do
-    assert_not_includes texts, 'RINGS'
+    assert_not(texts.any? { |text| text.include?('RINGS:') })
 
     Ring.new(star_system: @system, orbiting: @giant, orbit: 1.5, span: 0.5).save!(validate: false)
-    assert_equal '1', value_after('RINGS')
+    assert(texts.any? { |text| text.end_with?('RINGS: 1') })
   end
 
   test 'moons are listed in order of their distance from the gas giant' do
@@ -173,7 +169,7 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_operator bottom, :<=, page.height - GasGiantSurveyForm::MARGIN + 0.01
     assert(all.any? { |text| text.match?(/\A\+ \d+ more\z/) })
     assert_includes all, '12,000', 'the largest moon is always listed'
-    assert_equal '85', value_after('TOTAL MOONS', all)
+    assert(all.any? { |text| text.start_with?('TOTAL MOONS: 85') })
   end
 
   test 'the port briefing holds the player notes and never the referee notes' do

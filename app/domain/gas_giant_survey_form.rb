@@ -54,14 +54,15 @@ class GasGiantSurveyForm < WorldSurveyForm
     return y unless moon_orbit_image
 
     href, aspect = moon_orbit_image
-    @items << text(left + frame_width, y + 2.4, 'NOT TO SCALE', size: 1.7, fill: :muted, anchor: 'end')
     top = y + HEADING_HEIGHT
     room = [bottom - top - comments_reserve - TABLE_MIN_HEIGHT, [left_end - top, DIAGRAM_MIN_HEIGHT].max].min
     image_width = [frame_width, room * aspect].min
     image_height = image_width / aspect
     @items << HandoutCanvas::Image.new(x: left + ((frame_width - image_width) / 2), y: top, width: image_width,
                                        height: image_height, href: href)
-    top + image_height + SECTION_GAP
+    caption_x = left + ((frame_width + image_width) / 2)
+    @items << text(caption_x, top + image_height + 2.4, 'NOT TO SCALE', size: 1.7, fill: :muted, anchor: 'end')
+    top + image_height + HEADING_HEIGHT + SECTION_GAP
   end
 
   def moon_orbit_image
