@@ -30,7 +30,7 @@ class StarSurveyFormTest < ActiveSupport::TestCase
 
   def texts(star = @primary) = form(star).pages.first.items.grep(HandoutCanvas::Text).map(&:text)
 
-  def schematic(star = @primary) = form(star).pages.first.items.grep(HandoutCanvas::Subway).first
+  def orbit_map(star = @primary) = form(star).pages.first.items.grep(HandoutCanvas::Image).first
 
   def value_after(label, all = texts) = all[all.index(label) + 1]
 
@@ -38,7 +38,7 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     all = texts
 
     assert_includes all, 'CAMPAIGN ONE // IISS CLASS IV SURVEY · STAR'
-    assert_includes all, 'FORM 0407F-IV PART P'
+    assert_includes all, 'FORM 0407F-IV PART S'
     assert_equal "zed-#{@primary.reload.orbit_sequence.downcase}-class-iv-star-survey.pdf", form.filename
   end
 
@@ -70,9 +70,9 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_not_includes all, 'SYSTEM AGE (GYR)'
   end
 
-  test 'is a single page with no map' do
+  test 'is a single page with no surface map' do
     assert_equal 1, form.pages.size
-    assert_empty form.pages.first.items.grep(HandoutCanvas::Image)
+    assert_not_includes texts, 'SURFACE MAP'
   end
 
   test 'stellar properties' do
@@ -92,13 +92,19 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_equal 'K8 V', value_after('STARS IN ORBIT', all)
   end
 
-  test 'a star that orbits another has its orbit and names the star it orbits' do
+  test 'a star that orbits another has its orbit, led by the star it orbits' do
     all = texts(@secondary)
 
     assert_includes all, 'ORBIT'
-    assert_equal 'G7 V', value_after('ORBITING', all)
+    assert_equal 'G7 V', value_after('STAR', all)
+    assert_operator all.index('ORBIT'), :<, all.index('STAR')
+    assert_operator all.index('STAR'), :<, all.index('ORBIT#')
+    assert_not_includes all, 'ORBITING'
     assert_equal '6.1', value_after('ORBIT#', all)
     assert_equal '5.68', value_after('AU', all)
+
+    @primary.update!(name: 'Wolfgang Amadeus Mozart')
+    assert_equal 'Wolfgang Amade... (G7 V)', value_after('STAR', texts(@secondary))
   end
 
   test 'the habitable zone is part of the stellar properties, with the age' do
@@ -124,32 +130,71 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_includes texts, 'ORBITING BODIES'
   end
 
-  test 'the orbiting bodies have one heading, with the schematic above the table and under the properties' do
+  test 'the orbiting bodies have one heading, with the orbit map in the left column and the table in the right' do
     page = form.pages.first
     texts = page.items.grep(HandoutCanvas::Text)
-    map = page.items.grep(HandoutCanvas::Subway).first
+    map = page.items.grep(HandoutCanvas::Image).sole
     properties = texts.find { |item| item.text == 'STELLAR PROPERTIES' }
     heading = texts.find { |item| item.text == 'ORBITING BODIES' }
     table = texts.find { |item| item.text == 'OBJECT' }
+    half = (page.width - (2 * StarSurveyForm::MARGIN) - StarSurveyForm::COLUMN_GAP) / 2
 
-    assert map, 'expected a schematic'
+    assert_empty page.items.grep(HandoutCanvas::Subway), 'the orbit map, not the schematic'
     assert_equal 1, texts.count { |item| item.text == 'ORBITING BODIES' }
-    assert_not_includes texts.map(&:text), 'ORBITING OBJECTS'
-    assert_in_delta page.width - (2 * StarSurveyForm::MARGIN), map.width, 0.001
     assert_operator properties.y, :<, heading.y
     assert_operator heading.y, :<, map.y
-    assert_operator map.y + map.height, :<=, table.y
+    assert_operator map.x + map.width, :<=, StarSurveyForm::MARGIN + half + 0.001, 'the map is in the left column'
+    assert_operator table.x, :>=, StarSurveyForm::MARGIN + half, 'the table is in the right column'
+    assert_in_delta map.y, table.y, 3.0, 'side by side'
   end
 
-  test 'the schematic holds the star\'s own objects but not those orbiting a star that orbits it' do
-    secondary_planet = StellarObject.new(star_system: @system, orbiting: @secondary, orbit: 0.5, au: 0.5,
-                                         eccentricity: 0.1, size_code: '5', type: 'TerrestrialPlanet')
-    secondary_planet.save!(validate: false)
-    targets = schematic.layout.nodes.filter_map(&:url_target)
+  test 'the orbiting bodies are counted on the heading line' do
+    assert_includes texts, 'TOTAL BODIES: 3  ·  GAS GIANTS: 1  ·  PLANETOID BELTS: 0  ·  TERRESTRIALS: 2'
+  end
 
-    assert_includes targets, @near
-    assert_includes targets, @secondary
-    assert_not_includes targets, secondary_planet
+  test 'the orbit map is captioned not to scale beneath it, at its right' do
+    page = form.pages.first
+    map = orbit_map
+    caption = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'NOT TO SCALE' }
+
+    assert_not_includes texts, 'MAP NOT TO SCALE'
+    assert_operator caption.y, :>, map.y + map.height
+    assert_in_delta map.x + map.width, caption.x, 0.001
+  end
+
+  test 'the orbiting bodies table leads with the object and its SAH/UWP, and has no orbit number, moons or notes' do
+    all = texts
+    headings = %w[OBJECT SAH/UWP AU ECC PERIOD]
+
+    assert_equal headings, all.select { |text| headings.include?(text) }.uniq
+    %w[ORBIT# SUB MOONS NOTES].each { |heading| assert_not_includes all, heading }
+  end
+
+  test 'a gas giant\'s SAH/UWP is its size in words, and a belt\'s is its UWP' do
+    belt = add_planet('PlanetoidBelt', 2.0)
+    OrbitSequenceAssigner.new(@system).assign!
+    all = texts
+    assert_includes all, 'Gas giant', 'a gas giant of unknown size'
+    assert_includes all, '000', 'a belt with no UWP'
+
+    @giant.update_columns(data: @giant.data.merge('code' => 'GL'))
+    belt.update_columns(uwp: 'C000437-9')
+    all = texts
+
+    assert_includes all, 'Large gas giant'
+    assert_includes all, 'C000437-9'
+    sahs = SurveyObjectRows.new(@system.reload).rows_orbiting(@primary).map(&:sah)
+    assert_includes sahs, '000', 'the Class II/III survey keeps the codes'
+    assert(sahs.any? { |sah| sah.start_with?('GL') })
+  end
+
+  test 'the table spans the page when the orbit map cannot be drawn' do
+    without_map = Class.new(StarSurveyForm) { private def orbit_map_image = nil }
+    page = without_map.new(@primary.reload, @campaign).pages.first
+    table = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'OBJECT' }
+
+    assert_empty page.items.grep(HandoutCanvas::Image)
+    assert_in_delta StarSurveyForm::MARGIN, table.x, 3.0
   end
 
   test 'a star with no jump shadow recorded has no jump shadow section' do
@@ -170,9 +215,9 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_equal '28.328d', SurveyObjectRows.new(@system).rows_orbiting(@primary).first.period
   end
 
-  test 'a star with nothing in orbit has neither the table nor the schematic' do
+  test 'a star with nothing in orbit has neither the table nor the orbit map' do
     assert_not_includes texts(@secondary), 'ORBITING BODIES'
-    assert_nil schematic(@secondary)
+    assert_nil orbit_map(@secondary)
   end
 
   test 'a long list of bodies fits the page and says how many are left out' do
@@ -181,7 +226,7 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 
     assert_operator bottom, :<=, page.height - StarSurveyForm::MARGIN + 0.01
-    assert(page.items.grep(HandoutCanvas::Text).any? { |text| text.text.match?(/\A\d+ more bodies not shown\z/) })
+    assert(page.items.grep(HandoutCanvas::Text).any? { |text| text.text.match?(/\A\+ \d+ more\z/) })
   end
 
   test 'the port briefing holds the player notes and never the referee notes' do

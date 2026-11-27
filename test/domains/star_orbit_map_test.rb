@@ -187,6 +187,18 @@ class StarOrbitMapTest < ActiveSupport::TestCase
     assert_not_includes svg, 'var(--'
   end
 
+  test 'distances can be left off, and the labels given their own colour and size, for a printed map' do
+    create_giant('Giant', 1)
+
+    default = parse(StarOrbitMap.new(@star.reload))
+    printed = StarOrbitMap.new(@star, show_distances: false, label_fill: '#111111', label_size: 17).to_svg
+
+    assert_equal 1, default.css('text.orbit-au').size
+    assert_empty Nokogiri::XML(printed).css('text.orbit-au')
+    assert_includes printed, 'font-size: 17px; fill: #111111;'
+    assert_includes printed, 'font-size: 18px; fill: #111111;'
+  end
+
   test 'inline images replaces image references with data uris' do
     create_giant('Giant', 1)
 

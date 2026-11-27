@@ -9,7 +9,8 @@
 # SAH/UWP is the whole UWP of a world that has one, else its size, atmosphere and hydrographics (`?` where not yet
 # known), `G` and the size class and diameter in Earth diameters for a gas giant, and 000 for a belt. Notes holds a gas
 # giant's mass in Earths (⊕), HZ for a world in the habitable zone, Rnn for rings, then a code for each moon: its
-# size, or its SAH for one with a row of its own (marked * for the main world).
+# size, or its SAH for one with a row of its own (marked * for the main world). With `spelled_out`, a gas giant's
+# SAH/UWP is its size in words (Large gas giant), for a table with room for it, and a belt's is its UWP if it has one.
 class SurveyObjectRows
   include SurveyFormatting
 
@@ -22,11 +23,13 @@ class SurveyObjectRows
   EARTH_DIAMETER_KM = 12_742.0
   MAIN_WORLD_MARK = '*'
   BELT_SAH = '000'
+  GAS_GIANT_SPELLED_OUT = 'gas giant'
 
   # With `whole_days`, a period that is in days is given to the nearest day.
-  def initialize(star_system, whole_days: false)
+  def initialize(star_system, whole_days: false, spelled_out: false)
     @system = star_system
     @whole_days = whole_days
+    @spelled_out = spelled_out
     @main_world_id = star_system.main_world_id
   end
 
@@ -36,8 +39,12 @@ class SurveyObjectRows
 
   # The rows for the planets, belts and gas giants that orbit the given star, nearest first.
   def rows_orbiting(star)
+    bodies_orbiting(star).map { |planet| planet_row(planet) }
+  end
+
+  # The planets, belts and gas giants that orbit the given star, nearest first.
+  def bodies_orbiting(star)
     planets.select { |planet| planet.orbiting_id == star.id }.sort_by { |planet| planet.orbit.to_f }
-           .map { |planet| planet_row(planet) }
   end
 
   private
@@ -112,7 +119,8 @@ class SurveyObjectRows
   end
 
   def sah(body)
-    return BELT_SAH if body.is_a?(PlanetoidBelt)
+    return (@spelled_out && body.uwp.presence) || BELT_SAH if body.is_a?(PlanetoidBelt)
+    return spelled_out_gas_giant(body) if body.is_a?(GasGiant) && @spelled_out
     return gas_giant_sah(body) if body.is_a?(GasGiant)
     return body.uwp if body.uwp.present?
 
@@ -122,6 +130,11 @@ class SurveyObjectRows
   def gas_giant_sah(giant)
     diameter = giant.diameter ? hex((giant.diameter / EARTH_DIAMETER_KM).round) : UNKNOWN
     "G#{giant.code.to_s[1] || UNKNOWN}#{diameter}"
+  end
+
+  # "Large gas giant", or just "Gas giant" if its size is not known.
+  def spelled_out_gas_giant(giant)
+    [GasGiant::SIZES[giant.code], GAS_GIANT_SPELLED_OUT].compact.join(' ').upcase_first
   end
 
   def hex(code) = code.nil? ? UNKNOWN : HexDigit.hex_digit(code)

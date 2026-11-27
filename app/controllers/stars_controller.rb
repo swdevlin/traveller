@@ -41,11 +41,11 @@ class StarsController < ApplicationController
     send_subway_map
   end
 
-  # GET /stars/1/survey_form.pdf: a Class IV survey of the star, adapted from the Class IV Part P world form, with a
-  # schematic of what orbits the star across the top. It reuses
+  # GET /stars/1/survey_form.pdf: a Class IV survey of the star, adapted from the Class IV Part P world form, with the
+  # star's orbit map beside a table of what orbits it. It reuses
   # the star system handout's SVG template, which draws whatever primitives it is given.
   def survey_form
-    form = StarSurveyForm.new(@star, current_campaign, theme: helpers.current_theme, moons: map_moons_mode)
+    form = StarSurveyForm.new(@star, current_campaign, theme: helpers.current_theme)
     @handout = form.pages.first
     svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
 

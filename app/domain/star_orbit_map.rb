@@ -58,6 +58,10 @@ class StarOrbitMap
 
   BODY_TYPES = %w[GasGiant TerrestrialPlanet PlanetoidBelt Planetoid].freeze
 
+  # Label sizes, in the map's own pixels. A star's label is this much larger than a body's.
+  BODY_LABEL_PX = 11
+  STAR_LABEL_EXTRA_PX = 1
+
   Child = Struct.new(:object, :x_km, :y_km, :au, :orbit, :eccentricity, :synthetic_index) do
     # Real distance from the star, in AU.
     def au_dist
@@ -75,11 +79,17 @@ class StarOrbitMap
   # link_builder: callable taking an object (a Star or any other stellar object) and returning
   #   its URL, or nil for no link. With no builder the SVG has no links at all.
   # inline_images: embed the object images as data URIs, for an SVG served on its own.
-  def initialize(star, theme: OrbitMapTheme::DEFAULT, link_builder: nil, inline_images: false)
+  # show_distances: label each body with its distance in AU, beneath it.
+  # label_fill, label_size: the colour (the theme's highlight if nil) and size of the labels, for a printed map.
+  def initialize(star, theme: OrbitMapTheme::DEFAULT, link_builder: nil, inline_images: false, show_distances: true,
+                 label_fill: nil, label_size: BODY_LABEL_PX)
     @star = star
     @palette = OrbitMapTheme.palette(theme)
     @link_builder = link_builder
     @inline_images = inline_images
+    @show_distances = show_distances
+    @label_fill = label_fill
+    @label_size = label_size
 
     children = build_children
     belt_ids = children.filter_map { |c| c.object.id if c.object.type == 'PlanetoidBelt' }
@@ -352,10 +362,10 @@ class StarOrbitMap
       return [%(<text x="#{n(placement.x)}" y="#{label_y}" text-anchor="middle" class="sm-star-label">#{esc(star_label(object))}</text>)]
     end
 
-    [
-      %(<text x="#{n(placement.x)}" y="#{label_y}" text-anchor="middle" class="orbit-body-label">#{esc(body_label(object))}</text>),
-      %(<text x="#{n(placement.x)}" y="#{n(placement.y + radius + 12)}" text-anchor="middle" class="orbit-au">#{format_au(placement.child.au_dist)}</text>)
-    ]
+    labels = [%(<text x="#{n(placement.x)}" y="#{label_y}" text-anchor="middle" class="orbit-body-label">#{esc(body_label(object))}</text>)]
+    return labels unless @show_distances
+
+    labels << %(<text x="#{n(placement.x)}" y="#{n(placement.y + radius + 12)}" text-anchor="middle" class="orbit-au">#{format_au(placement.child.au_dist)}</text>)
   end
 
   def star_label(star)
@@ -423,8 +433,8 @@ class StarOrbitMap
   def style
     <<~SVG.chomp
       <style>
-        .sm-star-label { font-family: "Tomorrow", system-ui, sans-serif; font-size: 12px; fill: #{@palette.highlight}; font-weight: 600; letter-spacing: 0.04em; }
-        .orbit-body-label { font-family: ui-monospace, monospace; font-size: 11px; fill: #{@palette.highlight}; }
+        .sm-star-label { font-family: "Tomorrow", system-ui, sans-serif; font-size: #{@label_size + STAR_LABEL_EXTRA_PX}px; fill: #{label_fill}; font-weight: 600; letter-spacing: 0.04em; }
+        .orbit-body-label { font-family: ui-monospace, monospace; font-size: #{@label_size}px; fill: #{label_fill}; }
         .orbit-au { font-family: ui-monospace, monospace; font-size: 10px; fill: #{@palette.fg_muted}; }
         .orbit-node { cursor: pointer; }
         .orbit-node:hover circle, .orbit-node:hover image { opacity: 0.75; }
@@ -432,6 +442,8 @@ class StarOrbitMap
       </style>
     SVG
   end
+
+  def label_fill = @label_fill || @palette.highlight
 
   def n(value)
     value.round(2)
