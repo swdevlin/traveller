@@ -202,6 +202,24 @@ class StellarObjectsController < ApplicationController
                                     filename: @stellar_object.map_download_filename(extension)
   end
 
+  # GET /stellar_objects/1/survey_form.pdf: the IISS Class IV survey of a terrestrial planet (form 0407F-IV PART P, with its
+  # surface map if it has one). It reuses the star system handout's SVG
+  # template, which draws whatever primitives it is given.
+  def survey_form
+    form = survey_form_for(@stellar_object)
+    unless form
+      return redirect_to stellar_object_path(@stellar_object),
+                         alert: 'A Class IV survey can only be printed for a terrestrial planet.'
+    end
+
+    svgs = form.pages.map do |page|
+      @handout = page
+      render_to_string('star_systems/handout', formats: [:svg], layout: false)
+    end
+
+    send_data SvgPdf.render_pages(svgs), type: 'application/pdf', disposition: 'attachment', filename: form.filename
+  end
+
   # POST /stellar_objects/1/generate_map
   def generate_map
     unless @stellar_object.try(:map_supported?)
@@ -293,6 +311,13 @@ class StellarObjectsController < ApplicationController
       json = render_to_string(partial: 'stellar_objects/stellar_object', formats: [:json],
                               locals: { stellar_object: @stellar_object })
       JSON.parse(json)
+    end
+
+    def survey_form_for(body)
+      theme = helpers.current_theme
+      case body
+      when TerrestrialPlanet then WorldSurveyForm.new(body, current_campaign, theme: theme)
+      end
     end
 
     def sti_class

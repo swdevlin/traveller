@@ -107,6 +107,20 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
                   text: /Class II\/III survey/
   end
 
+  test 'actions menu offers the main world survey when the main world is a terrestrial planet' do
+    planet = TerrestrialPlanet.new(star_system: @star_system, orbiting: stars(:star_one), orbit: 2.0, eccentricity: 0.1)
+    planet.save!(validate: false)
+
+    get star_system_url(@star_system)
+    assert_select 'a', text: /Main world Class IV survey/, count: 0
+
+    @star_system.update!(main_world: planet)
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(planet, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Main world Class IV survey/
+  end
+
   test 'actions menu offers the survey form' do
     get star_system_url(@star_system)
 

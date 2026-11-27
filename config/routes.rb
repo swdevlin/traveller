@@ -171,6 +171,7 @@ Rails.application.routes.draw do
         post :upload_map
         delete :clear_map
         get  :map
+        get  :survey_form
         get  :daily_traffic
         post :generate_daily_traffic
         get  :moon_orbit_map
