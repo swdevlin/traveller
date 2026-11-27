@@ -217,6 +217,7 @@ Rails.application.routes.draw do
         post :advance_orbits
         get  :map
         get  :handout
+        get  :survey_form
         get  :select_main_world
         patch :set_main_world
         patch :update

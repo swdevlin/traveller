@@ -81,6 +81,23 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_match(/handout\.pdf/, response.headers['Content-Disposition'])
   end
 
+  test 'survey form renders a PDF' do
+    get survey_form_star_system_url(@star_system, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+    assert_match(/class-0-i-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'actions menu offers the survey form' do
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{survey_form_star_system_path(@star_system, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class 0\/I survey/
+  end
+
   test 'handout records a tracking event for the campaign and system' do
     # Ahoy skips bot-looking user agents, which includes the Rails test client's default.
     browser = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
