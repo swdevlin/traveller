@@ -203,13 +203,13 @@ class StellarObjectsController < ApplicationController
   end
 
   # GET /stellar_objects/1/survey_form.pdf: the IISS Class IV survey of a terrestrial planet (form 0407F-IV PART P, with its
-  # surface map if it has one). It reuses the star system handout's SVG
+  # surface map if it has one) or of a planetoid belt (form 0407K-IV PART P.B). It reuses the star system handout's SVG
   # template, which draws whatever primitives it is given.
   def survey_form
     form = survey_form_for(@stellar_object)
     unless form
       return redirect_to stellar_object_path(@stellar_object),
-                         alert: 'A Class IV survey can only be printed for a terrestrial planet.'
+                         alert: 'A Class IV survey can only be printed for a terrestrial planet or a planetoid belt.'
     end
 
     svgs = form.pages.map do |page|
@@ -317,6 +317,7 @@ class StellarObjectsController < ApplicationController
       theme = helpers.current_theme
       case body
       when TerrestrialPlanet then WorldSurveyForm.new(body, current_campaign, theme: theme)
+      when PlanetoidBelt then PlanetoidBeltSurveyForm.new(body, current_campaign, theme: theme)
       end
     end
 

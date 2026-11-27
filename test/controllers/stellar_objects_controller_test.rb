@@ -496,12 +496,32 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     assert_match(/class-iv-survey\.pdf/, response.headers['Content-Disposition'])
   end
 
+  test 'survey form renders a PDF for a planetoid belt' do
+    belt = stellar_objects(:planetoids_test_belt)
+
+    get survey_form_stellar_object_url(belt, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-iv-belt-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'a planetoid belt offers its survey form in the handouts menu' do
+    belt = stellar_objects(:planetoids_test_belt)
+
+    get stellar_object_url(belt)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(belt, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
   test 'survey form is refused for other kinds of object' do
     gas_cloud = stellar_objects(:rogue)
     get survey_form_stellar_object_url(gas_cloud, format: :pdf)
 
     assert_redirected_to stellar_object_path(gas_cloud)
-    assert_match(/terrestrial planet/, flash[:alert])
+    assert_match(/terrestrial planet or a planetoid belt/, flash[:alert])
   end
 
   test 'a terrestrial planet offers its survey form in the handouts menu' do
