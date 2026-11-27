@@ -38,6 +38,8 @@ class PlanetoidBeltSurveyForm < WorldSurveyForm
   ].freeze
   private_constant :SECTION_PAIRS
 
+  # No column beside a moon diagram: all the sections are in pairs.
+  def column_sections = []
   def section_pairs = SECTION_PAIRS
 
   # A belt has no map.

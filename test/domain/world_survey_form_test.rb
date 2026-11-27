@@ -54,11 +54,42 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal [210.0, 297.0], [form.width, form.height]
   end
 
-  test 'shows the headline figures' do
+  test 'the star is in the orbit section, with no row of system fields under the title' do
     all = texts
 
-    assert_equal '6.3', value_after('SYSTEM AGE (GYR)', all)
-    assert_equal 'G7 V', value_after('PRIMARY OBJECT(S)', all)
+    assert_equal 'G7 V', value_after('STAR', all)
+    assert_operator all.index('ORBIT'), :<, all.index('STAR')
+    %w[PRIMARY\ OBJECT(S) SYSTEM\ AGE\ (GYR) TRAVEL\ ZONE].each { |label| assert_not_includes all, label }
+  end
+
+  test 'the location line is just the sector and hex address' do
+    parsec = @system.parsec
+    all = texts
+
+    assert_includes all, "#{parsec.sector.name} · #{parsec.hex_code}"
+    assert_not(all.any? { |text| text.include?('subsector') })
+  end
+
+  test 'size comes before orbit, and the jump shadow is under the rotation' do
+    all = texts
+
+    assert_operator all.index('SIZE'), :<, all.index('ORBIT')
+    assert_operator all.index('ROTATION'), :<, all.index('JUMP SHADOW')
+  end
+
+  test 'with moons, a diagram of them is drawn beside the properties, above the moons table' do
+    Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', diameter: 3000.0)
+        .save!(validate: false)
+    page = form.pages.first
+    diagram = page.items.grep(HandoutCanvas::Image).sole
+    items = page.items.grep(HandoutCanvas::Text)
+    y_of = ->(label) { items.find { |item| item.text == label }.y }
+
+    assert_operator diagram.x, :>, page.width / 2 - 10, 'in the right column'
+    assert_operator diagram.y + diagram.height, :<=, y_of.call('MOONS')
+    assert_operator y_of.call('JUMP SHADOW'), :>, y_of.call('ROTATION')
+    assert_equal items.find { |item| item.text == 'ROTATION' }.x, items.find { |item| item.text == 'JUMP SHADOW' }.x
+    assert_includes items.map(&:text), 'NOT TO SCALE'
   end
 
   test 'orbit and size' do
@@ -170,7 +201,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_includes all, 'ORBIT'
   end
 
-  test 'moons are listed as subordinates' do
+  test 'moons are listed, with their counts on the heading line' do
     Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, eccentricity: 0.25, size_code: '5', diameter: 3000.0,
              density: 0.9, mass: 0.02, period: 26.0).save!(validate: false)
     OrbitSequenceAssigner.new(@system).assign!
@@ -182,7 +213,11 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal '179,586', rows.first.orbit_km
     assert_equal '26 d', rows.first.period
     assert_equal '3,000', rows.first.diameter
-    assert_equal 'SUBORDINATES', texts.find { |text| text == 'SUBORDINATES' }
+
+    all = texts
+    assert_includes all, 'MOONS'
+    assert_includes all, 'MOON'
+    assert_includes all, 'TOTAL MOONS: 1  ·  SIZE 1+: 1  ·  SIZE S: 0'
   end
 
   test 'a moon period is in hours under a day, days under a year, and years beyond' do
@@ -219,19 +254,24 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_in_delta 0.5 * numbers.first.size * SvgMarkdownLayout::CHAR_RATIO, units.first.x - numbers.first.x, 0.001
   end
 
-  test 'the subordinates headings give their units, but the period gives its own' do
+  test 'the moons table headings give their units, but the period gives its own, and the orbit is in km only' do
     Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', diameter: 3000.0, period: 26.0)
         .save!(validate: false)
 
     all = texts
 
-    ['ORBIT (PD)', 'ORBIT (KM)', 'DIAMETER (KM)', 'DENSITY (⊕)', 'MASS (⊕)', 'PERIOD', 'SIZE (°)'].each do |heading|
+    ['ORBIT (KM)', 'DIAMETER (KM)', 'DENSITY (⊕)', 'MASS (⊕)', 'PERIOD', 'SIZE (°)'].each do |heading|
       assert_includes all, heading
     end
+    assert_not_includes all, 'ORBIT (PD)'
   end
 
-  test 'there are no subordinates without moons' do
-    assert_not_includes texts, 'SUBORDINATES'
+  test 'there are no moons section or diagram without moons' do
+    all = texts
+
+    assert_not_includes all, 'MOONS'
+    assert_not_includes all, 'NOT TO SCALE'
+    assert_empty form.pages.first.items.grep(HandoutCanvas::Image)
   end
 
   test 'a long list of moons fits the page and says how many are left out' do
@@ -295,19 +335,77 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_operator briefing.y, :<, page.height - WorldSurveyForm::MARGIN
   end
 
-  test 'a map goes on a second page when the survey page has no room for it' do
-    store_map
-    30.times do |index|
+  def add_moons(count)
+    count.times do |index|
       moon = Moon.new(star_system: @system, orbiting: @world, orbit: 2.0 + index, eccentricity: 0.1, size_code: '3',
                       diameter: 1000.0)
       moon.skip_import_callbacks = true
       moon.save!(validate: false)
     end
+  end
+
+  test 'the moons go on a second page when the survey page has no room for them and the map' do
+    store_map
+    add_moons(30)
+    pages = form.pages
+    first = texts(pages.first)
+    second = texts(pages.last)
+
+    assert_equal 2, pages.size
+    assert_includes first, 'SURFACE MAP'
+    assert_includes first, 'PORT BRIEFING'
+    assert_not_includes first, 'MOONS'
+    assert_not_includes first, 'NOT TO SCALE'
+    assert_equal 1, pages.first.items.grep(HandoutCanvas::Image).size, 'only the map'
+
+    assert_includes second, 'MOONS'
+    assert_includes second, 'NOT TO SCALE'
+    assert_not_includes second, 'SURFACE MAP'
+    assert_not_includes second, 'PORT BRIEFING'
+    diagram = pages.last.items.grep(HandoutCanvas::Image).sole
+    heading = pages.last.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }
+    assert_operator diagram.y + diagram.height, :<=, heading.y
+    half = (pages.last.width - (2 * WorldSurveyForm::MARGIN) - WorldSurveyForm::COLUMN_GAP) / 2
+    assert_operator diagram.width, :<=, half + 0.001, 'no larger than beside the properties'
+    assert_operator diagram.height, :<=, half + 0.001
+    assert_in_delta pages.last.width / 2, diagram.x + (diagram.width / 2), 0.001, 'centred'
+  end
+
+  test 'a long port briefing is set beside the map, so the map stays large' do
+    store_map
+    briefing = Array.new(8) { 'The thin atmosphere and oppressive heat make extended operations uncomfortable. ' * 2 }
+    @world.update_columns(player_notes: briefing.join("\n\n"))
+    page = form.pages.first
+    map = page.items.grep(HandoutCanvas::Image).sole
+    items = page.items.grep(HandoutCanvas::Text)
+    y_of = ->(label) { items.find { |item| item.text == label }.y }
+
+    assert_equal 1, form.pages.size
+    assert_equal y_of.call('SURFACE MAP'), y_of.call('PORT BRIEFING')
+    assert_operator items.find { |item| item.text == 'PORT BRIEFING' }.x, :>, map.x + map.width
+    assert_operator map.width, :>=, (page.width - (2 * WorldSurveyForm::MARGIN) - WorldSurveyForm::COLUMN_GAP) / 2 - 0.001
+  end
+
+  test 'a short port briefing stays below the map' do
+    @world.update_columns(data: {}, player_notes: 'Further investigation required')
+    store_map
+    page = form.pages.first
+    map = page.items.grep(HandoutCanvas::Image).sole
+    briefing = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'PORT BRIEFING' }
+
+    assert_operator briefing.y, :>, map.y + map.height
+  end
+
+  test 'the map goes on a second page when even moving the moons leaves it no room' do
+    store_map
+    add_moons(3)
+    @world.update_columns(player_notes: Array.new(60) { |index| "Line #{index} of the briefing." }.join("\n\n"))
     pages = form.pages
 
     assert_equal 2, pages.size
-    assert_empty pages.first.items.grep(HandoutCanvas::Image)
-    assert_equal 1, pages.last.items.grep(HandoutCanvas::Image).size
+    assert_includes texts(pages.first), 'MOONS'
+    assert_not_includes texts(pages.first), 'SURFACE MAP'
     assert_includes texts(pages.last), 'SURFACE MAP'
+    assert_not_includes texts(pages.last), 'MOONS'
   end
 end
