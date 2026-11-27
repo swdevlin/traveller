@@ -1,0 +1,125 @@
+# frozen_string_literal: true
+
+# Composes the Class IV survey of a star as a page of HandoutCanvas primitives for star_systems/handout.svg.erb to draw
+# and SvgPdf to turn into a PDF. The World Builder's Handbook has no form of its own for a star, so this adapts its
+# Class IV Part P world form (form 0407F-IV PART P; see WorldSurveyForm, which it extends).
+#
+# A star has no primary object, travel zone or system age of its own to show: the title block is the star's name (or
+# its class, if it has none) over its sector and hex. Then come the star's properties, including its age and its
+# habitable zone centre orbit and minimum allowable orbit, its orbit round the star it orbits if it is not the
+# primary, and its jump shadow; then, under one heading, a schematic of the objects that orbit the star (as on the
+# star's page, so not those orbiting a star that orbits it) above a table of the planets, belts and gas giants that
+# orbit it, nearest first. If the table has room for only some of them, the last row counts the rest. A star with
+# nothing in orbit has neither. Like the other handouts it is for the players, so the port briefing holds the star's
+# player notes, never its referee notes.
+class StarSurveyForm < WorldSurveyForm
+  include SurveyFormSchematic
+
+  TITLE = 'IISS CLASS IV SURVEY · STAR'
+
+  BODY_COLUMNS = [
+    [:object, 'Object', 3.0], [:orbit, 'Orbit#', 2.2], [:au, 'AU', 2.2], [:eccentricity, 'Ecc', 1.8],
+    [:period, 'Period', 2.8], [:sah, 'SAH/UWP', 3.2], [:sub, 'Sub', 1.6], [:notes, 'Notes', 8.0]
+  ].freeze
+  BODY_TEXT_COLUMNS = %i[object period sah sub notes].freeze
+  BODY_FIT_COLUMNS = %i[notes].freeze
+  BODY_ROW_HEIGHT = 5.0
+
+  def initialize(star, campaign, theme: nil, moons: nil)
+    super(star, campaign, theme: theme)
+    @moons = moons
+  end
+
+  def filename
+    "#{world_name.parameterize}-class-iv-star-survey.pdf"
+  end
+
+  private
+
+  def title = TITLE
+
+  # The star's name, or its class if it has no name.
+  def heading_name = @world.name.presence || @world.spectral_classification
+
+  # The class goes at the right of the title block only when the title is a name and so does not say it already.
+  def header_profile = (['CLASS', @world.spectral_classification] if @world.name.present?)
+
+  def location_line
+    parsec = @system&.parsec
+    [parsec&.sector&.name, parsec&.hex_code].compact_blank.join(' · ')
+  end
+
+  # None: the primary object and the travel zone belong to the star system, and the age to the star's own properties.
+  def fields = []
+
+  # A primary star has no orbit, so its properties go beside the jump shadow; otherwise the jump shadow is on a line of
+  # its own under the properties and the orbit.
+  def section_pairs
+    if @parent
+      [[['Stellar properties', :stellar_cells], ['Orbit', :star_orbit_cells]], [['Jump shadow', :jump_shadow]]]
+    else
+      [[['Stellar properties', :stellar_cells], ['Jump shadow', :jump_shadow]]]
+    end
+  end
+
+  # A star has no map.
+  def map_image = nil
+
+  # A star's jump shadow is its own, as on its page; it is not reduced by the shadow of a star it orbits.
+  def jump_shadow_distance = @world.jump_shadow
+  def jump_shadow_source = nil
+
+  def compose
+    @items = []
+    y = compose_header(MARGIN)
+    y = compose_fields(y)
+    section_pairs.each { |pair| y = compose_section_pair(y, pair) }
+    y = compose_orbiting(y)
+    compose_comments(y)
+    compose_footer
+    @items
+  end
+
+  # The schematic of what orbits the star above the table of the bodies, under one heading.
+  def compose_orbiting(y)
+    rows = object_rows.rows_orbiting(@world)
+    return y if rows.empty?
+
+    top = compose_heading(y, 'Orbiting bodies')
+    @items << text(@width - MARGIN, y + 2.4, 'MAP NOT TO SCALE', size: 1.7, fill: :muted, anchor: 'end')
+    tables = ((rows.size + 1) * BODY_ROW_HEIGHT) + comments_height
+    top = compose_schematic(top, StarSystemMapLayout.for_star(@world, moons: @moons), tables, title: nil)
+    compose_row_table(top, nil, BODY_COLUMNS, rows, BODY_TEXT_COLUMNS, BODY_ROW_HEIGHT,
+                      fit_columns: BODY_FIT_COLUMNS) { |hidden| SurveyObjectRows::Row.new(notes: "#{hidden} more bodies not shown") }
+  end
+
+  def stellar_cells
+    [['Class', @world.spectral_classification], ['Colour', @world.colour.presence],
+     ['Temperature (K)', (whole(@world.temperature) if @world.temperature)],
+     ['Age (Gyr)', (decimal(@world.age) if @world.age)], ['Mass (☉)', (decimal(@world.mass, MASS_PRECISION) if @world.mass)],
+     ['Diameter (☉)', (decimal(@world.diameter, MASS_PRECISION) if @world.diameter)],
+     ['Luminosity (☉)', (decimal(@world.luminosity, 4) if @world.luminosity)],
+     ['HZCO', decimal(@world.hzco)], ['Minimum allowable orbit', decimal(@world.minimum_allowable_orbit), 2],
+     ['Protostar', @world.is_protostar ? 'Yes' : nil], ['Companion', @world.companion&.spectral_classification],
+     ['Stars in orbit', @world.stars.map(&:spectral_classification).join(', ').presence, 2]]
+  end
+
+  # Nothing for a primary star, which orbits nothing.
+  def star_orbit_cells
+    return [] unless @parent
+
+    [['Orbiting', @parent.spectral_classification], ['Orbit#', decimal(@world.orbit)], ['AU', decimal(@world.au, 3)],
+     ['Period', period_text], ['Inclination', degrees(@world.inclination)],
+     ['Eccentricity', decimal(@world.eccentricity)], ['Periapsis (au)', decimal(@world.periapsis)],
+     ['Apoapsis (au)', decimal(@world.apoapsis)]]
+  end
+
+  def object_rows = @object_rows ||= SurveyObjectRows.new(@system, whole_days: true)
+
+  # The nearest are the ones the table lists when it has room for only some.
+  def capped_rows(rows, capacity)
+    return rows if rows.size <= capacity
+
+    rows.first(capacity - 1) + [yield(rows.size - (capacity - 1))]
+  end
+end

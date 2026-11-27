@@ -248,6 +248,7 @@ Rails.application.routes.draw do
         get :map
         get :orbit_map
         get :orbit_map_modal
+        get :survey_form
       end
     end
 
