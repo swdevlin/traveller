@@ -321,11 +321,12 @@ class WorldSurveyForm
   # ---- subordinates --------------------------------------------------------------------------
 
   def subordinates_title = 'Subordinates'
+  def moon_columns = MOON_COLUMNS
 
   def subordinate_rows = @subordinate_rows ||= SurveySubordinateRows.new(@world)
 
   def compose_subordinates(y)
-    compose_row_table(y, subordinates_title, MOON_COLUMNS, subordinate_rows.rows, MOON_TEXT_COLUMNS,
+    compose_row_table(y, subordinates_title, moon_columns, subordinate_rows.rows, MOON_TEXT_COLUMNS,
                       MOON_ROW_HEIGHT) { |hidden| SurveySubordinateRows::Row.new(object: "+ #{hidden} more") }
   end
 

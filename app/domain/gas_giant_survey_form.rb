@@ -79,6 +79,9 @@ class GasGiantSurveyForm < WorldSurveyForm
 
   def subordinates_title = 'Moons'
 
+  # The orbit is in kilometres only, not also in planetary diameters.
+  def moon_columns = MOON_COLUMNS.reject { |key, *| key == :orbit_pd }
+
   # A gas giant has no map.
   def map_image = nil
 
