@@ -56,6 +56,17 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_equal 1, texts.count('CLASS'), 'the class is only in the size section'
   end
 
+  test 'the star is in the orbit section, with no row of system fields under the title' do
+    all = texts
+
+    assert_equal 'G7 V', value_after('STAR', all)
+    assert_operator all.index('ORBIT'), :<, all.index('STAR')
+    %w[PRIMARY\ OBJECT(S) SYSTEM\ AGE\ (GYR) TRAVEL\ ZONE].each { |label| assert_not_includes all, label }
+
+    @star.update!(name: 'Wolfgang Amadeus Mozart')
+    assert_equal 'Wolfgang Amade... (G7 V)', value_after('STAR')
+  end
+
   test 'the jump shadow is under the rotation' do
     items = form.pages.first.items.grep(HandoutCanvas::Text)
     y_of = ->(label) { items.find { |item| item.text == label }.y }
@@ -129,11 +140,12 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     %w[ATMOSPHERE HYDROGRAPHICS LIFE TEMPERATURE SURFACE\ MAP].each { |section| assert_not_includes all, section }
   end
 
-  test 'orbit, size and rotation' do
+  test 'size, orbit and rotation' do
     all = texts
 
+    assert_operator all.index('SIZE'), :<, all.index('ORBIT')
     assert_equal '5.2', value_after('ORBIT#', all)
-    assert_includes all.join(' '), '13.689y (5,000 d)'
+    assert_equal '13.689y', value_after('PERIOD', all)
     assert_equal 'GL — Large', value_after('CLASS', all.drop(all.index('SIZE')))
     assert_equal '152,904', value_after('DIAMETER (KM)', all)
     assert_equal '12', value_after('DIAMETER (⊕)', all)

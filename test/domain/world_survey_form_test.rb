@@ -96,11 +96,11 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal expected, value_after('ESCAPE V (KM/S)')
   end
 
-  test 'a period of a year or more is also given in days, unless it is very long' do
+  test 'a period of a year or more is given in years only' do
     assert_equal '294.026d', value_after('PERIOD')
 
     @world.update!(period: 800.0)
-    assert_equal '2.19y (800 d)', value_after('PERIOD')
+    assert_equal '2.19y', value_after('PERIOD')
 
     @world.update!(period: 400_000.0)
     assert_equal '1,095y', value_after('PERIOD')

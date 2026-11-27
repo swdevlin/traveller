@@ -35,9 +35,29 @@ class GasGiantSurveyForm < WorldSurveyForm
     [parsec&.sector&.name, parsec&.hex_code].compact_blank.join(' · ')
   end
 
+  # No row of fields under the title: the system's age and travel zone are left to the system form, and the star the
+  # gas giant orbits is in the orbit section.
+  def fields = []
+
+  # The orbit, led by the star it is around.
+  def orbit_cells
+    [['Star', primary_star_text, 2]] + super
+  end
+
+  # The star's name, if it has one, and its class. A long name is shortened, never the class.
+  def primary_star_text
+    return BLANK unless @parent.is_a?(Star)
+
+    classification = @parent.spectral_classification
+    return classification if @parent.name.blank?
+
+    name = @parent.name.truncate([FIELD_MAX_CHARACTERS - classification.length - 3, 1].max)
+    "#{name} (#{classification})"
+  end
+
   # Two columns. The left has the gas giant's own properties, with its jump shadow under the rotation; the right has the
   # moons: a diagram of their orbits.
-  LEFT_SECTIONS = [['Orbit', :orbit_cells], ['Size', :giant_size_cells], ['Rotation', :rotation_cells],
+  LEFT_SECTIONS = [['Size', :giant_size_cells], ['Orbit', :orbit_cells], ['Rotation', :rotation_cells],
                    ['Jump shadow', :jump_shadow]].freeze
   private_constant :LEFT_SECTIONS
 

@@ -169,10 +169,7 @@ class WorldSurveyForm
   end
 
   def period_text
-    days = @world.period
-    return if days.nil?
-
-    days < DAYS_PER_YEAR || days >= DAYS_PER_YEAR * WHOLE_YEARS_FROM ? period(days) : "#{period(days)} (#{decimal(days, 1)} d)"
+    period(@world.period) if @world.period
   end
 
   def size_cells
