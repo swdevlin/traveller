@@ -218,6 +218,7 @@ Rails.application.routes.draw do
         get  :map
         get  :handout
         get  :survey_form
+        get  :class_ii_survey_form
         get  :select_main_world
         patch :set_main_world
         patch :update

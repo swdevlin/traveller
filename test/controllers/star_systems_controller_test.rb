@@ -91,6 +91,22 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_match(/class-0-i-survey\.pdf/, response.headers['Content-Disposition'])
   end
 
+  test 'class II survey form renders a PDF' do
+    get class_ii_survey_form_star_system_url(@star_system, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-ii-iii-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'actions menu offers the class II survey form' do
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{class_ii_survey_form_star_system_path(@star_system, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class II\/III survey/
+  end
+
   test 'actions menu offers the survey form' do
     get star_system_url(@star_system)
 

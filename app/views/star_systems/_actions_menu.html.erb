@@ -46,6 +46,11 @@
                 class: item_class, role: 'menuitem', data: { turbo: false } do %>
       Class 0/I survey (PDF)
     <% end %>
+
+    <%= link_to class_ii_survey_form_star_system_path(star_system, format: :pdf),
+                class: item_class, role: 'menuitem', data: { turbo: false } do %>
+      Class II/III survey (PDF)
+    <% end %>
   <% end %>
 
   <div class='border-t border-outline mt-1 pt-1'>
