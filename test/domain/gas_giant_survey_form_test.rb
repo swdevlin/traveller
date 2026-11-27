@@ -91,6 +91,16 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_nil MoonOrbitImage.for(@giant.reload)
   end
 
+  test 'a trimmed moon orbit image drops the empty side of the canvas left by an eccentric orbit' do
+    @small_far.update_columns(eccentricity: 0.7)
+
+    _, square = MoonOrbitImage.for(@giant.reload, significant_only: false)
+    _, trimmed = MoonOrbitImage.for(@giant, significant_only: false, trim: true)
+
+    assert_in_delta 1.0, square, 0.001
+    assert_not_in_delta 1.0, trimmed, 0.05
+  end
+
   test 'is a single page with no map, and no world sections' do
     all = texts
 

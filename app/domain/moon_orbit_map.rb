@@ -15,7 +15,7 @@ class MoonOrbitMap
   include OrbitEllipse
 
   # Bump when the drawing changes, to invalidate cached output.
-  VERSION = 8
+  VERSION = 10
 
   PLANET_RADIUS = 36
   ORBIT_MIN_MOON_RADIUS = 10
@@ -27,8 +27,11 @@ class MoonOrbitMap
   EDGE_MARGIN = ORBIT_MAX_MOON_RADIUS + 36
   # Rough width of a character in the planet's name, to size the canvas to it when there are few moons.
   PLANET_LABEL_CHAR_PX = 10
+  # With no distance text under the moons, only the name above needs room beyond the largest moon.
+  COMPACT_EDGE_MARGIN = ORBIT_MAX_MOON_RADIUS + 26
   # Large enough that neighbouring rings clear the largest moon and its labels.
   RING_SPACING_PX = 72
+  MOON_LABEL_PX = 13
   GOLDEN_ANGLE = 2.399963
 
   Placement = Struct.new(:body, :x, :y, :pixel_r, :ellipse)
@@ -38,8 +41,11 @@ class MoonOrbitMap
   # link_builder: callable taking a moon and returning its URL, or nil for no link.
   # inline_images: embed the object images as data URIs, for an SVG served or rasterised on its own.
   def initialize(planet, significant_only: false, theme: OrbitMapTheme::DEFAULT, link_builder: nil, inline_images: false,
-                 show_label: true)
+                 show_label: true, show_distances: true, label_fill: nil, label_size: MOON_LABEL_PX)
     @planet = planet
+    @show_distances = show_distances
+    @label_fill = label_fill
+    @label_size = label_size
     @show_label = show_label
     @palette = OrbitMapTheme.palette(theme)
     @link_builder = link_builder
@@ -50,12 +56,13 @@ class MoonOrbitMap
 
     # The outermost ring sits one margin in from the edge, so the canvas fits the rings snugly.
     @step = RING_SPACING_PX
-    rings_half = INNER_PX + (@step * [@moons.size - 1, 0].max) + EDGE_MARGIN
+    @edge_margin = show_distances ? EDGE_MARGIN : COMPACT_EDGE_MARGIN
+    rings_half = INNER_PX + (@step * [@moons.size - 1, 0].max) + @edge_margin
     label_half = (@show_label ? @planet.display_name.to_s.length : 0 * PLANET_LABEL_CHAR_PX / 2.0) + 8
     @center = 0
     @placements = @moons.each_with_index.map { |moon, i| place(moon, i) }
     # An eccentric orbit swings out past its ring, so the canvas has to hold the widest apoapsis.
-    reach_half = @placements.map { |p| p.ellipse[:reach] + EDGE_MARGIN }.max.to_f
+    reach_half = @placements.map { |p| p.ellipse[:reach] + @edge_margin }.max.to_f
     @size = (2 * [rings_half, label_half, reach_half].max).ceil
     @center = @size / 2.0
     @placements = @placements.map { |p| shift(p) }
@@ -179,8 +186,8 @@ class MoonOrbitMap
       %(<circle cx="#{x}" cy="#{y}" r="#{n(radius)}" fill="#{moon_fill(moon)}" stroke="#{@palette.outline}" stroke-width="1.5"/>)
     end
     content = icon +
-              %(<text x="#{x}" y="#{n(placement.y - radius - 6)}" text-anchor="middle" class="mm-label">#{esc(body_label(moon))}</text>) +
-              %(<text x="#{x}" y="#{n(placement.y + radius + 16)}" text-anchor="middle" class="mm-orbit">#{esc(format_distance(moon))}</text>)
+              %(<text x="#{x}" y="#{n(placement.y - radius - 6)}" text-anchor="middle" class="mm-label">#{esc(body_label(moon))}</text>)
+    content += %(<text x="#{x}" y="#{n(placement.y + radius + 16)}" text-anchor="middle" class="mm-orbit">#{esc(format_distance(moon))}</text>) if @show_distances
 
     url = @link_builder&.call(moon)
     url ? %(<a href="#{esc(url)}" target="_top" class="mm-node">#{content}</a>) : "<g>#{content}</g>"
@@ -203,7 +210,7 @@ class MoonOrbitMap
     <<~SVG.chomp
       <style>
         .mm-planet-label { font-family: "Tomorrow", system-ui, sans-serif; font-size: 15px; fill: #{@palette.highlight}; font-weight: 600; letter-spacing: 0.04em; }
-        .mm-label { font-family: ui-monospace, monospace; font-size: 13px; fill: #{@palette.highlight}; }
+        .mm-label { font-family: ui-monospace, monospace; font-size: #{@label_size}px; fill: #{@label_fill || @palette.highlight}; }
         .mm-orbit { font-family: ui-monospace, monospace; font-size: 12px; fill: #{@palette.fg_muted}; }
         .mm-node { cursor: pointer; }
         .mm-node:hover circle, .mm-node:hover image { opacity: 0.75; }

@@ -14,6 +14,8 @@ class GasGiantSurveyForm < WorldSurveyForm
   TITLE = 'IISS CLASS IV SURVEY · GAS GIANT'
   FORM_NUMBER = 'FORM 0407F-IV PART G'
   # The diagram is at least this tall, in millimetres, even if the sections beside it are short.
+  # Moon names on the diagram, in the map's own pixels: larger than on screen, as the page is read at arm's length.
+  MOON_LABEL_PX = 17
   DIAGRAM_MIN_HEIGHT = 40.0
   # The room the diagram leaves for the moons table below it, so that a tall diagram cannot squeeze it out.
   TABLE_MIN_HEIGHT = 30.0
@@ -68,7 +70,9 @@ class GasGiantSurveyForm < WorldSurveyForm
   def moon_orbit_image
     return @moon_orbit_image if defined?(@moon_orbit_image)
 
-    @moon_orbit_image = MoonOrbitImage.for(@world, significant_only: false, label: false)
+    # Moon names in the handout's ink, not the theme accent, which would read as red on some themes.
+    @moon_orbit_image = MoonOrbitImage.for(@world, significant_only: false, label: false,
+                                         show_distances: false, label_fill: @colours.fetch(:ink), label_size: MOON_LABEL_PX, trim: true)
   end
 
   # The moons: their count over the table of them.
