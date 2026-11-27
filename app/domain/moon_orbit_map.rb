@@ -15,11 +15,13 @@ class MoonOrbitMap
   include OrbitEllipse
 
   # Bump when the drawing changes, to invalidate cached output.
-  VERSION = 5
+  VERSION = 7
 
   PLANET_RADIUS = 36
   ORBIT_MIN_MOON_RADIUS = 10
   ORBIT_MAX_MOON_RADIUS = 26
+  # Least gap kept between the planet's edge and the closest point of a drawn orbit.
+  PERIAPSIS_CLEARANCE_PX = 8
   INNER_PX = PLANET_RADIUS + 44
   # Room for the largest moon plus its labels beyond the outermost ring.
   EDGE_MARGIN = ORBIT_MAX_MOON_RADIUS + 36
@@ -76,12 +78,32 @@ class MoonOrbitMap
   def place(moon, index)
     pixel_r = INNER_PX + (@step * index)
     position = moon.relative_orbit_position
-    theta = position ? Math.atan2(position[1], position[0]) : index * GOLDEN_ANGLE
+    theta = position ? Math.atan2(position[1], position[0]) : fallback_bearing(moon)
     semi_major_km = [moon.distance_km.to_f, 1.0].max
     ellipse = ranked_orbit_ellipse(theta, current_km(position, semi_major_km), semi_major_km,
-                                   moon.eccentricity.to_f, pixel_r,
-                                   stored_direction: moon.longitude_of_periapsis_radians)
+                                   drawn_eccentricity(moon, pixel_r), pixel_r,
+                                   stored_direction: moon.longitude_of_periapsis_radians || fallback_periapsis(moon, theta, position))
     Placement.new(moon, ellipse[:r_px] * Math.cos(theta), ellipse[:r_px] * Math.sin(theta), pixel_r, ellipse)
+  end
+
+  # Moons with no recorded position are fanned out by golden angle on their id, so a moon keeps the same bearing
+  # whichever moons are listed alongside it.
+  def fallback_bearing(moon)
+    (moon.id * GOLDEN_ANGLE) % (2 * Math::PI)
+  end
+
+  # With no position the moon is taken to be at its semi-major distance, which fixes where periapsis lies from
+  # the real eccentricity (not the drawn one, which varies with the ring), so the orientation is the same in every view.
+  def fallback_periapsis(moon, theta, position)
+    return nil if position
+
+    theta - Math.acos(-moon.eccentricity.to_f.clamp(0, 0.95))
+  end
+
+  # The rings are schematic, so a very eccentric orbit is flattened just enough that its periapsis clears the planet
+  # rather than the drawn line cutting through it.
+  def drawn_eccentricity(moon, pixel_r)
+    [moon.eccentricity.to_f, 1 - ((PLANET_RADIUS + PERIAPSIS_CLEARANCE_PX) / pixel_r.to_f)].min
   end
 
   def shift(placement)
