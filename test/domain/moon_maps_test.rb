@@ -6,6 +6,11 @@ class MoonMapsTest < ActiveSupport::TestCase
     Ring.create!(name: 'Halo', orbiting: @planet, orbit: 1.5, data: { 'span' => 0.4 })
   end
 
+  test 'the planet name can be left off the map' do
+    assert_includes MoonOrbitMap.new(@planet).to_svg, 'class="mm-planet-label"'
+    assert_not_includes MoonOrbitMap.new(@planet, show_label: false).to_svg, 'class="mm-planet-label"'
+  end
+
   test 'orbit map places every moon and draws the ring' do
     map = MoonOrbitMap.new(@planet, link_builder: ->(moon) { "/stellar_objects/#{moon.id}" })
     svg = map.to_svg

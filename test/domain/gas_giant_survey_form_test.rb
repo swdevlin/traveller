@@ -64,14 +64,16 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_equal items.find { |item| item.text == 'ROTATION' }.x, items.find { |item| item.text == 'JUMP SHADOW' }.x
   end
 
-  test 'a diagram of the significant moons is drawn beside the properties, with the moons table below it' do
+  test 'a diagram of the moons is drawn beside the properties, with the moon count under it and the moons table below that' do
     page = form.pages.first
     diagram = page.items.grep(HandoutCanvas::Image).sole
     heading = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOON ORBITS' }
     table = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }
+    count = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOON COUNT' }
 
     assert_operator diagram.x, :>, page.width / 2 - 10, 'in the right column'
-    assert_operator diagram.y + diagram.height, :<, table.y
+    assert_operator diagram.y + diagram.height, :<=, count.y
+    assert_operator count.y, :<, table.y
     assert_operator heading.y, :<, diagram.y
   end
 

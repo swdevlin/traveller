@@ -3,7 +3,7 @@
 # Composes the Class IV survey of a gas giant as a page of HandoutCanvas primitives for star_systems/handout.svg.erb to
 # draw and SvgPdf to turn into a PDF. The World Builder's Handbook has no form of its own for a gas giant, so this
 # adapts its Class IV Part P world form (form 0407F-IV PART P; see WorldSurveyForm, which it extends): orbit, size,
-# rotation, jump shadow and a count of the moons, with a diagram of the orbits of the significant moons, then a table of
+# rotation, jump shadow and a count of the moons, with a diagram of the orbits of all the moons, then a table of
 # the moons. It is Part G of the Class IV form (P for a planet, G for a gas giant). A gas giant has no surface, so there
 # are no atmosphere, hydrographics, life or resource sections and no map.
 #
@@ -18,6 +18,8 @@ class GasGiantSurveyForm < WorldSurveyForm
   DIAGRAM_MIN_HEIGHT = 40.0
   # The room the diagram leaves for the moons table below it, so that a tall diagram cannot squeeze it out.
   TABLE_MIN_HEIGHT = 30.0
+  # The room kept under the diagram for the moon count.
+  COUNT_HEIGHT = 14.0
 
   def filename
     "#{world_name.parameterize}-class-iv-gas-giant-survey.pdf"
@@ -35,7 +37,7 @@ class GasGiantSurveyForm < WorldSurveyForm
   end
 
   # Two columns. The left has the gas giant's own properties, with its jump shadow under the rotation; the right has the
-  # moons: how many there are and a diagram of their orbits.
+  # moons: a diagram of their orbits and, under it, how many there are.
   LEFT_SECTIONS = [['Orbit', :orbit_cells], ['Size', :giant_size_cells], ['Rotation', :rotation_cells],
                    ['Jump shadow', :jump_shadow]].freeze
   private_constant :LEFT_SECTIONS
@@ -51,10 +53,9 @@ class GasGiantSurveyForm < WorldSurveyForm
   end
 
   def compose_moons_column(y, left_end)
-    top = compose_section(y, 'Moon count', moon_count_cells)
-    return top unless moon_orbit_image
+    return compose_section(y, 'Moon count', moon_count_cells) unless moon_orbit_image
 
-    compose_moon_diagram(top, left_end)
+    compose_section(compose_moon_diagram(y, left_end), 'Moon count', moon_count_cells)
   end
 
   # The diagram as large as the column and the room beside the left column allow, centred under its heading.
@@ -62,7 +63,7 @@ class GasGiantSurveyForm < WorldSurveyForm
     href, aspect = moon_orbit_image
     top = compose_heading(y, 'Moon orbits')
     @items << text(left + frame_width, y + 2.4, 'NOT TO SCALE', size: 1.7, fill: :muted, anchor: 'end')
-    room = [bottom - top - comments_reserve - TABLE_MIN_HEIGHT, [left_end - top, DIAGRAM_MIN_HEIGHT].max].min
+    room = [bottom - top - comments_reserve - TABLE_MIN_HEIGHT - COUNT_HEIGHT, [left_end - top, DIAGRAM_MIN_HEIGHT].max].min
     image_width = [frame_width, room * aspect].min
     image_height = image_width / aspect
     @items << HandoutCanvas::Image.new(x: left + ((frame_width - image_width) / 2), y: top, width: image_width,
@@ -73,7 +74,7 @@ class GasGiantSurveyForm < WorldSurveyForm
   def moon_orbit_image
     return @moon_orbit_image if defined?(@moon_orbit_image)
 
-    @moon_orbit_image = MoonOrbitImage.for(@world)
+    @moon_orbit_image = MoonOrbitImage.for(@world, significant_only: false, label: false)
   end
 
   def subordinates_title = 'Moons'

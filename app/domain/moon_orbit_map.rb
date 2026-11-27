@@ -15,7 +15,7 @@ class MoonOrbitMap
   include OrbitEllipse
 
   # Bump when the drawing changes, to invalidate cached output.
-  VERSION = 7
+  VERSION = 8
 
   PLANET_RADIUS = 36
   ORBIT_MIN_MOON_RADIUS = 10
@@ -37,8 +37,10 @@ class MoonOrbitMap
 
   # link_builder: callable taking a moon and returning its URL, or nil for no link.
   # inline_images: embed the object images as data URIs, for an SVG served or rasterised on its own.
-  def initialize(planet, significant_only: false, theme: OrbitMapTheme::DEFAULT, link_builder: nil, inline_images: false)
+  def initialize(planet, significant_only: false, theme: OrbitMapTheme::DEFAULT, link_builder: nil, inline_images: false,
+                 show_label: true)
     @planet = planet
+    @show_label = show_label
     @palette = OrbitMapTheme.palette(theme)
     @link_builder = link_builder
     @inline_images = inline_images
@@ -49,7 +51,7 @@ class MoonOrbitMap
     # The outermost ring sits one margin in from the edge, so the canvas fits the rings snugly.
     @step = RING_SPACING_PX
     rings_half = INNER_PX + (@step * [@moons.size - 1, 0].max) + EDGE_MARGIN
-    label_half = (@planet.display_name.to_s.length * PLANET_LABEL_CHAR_PX / 2.0) + 8
+    label_half = (@show_label ? @planet.display_name.to_s.length : 0 * PLANET_LABEL_CHAR_PX / 2.0) + 8
     @center = 0
     @placements = @moons.each_with_index.map { |moon, i| place(moon, i) }
     # An eccentric orbit swings out past its ring, so the canvas has to hold the widest apoapsis.
@@ -159,8 +161,8 @@ class MoonOrbitMap
       %(<circle cx="#{n(@center)}" cy="#{n(@center)}" r="#{PLANET_RADIUS}" fill="#{planet_fill(@planet)}" ) +
         %(stroke="#{@palette.outline}" stroke-width="1.5"/>)
     end
-    label = %(<text x="#{n(@center)}" y="#{n(@center - PLANET_RADIUS - 8)}" text-anchor="middle" class="mm-planet-label">) +
-            %(#{esc(@planet.display_name)}</text>)
+    label = @show_label ? %(<text x="#{n(@center)}" y="#{n(@center - PLANET_RADIUS - 8)}" text-anchor="middle" class="mm-planet-label">) +
+            %(#{esc(@planet.display_name)}</text>) : ''
     "<g>#{icon}#{label}</g>"
   end
 
