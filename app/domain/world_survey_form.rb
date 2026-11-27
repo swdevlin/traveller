@@ -21,8 +21,8 @@ class WorldSurveyForm
 
   MOON_COLUMNS = [
     [:object, 'Object', 3.0], [:sah, 'SAH/UWP', 3.0], [:orbit_pd, 'Orbit (PD)', 2.4], [:orbit_km, 'Orbit (km)', 2.6],
-    [:eccentricity, 'Ecc', 1.8], [:diameter, 'Diameter', 2.2], [:density, 'Density', 2.0], [:mass, 'Mass', 2.0],
-    [:period, 'Period (h)', 2.4], [:size, 'Size (°)', 2.0]
+    [:eccentricity, 'Ecc', 1.8], [:diameter, 'Diameter (km)', 2.2], [:density, 'Density (⊕)', 2.0],
+    [:mass, 'Mass (⊕)', 2.0], [:period, 'Period', 2.4], [:size, 'Size (°)', 2.0]
   ].freeze
   MOON_TEXT_COLUMNS = %i[object sah].freeze
   MOON_ROW_HEIGHT = 5.0

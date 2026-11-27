@@ -180,9 +180,54 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal 1, rows.size
     assert_equal '22', rows.first.orbit_pd
     assert_equal '179,586', rows.first.orbit_km
-    assert_equal '624', rows.first.period
+    assert_equal '26 d', rows.first.period
     assert_equal '3,000', rows.first.diameter
     assert_equal 'SUBORDINATES', texts.find { |text| text == 'SUBORDINATES' }
+  end
+
+  test 'a moon period is in hours under a day, days under a year, and years beyond' do
+    moon = Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', period: 0.5)
+    moon.save!(validate: false)
+
+    assert_equal '12 h', SurveySubordinateRows.new(@world.reload).rows.first.period
+
+    moon.period = 26.25
+    moon.save!(validate: false)
+
+    assert_equal '26.3 d', SurveySubordinateRows.new(@world.reload).rows.first.period
+
+    moon.period = 803.55
+    moon.save!(validate: false)
+
+    assert_equal '2.2 y', SurveySubordinateRows.new(@world.reload).rows.first.period
+  end
+
+  test 'periods are set flush right with their units lined up half a space after them' do
+    [[22.0, 16.8], [30.0, 91.0], [40.0, 0.5]].each do |orbit, period|
+      Moon.new(star_system: @system, orbiting: @world, orbit: orbit, size_code: '5', period: period)
+          .save!(validate: false)
+    end
+
+    items = form.pages.first.items.grep(HandoutCanvas::Text)
+    numbers = items.select { |item| %w[16.8 91 12].include?(item.text) }
+    units = items.select { |item| %w[d h].include?(item.text) }
+
+    assert_equal 3, numbers.size
+    assert(numbers.all? { |item| item.anchor == 'end' })
+    assert_equal 1, numbers.map { |item| item.x.round(3) }.uniq.size, 'the numbers end together'
+    assert_equal 1, units.map { |item| item.x.round(3) }.uniq.size, 'the units start together'
+    assert_in_delta 0.5 * numbers.first.size * SvgMarkdownLayout::CHAR_RATIO, units.first.x - numbers.first.x, 0.001
+  end
+
+  test 'the subordinates headings give their units, but the period gives its own' do
+    Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', diameter: 3000.0, period: 26.0)
+        .save!(validate: false)
+
+    all = texts
+
+    ['ORBIT (PD)', 'ORBIT (KM)', 'DIAMETER (KM)', 'DENSITY (⊕)', 'MASS (⊕)', 'PERIOD', 'SIZE (°)'].each do |heading|
+      assert_includes all, heading
+    end
   end
 
   test 'there are no subordinates without moons' do

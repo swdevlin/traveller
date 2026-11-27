@@ -7,7 +7,7 @@
 # first, and within a size the nearest the world. They are still listed in order of their distance.
 #
 # A moon's orbit is stored in planetary diameters; the kilometres are worked out from the world's diameter, and the
-# angular size it has in the world's sky from both. Orbital periods are given in hours.
+# angular size it has in the world's sky from both. Orbital periods are in hours, days or years, each with its unit.
 class SurveySubordinateRows
   include SurveyFormatting
 
@@ -51,7 +51,16 @@ class SurveySubordinateRows
             orbit_km: distance ? number_with_delimiter(distance.round) : BLANK,
             eccentricity: decimal(moon.eccentricity), diameter: whole(moon.diameter),
             density: decimal(moon.density), mass: decimal(moon.mass, MASS_PRECISION),
-            period: moon.period ? decimal(moon.period * HOURS_PER_DAY, 1) : BLANK, size: angular_size(moon, distance))
+            period: moon_period(moon.period), size: angular_size(moon, distance))
+  end
+
+  # In hours under a day, days under a year, and years beyond, to one decimal.
+  def moon_period(days)
+    return BLANK if days.nil?
+    return "#{decimal(days * HOURS_PER_DAY, 1)} h" if days < 1
+    return "#{decimal(days, 1)} d" if days < DAYS_PER_YEAR
+
+    "#{decimal(days / DAYS_PER_YEAR, 1)} y"
   end
 
   def distance_km(moon)

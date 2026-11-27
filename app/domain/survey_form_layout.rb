@@ -48,12 +48,17 @@ module SurveyFormLayout
   COMMENTS_MIN_SIZE = 1.8
   # Periods mix days and years, so they are left alone rather than lined up.
   TEXT_COLUMNS = %i[component classification period].freeze
+  # Eccentricities are all less than one, so they are set flush right: lined up on the decimal point, a single small one
+  # (0.0009) would push the rest away from their heading.
+  RIGHT_COLUMNS = %i[eccentricity].freeze
   # The table's type is shrunk, at the most to this, to fit long entries.
   TABLE_MIN_SIZE = 1.5
   # Type in a table row is at most this fraction of the row's height.
   ROW_TEXT_RATIO = 0.46
   # The baseline sits this far below the middle of a line of text of a given size.
   BASELINE_RATIO = 0.35
+  # The gap between a number and its unit in a table, in characters.
+  UNIT_GAP = 0.5
 
   private
 
@@ -150,21 +155,44 @@ module SurveyFormLayout
 
   # Text columns start at the left of the cell. Numbers are lined up on their decimal point (or on their last digit
   # when they have none), with the column's longest trailing part (the decimals and any unit) ending at the right.
-  # A fit column is text that is shrunk, if it must be, to stay inside its cell.
+  # Numbers with units (see compose_with_unit) and eccentricities are set flush right. A fit column is text that is
+  # shrunk, if it must be, to stay inside its cell.
   def compose_values(table, rows, widths, size, top)
     x = left
     table[:columns].zip(widths).each do |(key, _, _), column_width|
       values = rows.map { |line| line.public_send(key).to_s }
       alignment = table[:text_columns].include?(key) ? nil : decimal_alignment(values)
+      unit_length = unit_length(values) if alignment
       values.each_with_index do |value, index|
         next if value.empty?
 
         value_size = table[:fit_columns].include?(key) ? fitted_size(value, column_width, size) : size
         baseline = top + (table[:row_height] * index) + (table[:row_height] / 2.0) + (value_size * BASELINE_RATIO)
-        @items << text(value_x(value, x, column_width, alignment, size), baseline, value, size: value_size)
+        right_edge = x + column_width - CELL_PADDING
+        if unit_length&.positive?
+          compose_with_unit(right_edge, baseline, value, unit_length, value_size)
+        elsif RIGHT_COLUMNS.include?(key)
+          @items << text(right_edge, baseline, value, size: value_size, anchor: 'end')
+        else
+          @items << text(value_x(value, x, column_width, alignment, size), baseline, value, size: value_size)
+        end
       end
       x += column_width
     end
+  end
+
+  # The longest unit after a space ("16.8 d") in a column of numbers; zero when none has a unit.
+  def unit_length(values)
+    values.map { |value| value.split(' ', 2)[1].to_s.length }.max.to_i
+  end
+
+  # In a column of numbers with units the units are lined up at the left of a strip at the right of the cell, as wide
+  # as the longest of them, and the numbers are set flush right only half a space before it.
+  def compose_with_unit(right_edge, baseline, value, unit_length, size)
+    number, unit = value.split(' ', 2)
+    unit_x = right_edge - (unit_length * char_width(size))
+    @items << text(unit_x - (UNIT_GAP * char_width(size)), baseline, number, size: size, anchor: 'end')
+    @items << text(unit_x, baseline, unit, size: size) if unit
   end
 
   def fitted_size(value, column_width, size)
@@ -184,9 +212,9 @@ module SurveyFormLayout
     right_edge - ((tail_length + whole.length) * char_width(size))
   end
 
-  # "0.039y" => ["0", ".039y"]; "5,440" => ["5,440", ""]; "—" => ["—", ""]
+  # "0.039y" => ["0", ".039y"]; "91 d" => ["91", " d"]; "5,440" => ["5,440", ""]; "—" => ["—", ""]
   def split_decimal(value)
-    value.match(/\A([^.]*)(.*)\z/).captures
+    value.match(/\A([^.\s]*)(.*)\z/).captures
   end
 
   def char_width(size) = size * SvgMarkdownLayout::CHAR_RATIO

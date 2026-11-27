@@ -84,6 +84,27 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_includes texts.map(&:text), 'MOON'
   end
 
+  test 'the eccentricities are set flush right under their heading' do
+    @small.update!(eccentricity: 0.0009)
+    items = form.pages.first.items.grep(HandoutCanvas::Text)
+    heading = items.find { |item| item.text == 'ECC' }
+
+    %w[0.01 0.0009].each do |value|
+      item = items.find { |text| text.text == value }
+
+      assert_equal 'end', item.anchor
+      assert_in_delta heading.x, item.x, 0.001
+    end
+  end
+
+  test 'the moons table headings give their units' do
+    texts = form.pages.first.items.grep(HandoutCanvas::Text).map(&:text)
+
+    ['ORBIT (KM)', 'DIAMETER (KM)', 'DENSITY (⊕)', 'MASS (⊕)', 'PERIOD', 'SIZE (°)'].each do |heading|
+      assert_includes texts, heading
+    end
+  end
+
   test 'the moon orbit image is of the significant moons and rings, and is not made when there are none' do
     assert_not_nil MoonOrbitImage.for(@giant.reload)
 
