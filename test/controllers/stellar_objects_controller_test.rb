@@ -521,7 +521,7 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     get survey_form_stellar_object_url(gas_cloud, format: :pdf)
 
     assert_redirected_to stellar_object_path(gas_cloud)
-    assert_match(/terrestrial planet or a planetoid belt/, flash[:alert])
+    assert_match(/terrestrial planet, a planetoid belt or a gas giant/, flash[:alert])
   end
 
   test 'a terrestrial planet offers its survey form in the handouts menu' do
@@ -530,6 +530,22 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     get stellar_object_url(planet)
 
     assert_select "a[href='#{survey_form_stellar_object_path(planet, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
+  test 'survey form renders a PDF for a gas giant' do
+    get survey_form_stellar_object_url(@gas_giant, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-iv-gas-giant-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'a gas giant offers its survey form in the handouts menu' do
+    get stellar_object_url(@gas_giant)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(@gas_giant, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
                   text: /Class IV survey/
   end
 
