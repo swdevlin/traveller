@@ -64,17 +64,24 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     assert_equal items.find { |item| item.text == 'ROTATION' }.x, items.find { |item| item.text == 'JUMP SHADOW' }.x
   end
 
-  test 'a diagram of the moons is drawn beside the properties, with the moon count under it and the moons table below that' do
+  test 'a diagram of the moons is drawn beside the properties, with no heading, and the moons section is below it' do
     page = form.pages.first
     diagram = page.items.grep(HandoutCanvas::Image).sole
-    heading = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOON ORBITS' }
-    table = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }
-    count = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOON COUNT' }
+    texts = page.items.grep(HandoutCanvas::Text)
+    table = texts.find { |item| item.text == 'MOONS' }
 
     assert_operator diagram.x, :>, page.width / 2 - 10, 'in the right column'
-    assert_operator diagram.y + diagram.height, :<=, count.y
-    assert_operator count.y, :<, table.y
-    assert_operator heading.y, :<, diagram.y
+    assert_operator diagram.y + diagram.height, :<=, table.y
+    assert_not(texts.any? { |item| ['MOON ORBITS', 'MOON COUNT'].include?(item.text) })
+  end
+
+  test 'the moon counts are on the moons heading line' do
+    texts = form.pages.first.items.grep(HandoutCanvas::Text)
+    heading = texts.find { |item| item.text == 'MOONS' }
+    counts = texts.find { |item| item.text.start_with?('TOTAL MOONS: ') }
+
+    assert_equal heading.y, counts.y
+    assert_includes texts.map(&:text), 'MOON'
   end
 
   test 'the moon orbit image is of the significant moons and rings, and is not made when there are none' do
