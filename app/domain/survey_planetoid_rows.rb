@@ -12,6 +12,9 @@ class SurveyPlanetoidRows
                    keyword_init: true)
 
   UNKNOWN = '?'
+  # Between a period and its unit: a thin space, narrower than a word space.
+  UNIT_SPACE = "\u2009"
+  PERIOD_PLACES = 1
   # Planetoids are small: this many decimal places keep a mass in Earths from rounding away.
   MASS_PLACES = 6
 
@@ -52,8 +55,17 @@ class SurveyPlanetoidRows
   def row(planetoid)
     Row.new(object: planetoid.orbit_sequence.to_s, sah: sah(planetoid), orbit: decimal(planetoid.orbit),
             au: decimal(planetoid.au, 3), eccentricity: decimal(planetoid.eccentricity),
-            period: period(planetoid.period), diameter: whole(planetoid.diameter),
+            period: spaced_period(planetoid.period), diameter: whole(planetoid.diameter),
             density: decimal(planetoid.density), mass: decimal(planetoid.mass, MASS_PLACES))
+  end
+
+  # In days under a year and years beyond, to one decimal, with a thin space before the unit, as in 1.0 y.
+  def spaced_period(days)
+    return BLANK if days.nil?
+    return "#{decimal(days, PERIOD_PLACES)}#{UNIT_SPACE}d" if days < DAYS_PER_YEAR
+
+    years = days / DAYS_PER_YEAR
+    "#{years >= WHOLE_YEARS_FROM ? whole(years) : decimal(years, PERIOD_PLACES)}#{UNIT_SPACE}y"
   end
 
   def sah(planetoid)

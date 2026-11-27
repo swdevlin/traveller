@@ -75,42 +75,56 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
     assert_equal '5', value_after('BULK', all)
   end
 
-  test 'counts the planetoids in all, then of size 1 or larger, then of size S' do
+  def count_line(all = texts) = all.find { |text| text.start_with?('TOTAL PLANETOIDS: ') }
+
+  test 'counts the planetoids in all, then of size 1 or larger, then of size S, on the major bodies heading line' do
     all = texts
 
-    assert_equal ['TOTAL PLANETOIDS', 'SIZE 1+', 'SIZE S'], all.grep(/\A(TOTAL PLANETOIDS|SIZE )/)
-    assert_equal '3', value_after('TOTAL PLANETOIDS', all)
-    assert_equal '1', value_after('SIZE 1+', all)
-    assert_equal '2', value_after('SIZE S', all)
+    assert_includes all, 'MAJOR BODIES'
+    assert_equal 'TOTAL PLANETOIDS: 3  ·  SIZE 1+: 1  ·  SIZE S: 2', count_line(all)
+    assert_not_includes all, 'PLANETOIDS'
   end
 
-  test 'a belt with no planetoids shows none of each count and no table' do
+  test 'a belt with no planetoids has no counts and no table' do
     Planetoid.where(star_system: @system).delete_all
     all = texts
 
-    assert_equal '0', value_after('TOTAL PLANETOIDS', all)
-    assert_equal '0', value_after('SIZE 1+', all)
-    assert_equal '0', value_after('SIZE S', all)
+    assert_nil count_line(all)
     assert_not_includes all, 'MAJOR BODIES'
   end
 
   test 'every size above S is counted in the size 1 or larger figure' do
     add_planetoid('3', 4000.0, 2.9)
 
-    assert_equal '2', value_after('SIZE 1+')
-    assert_equal '4', value_after('TOTAL PLANETOIDS')
+    assert_equal 'TOTAL PLANETOIDS: 4  ·  SIZE 1+: 2  ·  SIZE S: 2', count_line
   end
 
   test 'a size 0 planetoid is counted on its own after size S' do
     add_planetoid('0', 100.0, 2.95)
-    all = texts
 
-    assert_equal ['TOTAL PLANETOIDS', 'SIZE 1+', 'SIZE S', 'SIZE 0'], all.grep(/\A(TOTAL PLANETOIDS|SIZE )/)
-    assert_equal '1', value_after('SIZE 0', all)
+    assert_equal 'TOTAL PLANETOIDS: 4  ·  SIZE 1+: 1  ·  SIZE S: 2  ·  SIZE 0: 1', count_line
   end
 
-  test 'resources' do
-    assert_match(/\A11 — /, value_after('RATING'))
+  test 'the resource rating is in the composition section' do
+    all = texts
+
+    assert_match(/\A11 — /, value_after('RESOURCES', all))
+    assert_operator all.index('COMPOSITION'), :<, all.index('RESOURCES')
+  end
+
+  test 'the orbit is led by the star' do
+    all = texts
+
+    assert_equal 'G7V', value_after('STAR', all)
+    assert_operator all.index('STAR'), :<, all.index('ORBIT#')
+  end
+
+  test 'the major bodies table has units in its headings and the period last' do
+    all = texts
+
+    %w[DIAMETER\ (KM) DENSITY\ (⊕) MASS\ (⊕)].each { |heading| assert_includes all, heading }
+    assert_operator all.index('MASS (⊕)'), :<, all.index('PERIOD')
+    assert_equal 1, all.count('ORBIT#'), 'only the orbit section has an orbit number, not the table'
   end
 
   test 'major bodies are listed in order of their distance from the star' do
@@ -147,7 +161,7 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
 
     assert_equal '2.8', row.orbit
     assert_equal '0.05', row.eccentricity
-    assert_equal '1.04y', row.period
+    assert_equal "1#{SurveyPlanetoidRows::UNIT_SPACE}y", row.period
     assert_equal '0.8', row.density
     assert_equal '0.0002', row.mass
   end
@@ -168,7 +182,7 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
 
     assert_operator bottom, :<=, page.height - PlanetoidBeltSurveyForm::MARGIN + 0.01
     assert(texts(page).any? { |text| text.match?(/\A\+ \d+ more\z/) })
-    assert_equal '83', value_after('TOTAL PLANETOIDS', texts(page))
+    assert(count_line(texts(page)).start_with?('TOTAL PLANETOIDS: 83  ·  '))
     assert_includes texts(page), '1,600', 'the largest planetoid is always listed'
   end
 end

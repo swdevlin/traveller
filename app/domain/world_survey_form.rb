@@ -406,28 +406,44 @@ class WorldSurveyForm
 
   # The moons: their counts on the heading line, over the table of them.
   def compose_moons(y)
-    return y if subordinate_rows.rows.empty?
-
-    top = compose_heading(y, 'Moons')
-    @items << text(left + frame_width, y + 2.4, moon_count_line, size: 1.9, fill: :muted, anchor: 'end', spacing: 0.15)
-    compose_row_table(top, nil, MOON_COLUMNS, subordinate_rows.rows, MOON_TEXT_COLUMNS, MOON_ROW_HEIGHT) do |hidden|
+    compose_counted_table(y, 'Moons', moon_count_cells, MOON_COLUMNS, subordinate_rows.rows, MOON_TEXT_COLUMNS,
+                          MOON_ROW_HEIGHT) do |hidden|
       SurveySubordinateRows::Row.new(object: "+ #{hidden} more")
     end
   end
 
-  # The counts on one line, at the right of the heading.
-  def moon_count_line
-    moon_count_cells.select { |_, value| value.present? }.map { |label, value| "#{label.upcase}: #{value}" }.join('  ·  ')
+  # A table under a heading with the counts of what is in it on the heading line, at the right. Nothing if there are
+  # no rows. Returns the y below it.
+  def compose_counted_table(y, title, count_cells, columns, rows, text_columns, row_height, &more)
+    return y if rows.empty?
+
+    top = compose_heading(y, title)
+    @items << text(left + frame_width, y + 2.4, count_line(count_cells), size: 1.9, fill: :muted, anchor: 'end',
+                                                                          spacing: 0.15)
+    compose_row_table(top, nil, columns, rows, text_columns, row_height, &more)
+  end
+
+  # The counts on one line.
+  def count_line(cells)
+    cells.select { |_, value| value.present? }.map { |label, value| "#{label.upcase}: #{value}" }.join('  ·  ')
   end
 
   # How many moons there are in all, of size 1 or larger, and of size S, and of size 0 if there are any, and rings.
   def moon_count_cells
-    counts = subordinate_rows.size_counts
-    larger = counts.reject { |size, _| %w[0 S].include?(size) }.values.sum
-    cells = [['Total moons', subordinate_rows.moons.size.to_s], ['Size 1+', larger.to_s],
-             ['Size S', counts.fetch('S', 0).to_s]]
-    cells << ['Size 0', counts['0'].to_s] if counts['0']
+    cells = size_count_cells('Total moons', subordinate_rows.moons.size, subordinate_rows.size_counts)
     cells << ['Rings', @world.rings.count.to_s] if @world.rings.exists?
+    cells
+  end
+
+  # The sizes below 1, which are counted separately from the larger ones.
+  SMALLER_SIZES = %w[0 S].freeze
+  private_constant :SMALLER_SIZES
+
+  # The total, then how many are of size 1 or larger and of size S, and of size 0 if there are any, from counts by size.
+  def size_count_cells(total_label, total, counts)
+    larger = counts.reject { |size, _| SMALLER_SIZES.include?(size) }.values.sum
+    cells = [[total_label, total.to_s], ['Size 1+', larger.to_s], ['Size S', counts.fetch('S', 0).to_s]]
+    cells << ['Size 0', counts['0'].to_s] if counts['0']
     cells
   end
 
