@@ -24,9 +24,9 @@ module JumpShadowMath
     "#{format('%.1f', value).delete_suffix('.0')}#{unit}"
   end
 
-  # Returns a hash of G rating => formatted travel time.
-  def jump_shadow_travel_times(distance_km)
-    (1..6).to_h do |g|
+  # Returns a hash of G rating => formatted travel time, for ratings 1 to max_g.
+  def jump_shadow_travel_times(distance_km, max_g: 6)
+    (1..max_g).to_h do |g|
       [g, format_travel_time(flip_burn_travel_time_hours(distance_km, g))]
     end
   end

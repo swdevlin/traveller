@@ -38,6 +38,7 @@ require_relative '../db/seed_data/trade_codes'
 require_relative 'test_helpers/session_test_helper'
 require_relative 'test_helpers/authenticated_integration_test'
 require_relative 'test_helpers/stub_new_helper'
+require_relative 'test_helpers/survey_footer_assertions'
 require_relative 'test_helpers/planetary_body_defaults'
 
 WebMock.disable_net_connect!(allow_localhost: true)
