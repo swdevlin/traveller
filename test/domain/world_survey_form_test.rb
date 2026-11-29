@@ -97,7 +97,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
     assert_equal '3.1', value_after('ORBIT#', all)
     assert_equal '1.06', value_after('AU', all)
-    assert_equal '6 · 8,163', value_after('DIAMETER (KM)', all)
+    assert_equal '8,163', value_after('DIAMETER (KM)', all)
     assert_equal '0.66', value_after('GRAVITY (G)', all)
     assert_equal '0.27', value_after('MASS (⊕)', all)
   end
@@ -120,11 +120,35 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_not_includes texts, 'JUMP SHADOW'
   end
 
-  test 'escape velocity follows from the mass and diameter' do
-    radius = 8163.0 / 12_742.0
-    expected = ApplicationController.helpers.format_precision(11.186 * Math.sqrt(0.27 / radius), precision: 2)
+  test 'with no moons, the column flows into the sections below it, leaving no empty place' do
+    @world.update!(starport_code: 'A')
+    items = form.pages.first.items
+    headings = items.grep(HandoutCanvas::Text)
+    at = ->(title) { headings.find { |item| item.text == title } }
+    # The rule under a heading is as wide as its section.
+    rule_width = lambda do |title|
+      heading = at.call(title)
+      items.grep(HandoutCanvas::Rect).find { |item| item.x == heading.x && (item.y - heading.y - 1.2).abs < 0.01 }.width
+    end
 
-    assert_equal expected, value_after('ESCAPE V (KM/S)')
+    assert_equal at.call('JUMP SHADOW').y, at.call('ATMOSPHERE').y
+    assert_operator at.call('ATMOSPHERE').x, :>, at.call('JUMP SHADOW').x
+    assert_in_delta rule_width.call('STARPORT'), rule_width.call('JUMP SHADOW'), 0.01
+  end
+
+  test 'the sections flow up to fill the place of one left out' do
+    @world.update_columns(data: @world.data.except('atmosphere'))
+    headings = form.pages.first.items.grep(HandoutCanvas::Text)
+    at = ->(title) { headings.find { |item| item.text == title } }
+
+    assert_nil at.call('ATMOSPHERE')
+    assert_equal at.call('SIZE').x, at.call('HYDROGRAPHICS').x
+    assert_equal at.call('HYDROGRAPHICS').y, at.call('TEMPERATURE').y
+    assert_operator at.call('TEMPERATURE').x, :>, at.call('HYDROGRAPHICS').x
+  end
+
+  test 'escape velocity is left out' do
+    assert_not_includes texts, 'ESCAPE V (KM/S)'
   end
 
   test 'a period of a year or more is given in years only' do
@@ -142,23 +166,48 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
     assert_equal '1.042', value_after('PRESSURE (BAR)', all)
     assert_equal '0.292', value_after('O2 (BAR)', all)
+    assert_equal ApplicationController.helpers.atmosphere_description(6), value_after('ATMOSPHERE', all)
     assert_equal 'None', value_after('TAINTS', all)
     assert_includes all.join(' '), 'Nitrogen 71%, Oxygen 28%, others 1%'
   end
 
-  test 'the taints share a line with the survival requirement and the composition' do
+  test 'a taint is described in words, with no codes and no dice' do
+    @world.atmosphere = { 'code' => 7, 'bar' => 1.042, 'gases' => [{ 'gas' => 'Oxygen', 'percentage' => 12 }],
+                          'taint' => { 'code' => 'L', 'severity' => 4, 'persistence' => 6 } }
+    @world.save!(validate: false)
+    all = texts
+
+    assert_includes all.join(' '), 'Low Oxygen — major irritant: filter masks or TL10+ medical intervention ' \
+                                   'required. Always present, often milder for a few hours.'
+    assert_not(all.any? { |text| text.include?('roll 2D') })
+
+    items = form.pages.first.items.grep(HandoutCanvas::Text)
+    at = ->(label) { items.find { |item| item.text == label } }
+    assert_operator at.call('TAINTS').y, :>, at.call('SURVIVAL REQUIREMENT').y, 'on a row of its own'
+    assert_equal at.call('ATMOSPHERE').x, at.call('TAINTS').x
+  end
+
+  test 'the atmosphere fills its rows: its figures on one, then no taints beside the composition' do
+    items = form.pages.first.items.grep(HandoutCanvas::Text)
+    y = ->(label) { items.select { |item| item.text == label }.last.y }
+
+    assert_equal [y.call('ATMOSPHERE')], [y.call('PRESSURE (BAR)'), y.call('O2 (BAR)'), y.call('SURVIVAL REQUIREMENT')].uniq
+    assert_equal y.call('TAINTS'), y.call('COMPOSITION')
+  end
+
+  test 'the size figures share one row' do
     items = form.pages.first.items.grep(HandoutCanvas::Text)
     y = ->(label) { items.find { |item| item.text == label }.y }
 
-    assert_equal y.call('SURVIVAL REQUIREMENT'), y.call('TAINTS')
-    assert_equal y.call('TAINTS'), y.call('COMPOSITION')
+    assert_equal 1, ['DIAMETER (KM)', 'DENSITY (⊕)', 'GRAVITY (G)', 'MASS (⊕)'].map { |label| y.call(label) }.uniq.size
   end
 
   test 'hydrographics' do
     all = texts
 
-    assert_equal '6 — 62%', value_after('HYDROGRAPHICS', all)
+    assert_equal '62%', value_after('HYDROGRAPHICS', all)
     assert_equal 'Water', value_after('LIQUID', all)
+    assert_equal 'Mixed', value_after('DISTRIBUTION', all)
   end
 
   test 'rotation gives the solar day from the day and the year' do
@@ -186,10 +235,72 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
   test 'life, resources and habitability' do
     all = texts
 
-    assert_equal '10', value_after('BIOMASS', all)
-    assert_equal '9', value_after('COMPATIBILITY', all)
-    assert_match(/\A7 — /, value_after('RESOURCES', all))
-    assert_match(/\A7 — /, value_after('HABITABILITY', all))
+    helpers = ApplicationController.helpers
+    joined = all.join(' ')
+
+    assert_equal 'Garden world', value_after('BIOMASS', all)
+    assert_equal '90%', value_after('COMPATIBILITY', all)
+    assert_includes joined, helpers.biocomplexity_description(5)
+    assert_includes joined, helpers.biodiversity_description(7)
+    assert_includes joined, helpers.resource_rating_description(7)
+    assert_includes joined, helpers.habitability_rating_description(7)
+  end
+
+  test 'population is given by its figures, not its code' do
+    @world.update!(population: { 'code' => 7, 'censusPopulation' => 31_400_000, 'concentrationRating' => 4,
+                                 'urbanizationPercentage' => 55, 'majorCityPopulation' => 9_200_000 })
+    all = texts
+
+    assert_equal '31,400,000', value_after('POPULATION', all)
+    assert_equal '9,200,000', value_after('MAJOR CITY POPULATION', all)
+    assert_not_includes all, 'CONCENTRATION'
+    assert_not_includes all, 'URBANISATION'
+  end
+
+  test 'government is given by its type and description, without its breakdown' do
+    @world.update!(population: { 'code' => 7 })
+    @world.government = { 'code' => 2, 'authority' => 'L', 'centralisation' => 'F', 'judicial' => 'D',
+                          'executive' => 'R', 'legislative' => 'S' }
+    @world.save!(validate: false)
+    all = texts
+
+    assert_equal governments(:two).government_type, value_after('GOVERNMENT', all)
+    assert_equal governments(:two).description, value_after('DESCRIPTION', all)
+    %w[AUTHORITY CENTRALISATION JUDICIAL EXECUTIVE LEGISLATIVE].each { |label| assert_not_includes all, label }
+  end
+
+  test 'a starport is given by its facilities and charges, not its quality' do
+    @world.update!(starport_code: 'B', berthing_cost: 2500, refined_fuel_cost: 500, unrefined_fuel_cost: 100,
+                   has_highport: true, shipyard_capability: 'spacecraft')
+    all = texts
+
+    assert_equal 1, all.count('STARPORT'), 'just the heading'
+    assert_not_includes all, 'Good'
+    assert_equal 'Shipyard (spacecraft), Repair', value_after('FACILITIES', all)
+    assert_equal 'Cr2,500', value_after('BERTHING', all)
+    assert_equal 'Cr500 / Cr100', value_after('FUEL', all)
+    assert_equal 'Yes', value_after('HIGHPORT', all)
+    assert_equal 'Spacecraft', value_after('SHIPYARD', all)
+  end
+
+  test 'a fuel grade that is not sold is a dash in its place' do
+    @world.update!(starport_code: 'C', unrefined_fuel_cost: 100)
+
+    assert_equal '— / Cr100', value_after('FUEL')
+  end
+
+  test 'a world with no starport has no starport section' do
+    assert_not_includes texts, 'STARPORT'
+
+    @world.update!(starport_code: 'X')
+    assert_not_includes texts, 'STARPORT'
+  end
+
+  test 'an uninhabited world has no population or government sections' do
+    all = texts
+
+    assert_not_includes all, 'POPULATION'
+    assert_not_includes all, 'GOVERNMENT'
   end
 
   test 'a section with nothing to show is left out with its heading' do
@@ -322,6 +433,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_match(%r{\Adata:image/png;base64,}, image.href)
     assert_in_delta 2.0, image.width / image.height, 0.001
     assert_includes texts(pages.first), 'SURFACE MAP'
+    assert_not(texts(pages.first).any? { |text| text.include?('· SURFACE MAP') }, 'no caption')
   end
 
   test 'a map stays above the port briefing and inside the page' do
@@ -369,6 +481,21 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_operator diagram.width, :<=, half + 0.001, 'no larger than beside the properties'
     assert_operator diagram.height, :<=, half + 0.001
     assert_in_delta pages.last.width / 2, diagram.x + (diagram.width / 2), 0.001, 'centred'
+  end
+
+  test 'the moons go on a page of their own when the sections leave no room for their table' do
+    add_moons(2)
+    crowded = form
+    # The sections fill the survey page, as they do on a world with a starport, population and government.
+    crowded.define_singleton_method(:bottom) { @moons_page ? super() : crowded_bottom }
+    survey_end = form.pages.first.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }.y
+    crowded.define_singleton_method(:crowded_bottom) { survey_end + 3.0 }
+
+    pages = crowded.pages
+
+    assert_equal 2, pages.size
+    assert_not_includes texts(pages.first), 'MOONS'
+    assert_includes texts(pages.last), 'MOONS'
   end
 
   test 'a long port briefing is set beside the map, so the map stays large' do

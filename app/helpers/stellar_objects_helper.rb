@@ -138,6 +138,38 @@ module StellarObjectsHelper
     number_to_human(value, units: { thousand: 'K', million: 'M', billion: 'B', trillion: 'Tr' }, precision: 2)
   end
 
+  BIOMASS_DESCRIPTIONS = {
+    0 => 'None',
+    1 => 'Trace',
+    2 => 'Very low',
+    3 => 'Low',
+    4 => 'Moderate-low',
+    5 => 'Moderate',
+    6 => 'Moderate-high',
+    7 => 'High',
+    8 => 'Very high',
+    9 => 'Abundant',
+    10 => 'Garden world'
+  }.freeze
+  # Beyond a garden world: more than pre-human Terra.
+  HYPER_ABUNDANT_BIOMASS = 'Hyper-abundant'
+
+  def biomass_description(rating)
+    return nil if rating.nil?
+
+    BIOMASS_DESCRIPTIONS.fetch(rating.clamp(0..), HYPER_ABUNDANT_BIOMASS)
+  end
+
+  # Each point of compatibility is a tenth of the world's life that visitors can safely eat.
+  COMPATIBILITY_PERCENT_PER_POINT = 10
+  FULL_COMPATIBILITY_PERCENT = 100
+
+  def compatibility_description(rating)
+    return nil if rating.nil?
+
+    "#{(rating * COMPATIBILITY_PERCENT_PER_POINT).clamp(0, FULL_COMPATIBILITY_PERCENT)}%"
+  end
+
   def biodiversity_description(rating)
     return nil if rating.nil?
 
@@ -469,6 +501,25 @@ module StellarObjectsHelper
     return if code.blank?
 
     TAINT_SEVERITY_DESCRIPTIONS[code]
+  end
+
+  # What a taint of each severity does to those who breathe it, and what protects them.
+  TAINT_SEVERITY_EFFECTS = {
+    1 => 'inconsequential after 1D weeks of acclimatisation',
+    2 => 'inconsequential after 1D months of acclimatisation',
+    3 => 'surmountable on a Difficult (10+) END check',
+    4 => 'filter masks or TL10+ medical intervention required',
+    5 => 'filter masks or TL12+ medical intervention required',
+    6 => 'filter masks or TL14+ medical intervention required',
+    7 => 'DM-2 to ageing rolls; filter masks required',
+    8 => 'death within 1D days; filter masks required, protective clothing recommended',
+    9 => 'death within 1D minutes; filter masks and protective clothing required'
+  }.freeze
+
+  def taint_severity_effect(code)
+    return if code.blank?
+
+    TAINT_SEVERITY_EFFECTS[code]
   end
 
   TAINT_PERSISTENCE_DESCRIPTIONS = {

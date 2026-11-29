@@ -6,9 +6,10 @@
 #
 # It is laid out like the system overview (see SurveyFormLayout) with a section for each part of the Handbook's form.
 # The title block has just the sector and hex, with no row of fields under it: the system's age and travel zone are
-# left to the system form, and the star the world orbits leads the orbit section. The world's size, orbit, rotation and
-# jump shadow are in a column at the left with a diagram of the orbits of all its moons beside it (or, with no moons,
-# in pairs across the page); then come atmosphere, hydrographics, temperature, life, resources and habitability, and
+# left to the system form, and the star the world orbits leads the orbit section. The world's starport (if it has
+# one), size, orbit, rotation and jump shadow are in a column at the left with a diagram of the orbits of all its moons
+# beside it; then come atmosphere, hydrographics, temperature, life, population, government, resources and
+# habitability, two side by side (with no moons, the column's sections flow into these in pairs across the page), and
 # the moons: their counts on the heading line, over a table of them. A section is left out where the world has nothing
 # to put in it. The surface map, if one has been generated or uploaded, is on the first page when there is room for it
 # at a reasonable size, beside the port briefing when that lets it be larger than above it. It matters more than the
@@ -34,6 +35,8 @@ class WorldSurveyForm
   MOON_TEXT_COLUMNS = %i[object sah].freeze
   MOON_ROW_HEIGHT = 5.0
   MIN_ROW_HEIGHT = 2.6
+  # The fewest rows a table cut short can have: one entry, and the row that says how many more there are.
+  MIN_CAPPED_ROWS = 2
   # Moon names on the diagram, in the map's own pixels: larger than on screen, as the page is read at arm's length.
   MOON_LABEL_PX = 17
   # The moon diagram is at least this tall, in millimetres, even if the sections beside it are short.
@@ -45,14 +48,12 @@ class WorldSurveyForm
 
   HOURS_PER_DAY = 24
   NO_TAINTS = 'None'
+  # The starport class of a world with no starport.
+  NO_STARPORT = 'X'
   COLUMN_GAP = 6.0
   EARTH_DIAMETER_KM = 12_742.0
-  # Escape velocity at the surface of a body of one Earth mass and radius, in km/s.
-  EARTH_ESCAPE_VELOCITY = 11.186
   FIELD_MAX_CHARACTERS = 24
   UWP_SIZE = 5.0
-  CAPTION_SIZE = 2.0
-  MAP_GAP = 3.0
   # The map is put on the first page only if it can be at least this share of the page's width there.
   INLINE_MAP_MIN_SHARE = 0.4
   # Beside the map, the port briefing's column is never narrower than this, in millimetres.
@@ -119,15 +120,18 @@ class WorldSurveyForm
   # Everything on one page if it fits. The surface map matters more than the moons, so when there is no room for the
   # map the moons (their diagram and their table) go on a page of their own after the survey, to make room for it
   # there. Only if the map still does not fit does it go on a page of its own instead, with the moons on the survey.
-  # Each page is a list of items.
+  # The moons also go on a page of their own when the sections leave no room for their table on the survey; then a map
+  # that still does not fit has a third page. Each page is a list of items.
   def layout_pages
     first = compose
-    return [first] if map_image.nil? || @map_inline
+    moons_crowded_out = @table_crowded_out && subordinate_rows.rows.any?
+    return [first] if !moons_crowded_out && (map_image.nil? || @map_inline)
 
     if subordinate_rows.rows.any?
       @moons_apart = true
       first = compose
-      return [first, compose_moons_page] if @map_inline
+      return [first, compose_moons_page] if map_image.nil? || @map_inline
+      return [first, compose_moons_page, compose_map_page(*map_image)] if moons_crowded_out
 
       @moons_apart = false
       first = compose
@@ -139,6 +143,7 @@ class WorldSurveyForm
 
   def compose
     @items = []
+    @table_crowded_out = false
     y = compose_header(MARGIN)
     y = compose_fields(y)
     y = compose_sections(y)
@@ -152,26 +157,35 @@ class WorldSurveyForm
   # not a list of cells, so it is drawn by compose_jump_shadow.
   COLUMN_SECTIONS = [['Size', :size_cells], ['Orbit', :orbit_cells], ['Rotation', :rotation_cells],
                      ['Jump shadow', :jump_shadow]].freeze
-  # The sections below the column, two side by side to leave the page room for the map.
-  SECTION_PAIRS = [
-    [['Atmosphere', :atmosphere_cells], ['Hydrographics', :hydrographics_cells]],
-    [['Temperature', :temperature_cells], ['Life', :life_cells]],
-    [['Resources and habitability', :assessment_cells]]
-  ].freeze
-  private_constant :COLUMN_SECTIONS, :SECTION_PAIRS
+  # The sections below the column, in order, two side by side to leave the page room for the map.
+  SECTIONS = [['Atmosphere', :atmosphere_cells], ['Hydrographics', :hydrographics_cells],
+              ['Temperature', :temperature_cells], ['Life', :life_cells], ['Population', :population_cells],
+              ['Government', :government_cells], ['Resources and habitability', :assessment_cells]].freeze
+  # The starport leads the column, as it leads the UWP.
+  STARPORT_SECTION = ['Starport', :starport_cells].freeze
+  private_constant :COLUMN_SECTIONS, :SECTIONS, :STARPORT_SECTION
 
-  def column_sections = COLUMN_SECTIONS
-  def section_pairs = SECTION_PAIRS
+  def column_sections = starport_cells.empty? ? COLUMN_SECTIONS : [STARPORT_SECTION, *COLUMN_SECTIONS]
 
-  # The column and the moon diagram beside it (or, with no moons to draw, the column's sections in pairs), then the
-  # rest of the sections. Returns the y below them.
+  # The sections with something to show, paired in order, so that they flow up to fill the place of any left out. A
+  # section left on its own at the end has the whole width of the page.
+  def section_pairs = SECTIONS.select { |section| section_shown?(section) }.each_slice(2).to_a
+
+  # Whether a section has anything to show. The jump shadow has nothing without a shadow.
+  def section_shown?((_, source))
+    source == :jump_shadow ? jump_shadow_distance&.positive? : send(source).any?
+  end
+
+  # The column and the moon diagram beside it, then the rest of the sections. With no moons to draw, the column's
+  # sections and the rest flow together in pairs, so that none leaves an empty place beside it. Returns the y below them.
   def compose_sections(y)
-    top = if moon_orbit_image && column_sections.any? && !@moons_apart
-      compose_column_and_diagram(y)
+    if moon_orbit_image && column_sections.any? && !@moons_apart
+      top = compose_column_and_diagram(y)
+      section_pairs.reduce(top) { |below, pair| compose_section_pair(below, pair) }
     else
-      column_sections.each_slice(2).reduce(y) { |below, pair| compose_section_pair(below, pair) }
+      flowing = (column_sections + section_pairs.flatten(1)).select { |section| section_shown?(section) }
+      flowing.each_slice(2).reduce(y) { |below, pair| compose_section_pair(below, pair) }
     end
-    section_pairs.reduce(top) { |below, pair| compose_section_pair(below, pair) }
   end
 
   # The width of each of two columns side by side.
@@ -209,11 +223,11 @@ class WorldSurveyForm
                                                    label_fill: @colours.fetch(:ink), label_size: MOON_LABEL_PX, trim: true)
   end
 
-  # Returns the y below the lower of the two. A section on its own has the whole width of the page.
+  # Returns the y below the lower of the two. A section on its own has the whole width of the page, except the jump
+  # shadow, which keeps to a column: its table is no clearer wider.
   def compose_section_pair(y, pair)
-    return compose_one_section(y, *pair.first) if pair.one?
+    return compose_one_section(y, *pair.first) if pair.one? && pair.first.last != :jump_shadow
 
-    column_width = (content_width - COLUMN_GAP) / 2
     pair.each_with_index.map do |(title, source), index|
       within_column(MARGIN + (index * (column_width + COLUMN_GAP)), column_width) do
         compose_one_section(y, title, source)
@@ -255,15 +269,9 @@ class WorldSurveyForm
   end
 
   def size_cells
-    [['Diameter (km)', ("#{@world.size_code} · #{whole(@world.diameter)}" if @world.diameter), 2],
+    [['Diameter (km)', (whole(@world.diameter) if @world.diameter)],
      ['Density (⊕)', decimal(@world.density)], ['Gravity (g)', decimal(@world.gravity)],
-     ['Mass (⊕)', decimal(@world.mass, MASS_PRECISION)], ['Escape v (km/s)', escape_velocity]]
-  end
-
-  def escape_velocity
-    return unless @world.mass && @world.diameter&.positive?
-
-    decimal(EARTH_ESCAPE_VELOCITY * Math.sqrt(@world.mass / (@world.diameter / EARTH_DIAMETER_KM)))
+     ['Mass (⊕)', decimal(@world.mass, MASS_PRECISION)]]
   end
 
   def atmosphere_cells
@@ -272,11 +280,11 @@ class WorldSurveyForm
     return [] if code.nil?
 
     taints = taint_text(atmosphere)
-    [['Atmosphere', "#{HexDigit.hex_digit(code)} — #{helpers.atmosphere_description(code)}", 2],
+    [['Atmosphere', helpers.atmosphere_description(code)],
      ['Pressure (bar)', decimal(atmosphere.bar, 3)], ['O2 (bar)', oxygen_pressure(atmosphere)],
      ['Survival requirement',
       helpers.atmosphere_survival_requirement(code, tainted: atmosphere.taint_code.present?)],
-     ['Taints', taints, taints == NO_TAINTS ? 1 : 2], ['Composition', atmosphere.composition, 2]]
+     ['Taints', taints, taints == NO_TAINTS ? 1 : grid_columns], ['Composition', atmosphere.composition, 2]]
   end
 
   # The partial pressure of the oxygen, from its share of the gas mix.
@@ -287,22 +295,52 @@ class WorldSurveyForm
     decimal(atmosphere.bar * share / 100.0, 3)
   end
 
+  # How a taint of each persistence comes and goes, as a traveller would notice it. The daily rolls that decide it are
+  # for the referee, so they are left out.
+  TAINT_PERSISTENCE_SUMMARIES = {
+    2 => 'Occurs now and then, for hours at a time.',
+    3 => 'Occurs now and then, for days at a time.',
+    4 => 'Comes and goes, for days at a time.',
+    5 => 'Always present, at times milder and at times worse.',
+    6 => 'Always present, often milder for a few hours.',
+    7 => 'Always present, sometimes milder for a few hours.',
+    8 => 'Always present, rarely milder.',
+    9 => 'Always present.'
+  }.freeze
+  # Persistence beyond the last on the table is constant too.
+  CONSTANT_PERSISTENCE = 9
+  private_constant :TAINT_PERSISTENCE_SUMMARIES, :CONSTANT_PERSISTENCE
+
+  # The kind of taint and how severe it is, with what that means for those who breathe it, then how it comes and goes:
+  # all in words rather than codes. It runs to a sentence or two, so it has a row of its own.
   def taint_text(atmosphere)
     return NO_TAINTS if atmosphere.taint_code.blank?
 
-    ["#{atmosphere.taint_code} — #{helpers.taint_description(atmosphere.taint_code)}",
-     "severity #{atmosphere.taint_severity}", "persistence #{atmosphere.taint_persistence}"].join(', ')
+    kind = helpers.taint_description(atmosphere.taint_code) || atmosphere.taint_code
+    [[kind, taint_severity_text(atmosphere.taint_severity)].compact.join(' — '),
+     taint_persistence_text(atmosphere.taint_persistence)].compact.join(' ')
+  end
+
+  # Such as "major irritant: filter masks or TL10+ medical intervention required."
+  def taint_severity_text(code)
+    severity = helpers.taint_severity_description(code)
+    return if severity.nil?
+
+    effect = helpers.taint_severity_effect(code)
+    "#{severity.downcase}#{": #{effect}" if effect}."
+  end
+
+  def taint_persistence_text(code)
+    TAINT_PERSISTENCE_SUMMARIES[code.to_i.clamp(..CONSTANT_PERSISTENCE)] if code
   end
 
   def hydrographics_cells
     hydrographics = @world.hydrographics
     return [] if hydrographics&.code.nil?
 
-    distribution = hydrographics.distribution
-    [['Hydrographics', "#{HexDigit.hex_digit(hydrographics.code)} — #{helpers.hydrographics_coverage(hydrographics)}", 2],
+    [['Hydrographics', helpers.hydrographics_coverage(hydrographics)],
      ['Liquid', hydrographics.liquid],
-     ['Distribution', (distribution && "#{HexDigit.hex_digit(distribution)} — " \
-                                       "#{helpers.hydrographics_distribution_description(distribution)}"), 2],
+     ['Distribution', helpers.hydrographics_distribution_description(hydrographics.distribution), 2],
      ['Ice caps', ice_cap_text, 2]]
   end
 
@@ -352,9 +390,12 @@ class WorldSurveyForm
     "#{(kelvin - StellarConstants::KELVIN_TO_CELSIUS_OFFSET).round}°C | #{kelvin.round}K"
   end
 
+  # The ratings by what they mean rather than their numbers, the short ones first so that the rows fill.
   def life_cells
-    [['Biomass', @world.biomass_rating&.to_s], ['Biocomplexity', @world.biocomplexity_rating&.to_s],
-     ['Biodiversity', @world.biodiversity_rating&.to_s], ['Compatibility', @world.compatibility_rating&.to_s],
+    [['Biomass', helpers.biomass_description(@world.biomass_rating)],
+     ['Compatibility', helpers.compatibility_description(@world.compatibility_rating)],
+     ['Biocomplexity', helpers.biocomplexity_description(@world.biocomplexity_rating), 2],
+     ['Biodiversity', helpers.biodiversity_description(@world.biodiversity_rating), 2],
      ['Native sophont', native_sophont_text], ['Extinct sophont', extinct_sophont_text]]
   end
 
@@ -362,11 +403,55 @@ class WorldSurveyForm
 
   def extinct_sophont_text = @world.extinct_sophont ? (@world.extinct_sophont_record&.name || 'Yes') : nil
 
+  # The census figure where there is one, otherwise the range the population code stands for. Nothing for an
+  # uninhabited world.
+  def population_cells
+    return [] if @world.no_population?
+
+    major_cities = @world.population_major_city_population
+    [['Population', helpers.population_display(@world.population_code, @world.census_population), 2],
+     ['Major city population', (major_cities && whole(major_cities)), 2]]
+  end
+
+  # The kind of government by name rather than code, and what it means. Its breakdown (authority, centralisation and
+  # structure) is for the referee, so it is left out. Nothing for a world without one.
+  def government_cells
+    return [] if @world.no_government?
+
+    code = @world.government_code
+    record = code && Government.find_by(code: code)
+    [['Government', record&.government_type, 2], ['Description', record&.description, 2]]
+  end
+
+  # What the starport offers and what it charges. Its quality is left out: the facilities say as much. Nothing if there
+  # is none.
+  def starport_cells
+    code = @world.starport_code
+    starport = StellarObjectsHelper::STARPORT_DATA[code]
+    return [] if starport.nil? || code == NO_STARPORT
+
+    [['Facilities', starport[:facilities], 2],
+     ['Berthing', credits(@world.berthing_cost)], ['Fuel', fuel_text],
+     ['Highport', (@world.has_highport? ? 'Yes' : 'No' if @world.starport_capacity?)],
+     ['Shipyard', (helpers.shipyard_capability_label(@world.shipyard_capability) if @world.shipyard_capability.present?)]]
+  end
+
+  def credits(value) = value.presence && helpers.format_credits(value)
+
+  # The refined then the unrefined fuel cost. A grade that is not sold is a dash in its place, so the other cannot be
+  # taken for it. Nothing if neither is sold.
+  def fuel_text
+    refined = @world.refined_fuel_cost
+    unrefined = @world.unrefined_fuel_cost
+    return if refined.blank? && unrefined.blank?
+
+    [helpers.format_credits(refined), helpers.format_credits(unrefined)].join(' / ')
+  end
+
+  # The ratings by what they mean rather than their numbers.
   def assessment_cells
-    resources = @world.resource_rating
-    habitability = @world.habitability_rating
-    [['Resources', (resources && "#{resources} — #{helpers.resource_rating_description(resources)}"), 2],
-     ['Habitability', (habitability && "#{habitability} — #{helpers.habitability_rating_description(habitability)}"), 2]]
+    [['Resources', helpers.resource_rating_description(@world.resource_rating), 2],
+     ['Habitability', helpers.habitability_rating_description(@world.habitability_rating), 2]]
   end
 
   def degrees(value) = value.nil? ? nil : "#{decimal(value)}°"
@@ -416,6 +501,7 @@ class WorldSurveyForm
   # no rows. Returns the y below it.
   def compose_counted_table(y, title, count_cells, columns, rows, text_columns, row_height, &more)
     return y if rows.empty?
+    return crowd_out_table(y) unless room_for_rows?(y + HEADING_HEIGHT, rows)
 
     top = compose_heading(y, title)
     @items << text(left + frame_width, y + 2.4, count_line(count_cells), size: 1.9, fill: :muted, anchor: 'end',
@@ -459,12 +545,27 @@ class WorldSurveyForm
   def compose_row_table(y, title, columns, rows, text_columns, row_height, fit_columns: [])
     return y if rows.empty?
 
+    return crowd_out_table(y) unless room_for_rows?(title ? y + HEADING_HEIGHT : y, rows)
+
     top = title ? compose_heading(y, title) : y
     available = bottom - top - comments_reserve - SECTION_GAP
-    rows = capped_rows(rows, (available / MIN_ROW_HEIGHT).floor - 1) { |hidden| yield hidden }
+    rows = capped_rows(rows, row_capacity(top)) { |hidden| yield hidden }
 
     compose_table(top, columns, rows, row_height: [row_height, available / (rows.size + 1)].min,
                                       text_columns: text_columns, fit_columns: fit_columns) + SECTION_GAP
+  end
+
+  # How many rows, after the row of headings, fit below the top at the smallest row height.
+  def row_capacity(top) = ((bottom - top - comments_reserve - SECTION_GAP) / MIN_ROW_HEIGHT).floor - 1
+
+  # Whether the rows fit below the top, all of them or cut short to the fewest a table can be cut to.
+  def room_for_rows?(top, rows) = rows.size <= row_capacity(top) || row_capacity(top) >= MIN_CAPPED_ROWS
+
+  # A table with no room for it is left out, and noted, so that the moons can be given a page of their own. Returns
+  # the y, unchanged.
+  def crowd_out_table(y)
+    @table_crowded_out = true
+    y
   end
 
   # The room the table leaves for the port briefing, so that a long table cannot push it off the page.
@@ -516,7 +617,7 @@ class WorldSurveyForm
     return false unless map_image && comments_text.present?
 
     href, aspect = map_image
-    room = bottom - y - HEADING_HEIGHT - CAPTION_SIZE - MAP_GAP
+    room = bottom - y - HEADING_HEIGHT
     map_width = map_column_width(room, aspect, bottom - y - HEADING_HEIGHT)
     briefing_width = content_width - COLUMN_GAP - map_width
     beside = [map_width, room * aspect].min
@@ -545,7 +646,7 @@ class WorldSurveyForm
     [content_width, stacked_map_room(y) * aspect].min
   end
 
-  def stacked_map_room(y) = bottom - y - HEADING_HEIGHT - CAPTION_SIZE - MAP_GAP - comments_height - SECTION_GAP
+  def stacked_map_room(y) = bottom - y - HEADING_HEIGHT - comments_height - SECTION_GAP
 
   def briefing_layout(width, height)
     SvgMarkdownLayout.fit(comments_text.to_s.strip, width: width, max_height: height, size: COMMENTS_SIZE,
@@ -567,19 +668,18 @@ class WorldSurveyForm
   def compose_map_page(href, aspect)
     @items = []
     y = compose_heading(compose_header(MARGIN), 'Surface map')
-    place_map(y, href, aspect, bottom - y - CAPTION_SIZE - MAP_GAP)
+    place_map(y, href, aspect, bottom - y)
     compose_footer
     @items
   end
 
-  # The map as large as will fit the frame's width and `room` high, centred, with its caption. Returns the y below it.
+  # The map as large as will fit the frame's width and `room` high, centred. It has no caption: the form is the world's,
+  # so it needs none. Returns the y below it.
   def place_map(top, href, aspect, room)
     image_width = [frame_width, room * aspect].min
     image_height = image_width / aspect
     @items << HandoutCanvas::Image.new(x: left + ((frame_width - image_width) / 2), y: top, width: image_width,
                                        height: image_height, href: href)
-    @items << text(left, top + image_height + MAP_GAP + CAPTION_SIZE, "#{world_name} · surface map".upcase,
-                   size: CAPTION_SIZE, fill: :muted, spacing: 0.2)
-    top + image_height + MAP_GAP + CAPTION_SIZE
+    top + image_height
   end
 end
