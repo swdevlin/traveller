@@ -105,10 +105,10 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     assert_equal ['1', '2.7', '3.5'], rows.map(&:orbit)
   end
 
-  test 'a gas giant shows its class and size' do
+  test 'a gas giant shows its size in words' do
     giant = object_rows.find { |row| row.object == @giant.reload.orbit_sequence }
 
-    assert_equal 'GLC', giant.sah
+    assert_equal 'Large gas giant', giant.sah
   end
 
   test 'a belt has no eccentricity and an SAH of 000' do
@@ -118,11 +118,16 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     assert_equal 'n/a', belt.eccentricity
   end
 
+  test 'a belt with a UWP shows all of it' do
+    @belt.update_columns(uwp: 'C000437-9')
+
+    assert_equal 'C000437-9', object_rows.find { |row| row.object == @belt.reload.orbit_sequence }.sah
+  end
+
   test 'a world shows its size with unknown atmosphere and hydrographics' do
     world = object_rows.find { |row| row.object == @planet.reload.orbit_sequence }
 
     assert_equal 'B??', world.sah
-    assert_equal '0', world.sub
   end
 
   test 'a world with a UWP shows all of it' do
@@ -131,7 +136,7 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     assert_equal 'XBA7000-0', object_rows.find { |row| row.object == @planet.reload.orbit_sequence }.sah
   end
 
-  test 'moons are counted and populated moons get a row of their own' do
+  test 'populated moons get a row of their own' do
     moon = Moon.new(star_system: @system, orbiting: @planet, orbit: 3, size_code: '6', eccentricity: 0.01)
     moon.save!(validate: false)
     Moon.new(star_system: @system, orbiting: @planet, orbit: 9, size_code: 'S', eccentricity: 0.01).save!(validate: false)
@@ -142,7 +147,6 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     world = rows.find { |row| row.object == @planet.reload.orbit_sequence }
     moon_row = rows.last
 
-    assert_equal '2', world.sub
     assert_equal "#{world.object} a", moon_row.object
     assert_equal world.object, moon_row.primary
     assert_equal '—', moon_row.orbit

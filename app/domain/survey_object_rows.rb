@@ -4,28 +4,24 @@
 #
 # Every planet, planetoid belt and gas giant orbiting a star has a row, nearest the primary first, grouped by what it
 # circles (Aab, AB, B, Cab). A moon that is populated, or is the system's main world, is a candidate for being a world
-# in its own right, so it has a row of its own after the planets; the rest of a planet's moons are only counted.
+# in its own right, so it has a row of its own after the planets.
 #
-# SAH/UWP is the whole UWP of a world that has one, else its size, atmosphere and hydrographics (`?` where not yet
-# known), `G` and the size class and diameter in Earth diameters for a gas giant, and 000 for a belt. With
-# `spelled_out`, a gas giant's SAH/UWP is its size in words (Large gas giant), for a table with room for it, and a
-# belt's is its UWP if it has one.
+# UWP/SAH is the whole UWP of a world or belt that has one, else its size, atmosphere and hydrographics (`?` where not
+# yet known), 000 for a belt, and its size in words (Large gas giant) for a gas giant.
 class SurveyObjectRows
   include SurveyFormatting
 
-  Row = Struct.new(:primary, :object, :orbit, :au, :eccentricity, :period, :sah, :sub, keyword_init: true)
+  Row = Struct.new(:primary, :object, :orbit, :au, :eccentricity, :period, :sah, keyword_init: true)
 
   UNKNOWN = '?'
   NOT_APPLICABLE = 'n/a'
-  EARTH_DIAMETER_KM = 12_742.0
   BELT_SAH = '000'
   GAS_GIANT_SPELLED_OUT = 'gas giant'
 
   # With `whole_days`, a period that is in days is given to the nearest day.
-  def initialize(star_system, whole_days: false, spelled_out: false)
+  def initialize(star_system, whole_days: false)
     @system = star_system
     @whole_days = whole_days
-    @spelled_out = spelled_out
     @main_world_id = star_system.main_world_id
   end
 
@@ -69,16 +65,15 @@ class SurveyObjectRows
   def listed?(moon) = moon.id == @main_world_id || moon.population_code.to_i.positive?
 
   def planet_row(planet)
-    moon_count = moons_by_planet.fetch(planet.id, []).size
     belt = planet.is_a?(PlanetoidBelt)
     Row.new(primary: primary_of(planet), object: planet.orbit_sequence, orbit: decimal(planet.orbit),
             au: decimal(planet.au, 3), eccentricity: belt ? NOT_APPLICABLE : decimal(planet.eccentricity),
-            period: period(planet.period, whole_days: @whole_days), sah: sah(planet), sub: belt ? UNKNOWN : moon_count.to_s)
+            period: period(planet.period, whole_days: @whole_days), sah: sah(planet))
   end
 
   def moon_row(moon)
     Row.new(primary: moon.orbiting.orbit_sequence, object: moon_name(moon), orbit: BLANK, au: BLANK,
-            eccentricity: BLANK, period: BLANK, sah: sah(moon), sub: BLANK)
+            eccentricity: BLANK, period: BLANK, sah: sah(moon))
   end
 
   # "A IV.1" => "A IV a"
@@ -90,17 +85,11 @@ class SurveyObjectRows
   end
 
   def sah(body)
-    return (@spelled_out && body.uwp.presence) || BELT_SAH if body.is_a?(PlanetoidBelt)
-    return spelled_out_gas_giant(body) if body.is_a?(GasGiant) && @spelled_out
-    return gas_giant_sah(body) if body.is_a?(GasGiant)
+    return body.uwp.presence || BELT_SAH if body.is_a?(PlanetoidBelt)
+    return spelled_out_gas_giant(body) if body.is_a?(GasGiant)
     return body.uwp if body.uwp.present?
 
     [body.size_code.presence || UNKNOWN, hex(body.atmosphere_code), hex(body.hydrographics_code)].join
-  end
-
-  def gas_giant_sah(giant)
-    diameter = giant.diameter ? hex((giant.diameter / EARTH_DIAMETER_KM).round) : UNKNOWN
-    "G#{giant.code.to_s[1] || UNKNOWN}#{diameter}"
   end
 
   # "Large gas giant", or just "Gas giant" if its size is not known.

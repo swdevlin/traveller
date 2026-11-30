@@ -185,9 +185,6 @@ class StarSurveyFormTest < ActiveSupport::TestCase
 
     assert_includes all, 'Large gas giant'
     assert_includes all, 'C000437-9'
-    sahs = SurveyObjectRows.new(@system.reload).rows_orbiting(@primary).map(&:sah)
-    assert_includes sahs, '000', 'the Class II/III survey keeps the codes'
-    assert(sahs.any? { |sah| sah.start_with?('GL') })
   end
 
   test 'the table spans the page when the orbit map cannot be drawn' do

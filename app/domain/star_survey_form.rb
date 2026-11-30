@@ -162,7 +162,7 @@ class StarSurveyForm < WorldSurveyForm
      ['Apoapsis (au)', decimal(@world.apoapsis)]]
   end
 
-  def object_rows = @object_rows ||= SurveyObjectRows.new(@system, whole_days: true, spelled_out: true)
+  def object_rows = @object_rows ||= SurveyObjectRows.new(@system, whole_days: true)
 
   # The nearest are the ones the table lists when it has room for only some.
   def capped_rows(rows, capacity)

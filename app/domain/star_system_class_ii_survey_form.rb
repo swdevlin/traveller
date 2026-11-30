@@ -26,9 +26,9 @@ class StarSystemClassIiSurveyForm < StarSystemSurveyForm
 
   OBJECT_COLUMNS = [
     [:primary, 'Primary', 2.6], [:object, 'Object', 3.0], [:orbit, 'Orbit#', 2.2], [:au, 'AU', 2.2],
-    [:eccentricity, 'Ecc', 1.8], [:period, 'Period', 2.8], [:sah, 'SAH/UWP', 3.2], [:sub, 'Sub', 1.6]
+    [:eccentricity, 'Ecc', 1.8], [:period, 'Period', 2.8], [:sah, 'UWP/SAH', 4.8]
   ].freeze
-  OBJECT_TEXT_COLUMNS = %i[primary object period sah sub].freeze
+  OBJECT_TEXT_COLUMNS = %i[primary object period sah].freeze
   OBJECT_FIT_COLUMNS = %i[object].freeze
 
   OBJECT_ROW_HEIGHT = 5.0
