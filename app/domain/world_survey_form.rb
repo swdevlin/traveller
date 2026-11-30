@@ -5,18 +5,17 @@
 # SvgPdf to turn into a PDF.
 #
 # It is laid out like the system overview (see SurveyFormLayout) with a section for each part of the Handbook's form.
-# The title block has just the sector and hex, with no row of fields under it: the system's age and travel zone are
-# left to the system form, and the star the world orbits leads the orbit section. The world's starport (if it has
-# one), size, orbit, rotation and jump shadow are in a column at the left with a diagram of the orbits of all its moons
-# beside it; then come atmosphere, hydrographics, temperature, life, population, government, resources and
-# habitability, two side by side (with no moons, the column's sections flow into these in pairs across the page), and
-# the moons: their counts on the heading line, over a table of them. A section is left out where the world has nothing
-# to put in it. The surface map, if one has been generated or uploaded, is on the first page when there is room for it
-# at a reasonable size, beside the port briefing when that lets it be larger than above it. It matters more than the
-# moons, so when there is not, the moons go on a second page to make
-# room for it; only if that is still not enough does the map go on the second page instead (see layout_pages). Like
-# the other handouts it is for the players, so the port briefing holds the
-# world's player notes, never its referee notes. The survey dates are left blank to be written in.
+# The title block has just the sector and hex, with no row of fields under it: the system's age and travel zone are left
+# to the system form, and the star the world orbits leads the orbit section. The form flows from page one onto page two,
+# and no further (see layout_pages): the surface map, if one has been generated or uploaded, across the top of page one;
+# the sections, two side by side, those of the UWP first in its order (starport, size, atmosphere, hydrographics,
+# population, government, law level and tech level) and always on page one, then orbit, rotation, jump shadow,
+# temperature, life, and resources and habitability; the major cities, with the last few of those sections above them in
+# a column at the left and a diagram of the orbits of all the world's moons in the column beside them (see
+# stack_sections); the moons table, with their counts on the heading line; and the port briefing. A section is left out
+# where the world has nothing to put in it. Like the other handouts it is for the players, so the port briefing holds
+# the world's player notes, never its referee notes, and ratings are given in words. The survey dates are left blank to be
+# written in.
 class WorldSurveyForm
   include SurveyFormLayout
   include SurveyFormCells
@@ -56,10 +55,6 @@ class WorldSurveyForm
   UWP_SIZE = 5.0
   # The map is put on the first page only if it can be at least this share of the page's width there.
   INLINE_MAP_MIN_SHARE = 0.4
-  # Beside the map, the port briefing's column is never narrower than this, in millimetres.
-  BRIEFING_MIN_WIDTH = 60.0
-  # The map's column beside the briefing is narrowed by this much at a time until the briefing fits.
-  MAP_COLUMN_STEP = 5.0
 
   attr_reader :width, :height
 
@@ -72,7 +67,7 @@ class WorldSurveyForm
     @colours = colours_for(theme)
   end
 
-  # The form's pages: the survey, then the moons or the surface map if they do not all fit on it.
+  # The form's pages: one, or two if it does not all fit on one.
   def pages
     @pages ||= layout_pages.map { |items| SurveyFormPage.new(@width, @height, items) }
   end
@@ -117,76 +112,159 @@ class WorldSurveyForm
 
   # ---- pages ---------------------------------------------------------------------------------
 
-  # Everything on one page if it fits. The surface map matters more than the moons, so when there is no room for the
-  # map the moons (their diagram and their table) go on a page of their own after the survey, to make room for it
-  # there. Only if the map still does not fit does it go on a page of its own instead, with the moons on the survey.
-  # The moons also go on a page of their own when the sections leave no room for their table on the survey; then a map
-  # that still does not fit has a third page. Each page is a list of items.
+  # The map is never taller than this share of the page below the title block, so that the survey starts on page one.
+  MAP_MAX_PAGE_SHARE = 0.55
+  # The map is made smaller by this share of its full size at a time until the form fits (see layout_pages).
+  MAP_SHRINK_STEP = 0.1
+  # The form never runs to more pages than this.
+  MAX_PAGES = 2
+  private_constant :MAP_MAX_PAGE_SHARE, :MAP_SHRINK_STEP, :MAX_PAGES
+
+  # The form flows from the top of page one onto page two, in order: the surface map, the sections, the major cities
+  # with the moon diagram beside them, the moons table, and the port briefing. A part that does not fit in what is
+  # left of page one starts page two; on page two, where there is nowhere further to go, the tables are cut short to
+  # fit, the moons before the cities, as the map matters most and the cities more than the moons. The sections of the
+  # UWP are always on page one, and the sections all on the two pages: the map is made smaller until they are. Each
+  # page is a list of items.
   def layout_pages
-    first = compose
-    moons_crowded_out = @table_crowded_out && subordinate_rows.rows.any?
-    return [first] if !moons_crowded_out && (map_image.nil? || @map_inline)
+    fallback = nil
+    map_widths.each do |share|
+      pages = flow(share)
+      return pages unless @overflowed || @uwp_spilled
 
-    if subordinate_rows.rows.any?
-      @moons_apart = true
-      first = compose
-      return [first, compose_moons_page] if map_image.nil? || @map_inline
-      return [first, compose_moons_page, compose_map_page(*map_image)] if moons_crowded_out
-
-      @moons_apart = false
-      first = compose
+      fallback ||= pages unless @uwp_spilled
     end
-    [first, compose_map_page(*map_image)]
+    fallback || @pages_items
   end
 
-  # ---- page one ------------------------------------------------------------------------------
+  # The shares of its full size to try the map at: as large as it can be, then smaller, down to the smallest share it
+  # is shown at. Just one, which is ignored, without a map.
+  def map_widths
+    return [nil] unless map_image
 
-  def compose
+    1.0.step(INLINE_MAP_MIN_SHARE, -MAP_SHRINK_STEP).to_a.push(INLINE_MAP_MIN_SHARE).uniq
+  end
+
+  def flow(map_share)
+    @pages_items = []
+    @overflowed = @uwp_spilled = false
+    @map_share = map_share
+    y = start_page
+    flow_blocks.each do |block, uwp|
+      y = place(y, &block)
+      @uwp_spilled ||= uwp && @pages_items.size > 1
+    end
+    y = place(y) { |at| compose_subordinates(compose_stack_and_diagram(at)) }
+    place(y) { |at| compose_flowing_comments(at) } if comments_text.present?
+    @pages_items.each do |items|
+      @items = items
+      compose_footer
+    end
+    @pages_items
+  end
+
+  # A fresh page with its title block. Returns the y below it.
+  def start_page
     @items = []
-    @table_crowded_out = false
-    y = compose_header(MARGIN)
-    y = compose_fields(y)
-    y = compose_sections(y)
-    y = compose_subordinates(y)
-    compose_map_and_comments(y)
-    compose_footer
-    @items
+    @pages_items << @items
+    compose_fields(compose_header(MARGIN))
   end
 
-  # The world's own properties, in a column at the left with the diagram of its moons' orbits beside it. Jump shadow is
-  # not a list of cells, so it is drawn by compose_jump_shadow.
-  COLUMN_SECTIONS = [['Size', :size_cells], ['Orbit', :orbit_cells], ['Rotation', :rotation_cells],
-                     ['Jump shadow', :jump_shadow]].freeze
-  # The sections below the column, in order, two side by side to leave the page room for the map.
-  SECTIONS = [['Atmosphere', :atmosphere_cells], ['Hydrographics', :hydrographics_cells],
-              ['Temperature', :temperature_cells], ['Life', :life_cells], ['Population', :population_cells],
-              ['Government', :government_cells], ['Resources and habitability', :assessment_cells]].freeze
-  # The starport leads the column, as it leads the UWP.
-  STARPORT_SECTION = ['Starport', :starport_cells].freeze
-  private_constant :COLUMN_SECTIONS, :SECTIONS, :STARPORT_SECTION
+  def last_page? = @pages_items.size >= MAX_PAGES
 
-  def column_sections = starport_cells.empty? ? COLUMN_SECTIONS : [STARPORT_SECTION, *COLUMN_SECTIONS]
+  # The map, then the sections, each pair of them a part on its own, with whether it holds a section of the UWP.
+  def flow_blocks
+    blocks = []
+    blocks << [->(y) { compose_flowing_map(y) }, false] if map_image
+    pairs = section_pairs
+    if diagram_beside_column?
+      blocks << [->(y) { compose_column_and_diagram(y) }, false]
+    else
+      flowing = (column_sections + pairs.flatten(1)).select { |section| section_shown?(section) }
+      pairs = (flowing - stack_sections).each_slice(2)
+    end
+    pairs.each do |pair|
+      blocks << [->(y) { compose_section_pair(y, pair) }, pair.any? { |_, source| UWP_SOURCES.include?(source) }]
+    end
+    blocks
+  end
+
+  # Draws the part at `y`, or at the top of a new page if it does not fit in what is left of this one and there can be
+  # another. Returns the y below it.
+  def place(y, &block)
+    unless last_page? || fits?(y, &block)
+      y = start_page
+    end
+    finish = block.call(y)
+    @overflowed ||= finish > bottom + 0.01
+    finish
+  end
+
+  # Whether the part fits below `y` as it is, with no table cut short or squeezed. Nothing is drawn.
+  def fits?(y)
+    saved = @items
+    @items = []
+    @table_crowded_out = @cities_crowded_out = @squeezed = false
+    finish = yield(y)
+    finish <= bottom + 0.01 && !(@table_crowded_out || @cities_crowded_out || @squeezed)
+  ensure
+    @items = saved
+  end
+
+  # The briefing at full size if it fits; on the last page it is made smaller to fit what is left. Returns the y below
+  # it at full size.
+  def compose_flowing_comments(y)
+    compose_comments(y)
+    y + comments_height
+  end
+
+  # The map across the top of page one, as wide as the page and no taller than MAP_MAX_PAGE_SHARE of it, or the share
+  # of that size being tried. Returns the y below it.
+  def compose_flowing_map(y)
+    href, aspect = map_image
+    top = compose_heading(y, 'Surface map')
+    room = [content_width / aspect, (bottom - top) * MAP_MAX_PAGE_SHARE].min * @map_share
+    place_map(top, href, aspect, room) + SECTION_GAP
+  end
+
+  # ---- sections ------------------------------------------------------------------------------
+
+  # The sections in the order of the UWP, then the world's other properties, two side by side. Jump shadow is not a
+  # list of cells, so it is drawn by compose_jump_shadow.
+  SECTIONS = [['Starport', :starport_cells], ['Size', :size_cells], ['Atmosphere', :atmosphere_cells],
+              ['Hydrographics', :hydrographics_cells], ['Population', :population_cells],
+              ['Government', :government_cells], ['Law level', :law_level_cells], ['Tech level', :tech_level_cells],
+              ['Orbit', :orbit_cells], ['Rotation', :rotation_cells], ['Jump shadow', :jump_shadow],
+              ['Temperature', :temperature_cells], ['Life', :life_cells],
+              ['Resources and habitability', :assessment_cells]].freeze
+  # The sections of the UWP, which are always on page one.
+  UWP_SOURCES = %i[starport_cells size_cells atmosphere_cells hydrographics_cells population_cells government_cells
+                   law_level_cells tech_level_cells].freeze
+  # Sections that keep to a column even on their own: their tables are no clearer wider.
+  COLUMN_ONLY_SOURCES = %i[jump_shadow cities].freeze
+  private_constant :SECTIONS, :UWP_SOURCES, :COLUMN_ONLY_SOURCES
+
+  # No column of sections beside the moon diagram: it is beside the last sections and the cities instead.
+  def column_sections = []
 
   # The sections with something to show, paired in order, so that they flow up to fill the place of any left out. A
-  # section left on its own at the end has the whole width of the page.
-  def section_pairs = SECTIONS.select { |section| section_shown?(section) }.each_slice(2).to_a
+  # section left on its own at the end has the whole width of the page, unless it keeps to a column.
+  def section_pairs = sections.select { |section| section_shown?(section) }.each_slice(2).to_a
 
-  # Whether a section has anything to show. The jump shadow has nothing without a shadow.
+  def sections = SECTIONS
+
+  # Whether a section has anything to show. The jump shadow has nothing without a shadow, and the cities nothing
+  # without cities.
   def section_shown?((_, source))
-    source == :jump_shadow ? jump_shadow_distance&.positive? : send(source).any?
-  end
-
-  # The column and the moon diagram beside it, then the rest of the sections. With no moons to draw, the column's
-  # sections and the rest flow together in pairs, so that none leaves an empty place beside it. Returns the y below them.
-  def compose_sections(y)
-    if moon_orbit_image && column_sections.any? && !@moons_apart
-      top = compose_column_and_diagram(y)
-      section_pairs.reduce(top) { |below, pair| compose_section_pair(below, pair) }
-    else
-      flowing = (column_sections + section_pairs.flatten(1)).select { |section| section_shown?(section) }
-      flowing.each_slice(2).reduce(y) { |below, pair| compose_section_pair(below, pair) }
+    case source
+    when :jump_shadow then jump_shadow_distance&.positive?
+    when :cities then city_rows.any?
+    else send(source).any?
     end
   end
+
+  # Whether the moon diagram is beside a column of sections (as on a gas giant's form) rather than beside the cities.
+  def diagram_beside_column? = moon_orbit_image.present? && column_sections.any?
 
   # The width of each of two columns side by side.
   def column_width = (content_width - COLUMN_GAP) / 2
@@ -200,12 +278,68 @@ class WorldSurveyForm
     [left_end, right_end].max
   end
 
+  # The cities after the sections, unless they are a section themselves (as on a belt's form).
+  def flowing_cities? = city_rows.any? && sections.none? { |_, source| source == :cities }
+
+  # The moon diagram after the sections, unless it is beside the column of sections (as on a gas giant's form).
+  def flowing_diagram? = !diagram_beside_column? && subordinate_rows.rows.any? && moon_orbit_image.present?
+
+  # The last of the sections that are not of the UWP, which go in a column at the left above the cities, with the moon
+  # diagram in the column beside them: as many, from the last, as keep the column no taller than the diagram can be at
+  # the column's full width. None without a diagram there.
+  def stack_sections
+    return @stack_sections if defined?(@stack_sections)
+    return @stack_sections = [] unless flowing_diagram?
+
+    target = column_width / moon_orbit_image.last
+    height = flowing_cities? ? column_height { |y| compose_cities(y, 'Major cities') } : 0.0
+    candidates = (column_sections + section_pairs.flatten(1)).select { |section| section_shown?(section) }
+                                                            .reverse.take_while { |_, source| UWP_SOURCES.exclude?(source) }
+    @stack_sections = candidates.take_while do |title, source|
+      section_height = column_height { |y| compose_one_section(y, title, source) }
+      next false if height + section_height > target
+
+      height += section_height
+    end.reverse
+  end
+
+  # How tall the block draws in a column, measured without drawing it.
+  def column_height
+    saved = @items
+    @items = []
+    within_column(MARGIN, column_width) { yield(MARGIN) } - MARGIN
+  ensure
+    @items = saved
+  end
+
+  # The stacked sections and the cities in a column at the left, with the moon diagram in the column beside them, as
+  # tall as they are (up to the column's width) and centred on them; or the diagram centred on the page with nothing
+  # beside it, as large as the column. Without a diagram, just the cities in the column. Returns the y below them.
+  def compose_stack_and_diagram(y)
+    stacked = stack_sections.any? || flowing_cities?
+    left_end = within_column(MARGIN, column_width) do
+      below = stack_sections.reduce(y) { |top, (title, source)| compose_one_section(top, title, source) }
+      flowing_cities? ? compose_cities(below, 'Major cities') : below
+    end
+    return left_end unless flowing_diagram?
+
+    x = stacked ? MARGIN + column_width + COLUMN_GAP : MARGIN + ((content_width - column_width) / 2)
+    # The diagram's block is its image with a heading's height above it and its caption and a gap below.
+    beside = left_end - y - (2 * HEADING_HEIGHT) - SECTION_GAP
+    height = stacked ? beside.clamp(DIAGRAM_MIN_HEIGHT, column_width) : column_width
+    image_height = [height, column_width / moon_orbit_image.last].min
+    offset = stacked ? [(beside - image_height) / 2, 0].max : 0.0
+    [left_end, within_column(x, column_width) { compose_moon_diagram(y + offset, height) }].max
+  end
+
   # The diagram, centred with no heading, as large as the frame's width and `height` allow, but never so large that it
   # leaves the moons table too little room below it.
   def compose_moon_diagram(y, height)
     href, aspect = moon_orbit_image
     top = y + HEADING_HEIGHT
-    room = [bottom - top - comments_reserve - TABLE_MIN_HEIGHT, [height, DIAGRAM_MIN_HEIGHT].max].min
+    wanted = [height, DIAGRAM_MIN_HEIGHT].max
+    room = [bottom - top - comments_reserve - TABLE_MIN_HEIGHT, wanted].min
+    @squeezed = true if room < wanted
     image_width = [frame_width, room * aspect].min
     image_height = image_width / aspect
     @items << HandoutCanvas::Image.new(x: left + ((frame_width - image_width) / 2), y: top, width: image_width,
@@ -223,10 +357,10 @@ class WorldSurveyForm
                                                    label_fill: @colours.fetch(:ink), label_size: MOON_LABEL_PX, trim: true)
   end
 
-  # Returns the y below the lower of the two. A section on its own has the whole width of the page, except the jump
-  # shadow, which keeps to a column: its table is no clearer wider.
+  # Returns the y below the lower of the two. A section on its own has the whole width of the page, except those that
+  # keep to a column.
   def compose_section_pair(y, pair)
-    return compose_one_section(y, *pair.first) if pair.one? && pair.first.last != :jump_shadow
+    return compose_one_section(y, *pair.first) if pair.one? && COLUMN_ONLY_SOURCES.exclude?(pair.first.last)
 
     pair.each_with_index.map do |(title, source), index|
       within_column(MARGIN + (index * (column_width + COLUMN_GAP)), column_width) do
@@ -236,7 +370,11 @@ class WorldSurveyForm
   end
 
   def compose_one_section(y, title, source)
-    source == :jump_shadow ? compose_jump_shadow(y, title) : compose_section(y, title, send(source))
+    case source
+    when :jump_shadow then compose_jump_shadow(y, title)
+    when :cities then compose_cities(y, title)
+    else compose_section(y, title, send(source))
+    end
   end
 
   # The world's UWP, or the like, at the right of the title block, as on the system overview.
@@ -248,6 +386,44 @@ class WorldSurveyForm
       @items << text(right, top + 13.0, value, size: UWP_SIZE, font: :display, weight: 'bold', anchor: 'end')
     end
     super
+  end
+
+  # Where each UWP section's code is in the UWP, such as B42357B-B: the tech level is after the dash.
+  UWP_POSITIONS = { 'Starport' => 0, 'Size' => 1, 'Atmosphere' => 2, 'Hydrographics' => 3, 'Population' => 4,
+                    'Government' => 5, 'Law level' => 6, 'Tech level' => 8 }.freeze
+  # The readout box for a section's UWP code, in millimetres: it sits on the heading's rule at its right end.
+  READOUT_WIDTH = 4.0
+  READOUT_HEIGHT = 3.0
+  READOUT_SIZE = 2.2
+  READOUT_STROKE = 0.2
+  PAPER = '#ffffff'
+  private_constant :UWP_POSITIONS, :READOUT_WIDTH, :READOUT_HEIGHT, :READOUT_SIZE, :READOUT_STROKE, :PAPER
+
+  # A section of the UWP has its code from the UWP in a readout box at the right end of its heading's rule.
+  def compose_heading(y, title)
+    below = super
+    code = uwp_code(title)
+    compose_readout(y, code) if code
+    below
+  end
+
+  def uwp_code(title)
+    position = UWP_POSITIONS[title]
+    uwp = @world.try(:uwp).to_s
+    code = position && uwp[position]
+    code unless code.nil? || code == '-'
+  end
+
+  # The code in the display font, in the heading's colour, in a box outlined like the rule it stands on, which it hides
+  # behind it.
+  def compose_readout(y, code)
+    rule = y + 3.6
+    x = left + frame_width - READOUT_WIDTH
+    top = rule + RULE_WIDTH - READOUT_HEIGHT
+    @items << HandoutCanvas::Rect.new(x: x, y: top, width: READOUT_WIDTH, height: READOUT_HEIGHT, fill: PAPER,
+                                      stroke: colour_for(:rule), stroke_width: READOUT_STROKE)
+    @items << text(x + (READOUT_WIDTH / 2), top + (READOUT_HEIGHT / 2) + (READOUT_SIZE * 0.36), code,
+                   size: READOUT_SIZE, font: :display, weight: 'bold', fill: :accent, anchor: 'middle')
   end
 
   # The label and value shown at the right of the title block, if there is one: the UWP of a world.
@@ -423,6 +599,47 @@ class WorldSurveyForm
     [['Government', record&.government_type, 2], ['Description', record&.description, 2]]
   end
 
+  # What the law level means, in a sentence or two across the section, as for a taint: the weapons and armour it
+  # restricts, then its criminal law. Its code is in the heading's readout. Nothing for a world without law.
+  def law_level_cells
+    code = @world.law_level_code
+    return [] if @world.no_law_level? || code.nil?
+
+    [['Description', law_text(code), grid_columns]]
+  end
+
+  # Such as "Weapons: shotguns and all other ranged firearms. Armour: C2. Insignificant crimes prosecuted." Weapons and
+  # armour with the same restriction share it.
+  def law_text(code)
+    record = LawLevel.find_by(code: code)
+    weapons, armour, criminal = %i[weapons armour criminal_law].map { |column| law_restriction(record, code, column) }
+    shared = weapons && weapons == armour
+    parts = shared ? ["Weapons and armour: #{weapons}"] : [weapons && "Weapons: #{weapons}", armour && "Armour: #{armour}"]
+    (parts << criminal).compact.map { |part| part.end_with?('.') ? part : "#{part}." }.join(' ').presence
+  end
+
+  # What the level says in `column` (weapons, armour or criminal law). The reference table describes these only up to a
+  # point; a level beyond the highest it describes has that highest level's text, the closest there is.
+  def law_restriction(record, code, column)
+    text = record&.public_send(column).presence
+    return text if text
+
+    highest = LawLevel.where.not(column => [nil, '']).order(:code).last
+    highest.public_send(column) if highest && code > highest.code
+  end
+
+  # The tech level's name and a description of its era, in a sentence across the section, as for the law level, such
+  # as "Pre-Stellar — Interplanetary. Other worlds reachable." Its code is in the heading's readout. Nothing for a world
+  # without one.
+  def tech_level_cells
+    code = @world.tech_level_code
+    return [] if @world.no_tech_level? || code.nil?
+
+    record = TechLevel.find_by(code: code)
+    text = [record&.descriptor.presence, record&.short_description.presence].compact.join(' — ').presence
+    [['Description', text, grid_columns]]
+  end
+
   # What the starport offers and what it charges. Its quality is left out: the facilities say as much. Nothing if there
   # is none.
   def starport_cells
@@ -482,12 +699,63 @@ class WorldSurveyForm
       CELLS_SECTION_GAP
   end
 
+  # ---- cities --------------------------------------------------------------------------------
+
+  CITY_COLUMNS = [[:name, 'City', 3.0], [:type, 'Type', 3.4], [:capital, 'Capital', 2.2],
+                  [:population, 'Population', 2.0]].freeze
+  CITY_TEXT_COLUMNS = %i[name type capital].freeze
+  # The type can be long for a column, so it is shrunk to fit its cell rather than widening the table.
+  CITY_FIT_COLUMNS = %i[type].freeze
+  # The type and capital columns are left out when no city has either.
+  CITY_OPTIONAL_COLUMNS = %i[type capital].freeze
+  CITY_ROW_HEIGHT = 5.0
+  CityRow = Struct.new(:name, :type, :capital, :population, keyword_init: true)
+  private_constant :CITY_COLUMNS, :CITY_TEXT_COLUMNS, :CITY_FIT_COLUMNS, :CITY_OPTIONAL_COLUMNS, :CITY_ROW_HEIGHT, :CityRow
+
+  # The world's major cities, largest first. An unnamed city is numbered by its place in that order, as on the world's
+  # page. A standard city has no type shown, as on the world's page. None for a body that cannot have cities.
+  def city_rows
+    return @city_rows ||= [] unless @world.respond_to?(:cities)
+
+    @city_rows ||= @world.cities.largest_first.order(:id).each_with_index.map do |city, index|
+      CityRow.new(name: city.name.presence || "City #{index + 1}",
+                  type: (city.city_type.present? ? city.type_label : ''), capital: city.capital_label.to_s,
+                  population: whole(city.population))
+    end
+  end
+
+  def city_columns
+    CITY_COLUMNS.reject do |key, _, _|
+      CITY_OPTIONAL_COLUMNS.include?(key) && city_rows.all? { |row| row.public_send(key).empty? }
+    end
+  end
+
+  # The major cities, largest first, with how many there are on the heading line. If the page has room for only some
+  # of them, the largest are listed and the last row counts the rest. Nothing if there are none; if there is no room
+  # for them at all, that is noted so that they can go on the next page. Returns the y below it.
+  def compose_cities(y, title)
+    rows = city_rows
+    return y if rows.empty?
+
+    unless room_for_rows?(y + HEADING_HEIGHT, rows)
+      @cities_crowded_out = true
+      return y
+    end
+
+    top = compose_heading(y, title)
+    count = count_line([['Total cities', rows.size.to_s]])
+    @items << text(left + frame_width, y + 2.4, count, size: 1.9, fill: :muted, anchor: 'end', spacing: 0.15)
+    capacity = row_capacity(top)
+    rows = rows.first(capacity - 1) + [CityRow.new(name: "+ #{rows.size - (capacity - 1)} more")] if rows.size > capacity
+    compose_table(top, city_columns, rows, row_height: fitted_row_height(top, rows, CITY_ROW_HEIGHT),
+                                           text_columns: CITY_TEXT_COLUMNS, fit_columns: CITY_FIT_COLUMNS) + SECTION_GAP
+  end
+
   # ---- subordinates --------------------------------------------------------------------------
 
   def subordinate_rows = @subordinate_rows ||= SurveySubordinateRows.new(@world)
 
-  # The moons, unless they are on a page of their own.
-  def compose_subordinates(y) = @moons_apart ? y : compose_moons(y)
+  def compose_subordinates(y) = compose_moons(y)
 
   # The moons: their counts on the heading line, over the table of them.
   def compose_moons(y)
@@ -537,6 +805,7 @@ class WorldSurveyForm
   def capped_rows(rows, capacity)
     return rows if rows.size <= capacity
 
+    @squeezed = true
     subordinate_rows.largest(capacity - 1) + [yield(rows.size - (capacity - 1))]
   end
 
@@ -548,11 +817,19 @@ class WorldSurveyForm
     return crowd_out_table(y) unless room_for_rows?(title ? y + HEADING_HEIGHT : y, rows)
 
     top = title ? compose_heading(y, title) : y
-    available = bottom - top - comments_reserve - SECTION_GAP
     rows = capped_rows(rows, row_capacity(top)) { |hidden| yield hidden }
 
-    compose_table(top, columns, rows, row_height: [row_height, available / (rows.size + 1)].min,
+    compose_table(top, columns, rows, row_height: fitted_row_height(top, rows, row_height),
                                       text_columns: text_columns, fit_columns: fit_columns) + SECTION_GAP
+  end
+
+  # The row height for the rows below the top: `row_height`, or less if that leaves too little room. A table that is
+  # made shorter, or cut short (see capped_rows), is noted as squeezed, so that it can be moved to the next page instead.
+  def fitted_row_height(top, rows, row_height)
+    available = bottom - top - comments_reserve - SECTION_GAP
+    fitted = [row_height, available / (rows.size + 1)].min
+    @squeezed = true if fitted < row_height
+    fitted
   end
 
   # How many rows, after the row of headings, fit below the top at the smallest row height.
@@ -561,37 +838,19 @@ class WorldSurveyForm
   # Whether the rows fit below the top, all of them or cut short to the fewest a table can be cut to.
   def room_for_rows?(top, rows) = rows.size <= row_capacity(top) || row_capacity(top) >= MIN_CAPPED_ROWS
 
-  # A table with no room for it is left out, and noted, so that the moons can be given a page of their own. Returns
-  # the y, unchanged.
+  # A table with no room for it is left out, and noted, so that it can be moved to the next page. Returns the y,
+  # unchanged.
   def crowd_out_table(y)
     @table_crowded_out = true
     y
   end
 
-  # The room the table leaves for the port briefing, so that a long table cannot push it off the page.
-  # None on the moons page, which has no port briefing.
-  def comments_reserve = comments_text.present? && !@moons_page ? COMMENTS_MIN_HEIGHT : 0.0
+  # The room a table leaves below it for the port briefing, so that a long table cannot push it off the page: on the
+  # last page, which the briefing cannot move on from, or on a form laid out as a single page (see StarSurveyForm).
+  def comments_reserve
+    return 0.0 if comments_text.blank?
 
-  # ---- moons page ----------------------------------------------------------------------------
-
-  # The moons on a page of their own, when the survey page needs their room for the map: the diagram, centred and no
-  # larger than it is beside the properties on the survey page, leaving the table at least half the page if it needs
-  # it, then the table.
-  def compose_moons_page
-    @items = []
-    @moons_page = true
-    y = compose_header(MARGIN)
-    if moon_orbit_image
-      table_height = ((subordinate_rows.rows.size + 1) * MOON_ROW_HEIGHT) + HEADING_HEIGHT + SECTION_GAP
-      table_height = [table_height, (bottom - y) / 2, TABLE_MIN_HEIGHT].sort[1]
-      height = [bottom - y - HEADING_HEIGHT - table_height, column_width].min
-      y = within_column(MARGIN + ((content_width - column_width) / 2), column_width) { compose_moon_diagram(y, height) }
-    end
-    compose_moons(y)
-    compose_footer
-    @items
-  ensure
-    @moons_page = false
+    @pages_items.nil? || last_page? ? COMMENTS_MIN_HEIGHT : 0.0
   end
 
   # ---- surface map ---------------------------------------------------------------------------
@@ -600,77 +859,6 @@ class WorldSurveyForm
     return @map_image if defined?(@map_image)
 
     @map_image = PlanetMapImage.for(@world)
-  end
-
-  # The map and the port briefing: side by side when that lets the map be larger than with the briefing below it (as
-  # when the briefing is long), and otherwise one above the other. The map is left out, for a page of its own, if
-  # there is no room for it at a reasonable size either way.
-  def compose_map_and_comments(y)
-    return if compose_map_beside_comments(y)
-
-    compose_comments(compose_inline_map(y))
-  end
-
-  # The map in a column at the left and the briefing in one at the right, each under its heading. Returns whether they
-  # were drawn.
-  def compose_map_beside_comments(y)
-    return false unless map_image && comments_text.present?
-
-    href, aspect = map_image
-    room = bottom - y - HEADING_HEIGHT
-    map_width = map_column_width(room, aspect, bottom - y - HEADING_HEIGHT)
-    briefing_width = content_width - COLUMN_GAP - map_width
-    beside = [map_width, room * aspect].min
-    return false if beside < content_width * INLINE_MAP_MIN_SHARE || beside <= stacked_map_width(y, aspect)
-    return false if briefing_layout(briefing_width, bottom - y - HEADING_HEIGHT).truncated
-
-    @map_inline = true
-    within_column(MARGIN, map_width) { place_map(compose_heading(y, 'Surface map'), href, aspect, room) }
-    within_column(MARGIN + map_width + COLUMN_GAP, briefing_width) { compose_comments(y) }
-    true
-  end
-
-  # The map's column is as wide as the map can use, short of leaving the briefing too narrow to be set at full size
-  # in the rest, and never narrower than half the page.
-  def map_column_width(room, aspect, briefing_height)
-    widest = [room * aspect, content_width - COLUMN_GAP - BRIEFING_MIN_WIDTH].min
-    widest.step(column_width, -MAP_COLUMN_STEP).find do |width|
-      briefing = SvgMarkdownLayout.new(comments_text.to_s.strip, width: content_width - COLUMN_GAP - width,
-                                                                 max_height: briefing_height, size: COMMENTS_SIZE)
-      !briefing.layout.truncated
-    end || column_width
-  end
-
-  # How wide the map can be with the briefing below it.
-  def stacked_map_width(y, aspect)
-    [content_width, stacked_map_room(y) * aspect].min
-  end
-
-  def stacked_map_room(y) = bottom - y - HEADING_HEIGHT - comments_height - SECTION_GAP
-
-  def briefing_layout(width, height)
-    SvgMarkdownLayout.fit(comments_text.to_s.strip, width: width, max_height: height, size: COMMENTS_SIZE,
-                                                    min_size: COMMENTS_MIN_SIZE)
-  end
-
-  # The map across the page, above the briefing.
-  def compose_inline_map(y)
-    return y unless map_image
-
-    href, aspect = map_image
-    room = stacked_map_room(y)
-    return y if content_width * INLINE_MAP_MIN_SHARE / aspect > room
-
-    @map_inline = true
-    place_map(compose_heading(y, 'Surface map'), href, aspect, room) + SECTION_GAP
-  end
-
-  def compose_map_page(href, aspect)
-    @items = []
-    y = compose_heading(compose_header(MARGIN), 'Surface map')
-    place_map(y, href, aspect, bottom - y)
-    compose_footer
-    @items
   end
 
   # The map as large as will fit the frame's width and `room` high, centred. It has no caption: the form is the world's,

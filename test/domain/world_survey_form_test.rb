@@ -27,7 +27,8 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
   def form(theme: nil) = WorldSurveyForm.new(@world.reload, @campaign, theme: theme)
 
-  def texts(page = form.pages.first) = page.items.grep(HandoutCanvas::Text).map(&:text)
+  # The text on `page`, or on every page.
+  def texts(page = nil) = (page ? [page] : form.pages).flat_map { |each| each.items.grep(HandoutCanvas::Text).map(&:text) }
 
   def value_after(label, all = texts) = all[all.rindex(label) + 1]
 
@@ -70,26 +71,51 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_not(all.any? { |text| text.include?('subsector') })
   end
 
-  test 'size comes before orbit, and the jump shadow is under the rotation' do
-    all = texts
+  test 'the sections follow the UWP, then the other properties' do
+    @world.update!(starport_code: 'A')
+    all = form.pages.flat_map { |page| texts(page) }
+    order = ['STARPORT', 'SIZE', 'ATMOSPHERE', 'HYDROGRAPHICS', 'ORBIT', 'ROTATION', 'JUMP SHADOW', 'TEMPERATURE', 'LIFE',
+             'RESOURCES AND HABITABILITY']
 
-    assert_operator all.index('SIZE'), :<, all.index('ORBIT')
-    assert_operator all.index('ROTATION'), :<, all.index('JUMP SHADOW')
+    assert_equal order, order.sort_by { |heading| all.index(heading) }
   end
 
-  test 'with moons, a diagram of them is drawn beside the properties, above the moons table' do
+  test 'with moons, the diagram is above the moons table' do
     Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', diameter: 3000.0)
         .save!(validate: false)
-    page = form.pages.first
+    page = form.pages.last
     diagram = page.items.grep(HandoutCanvas::Image).sole
-    items = page.items.grep(HandoutCanvas::Text)
-    y_of = ->(label) { items.find { |item| item.text == label }.y }
+    moons = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }
 
-    assert_operator diagram.x, :>, page.width / 2 - 10, 'in the right column'
-    assert_operator diagram.y + diagram.height, :<=, y_of.call('MOONS')
-    assert_operator y_of.call('JUMP SHADOW'), :>, y_of.call('ROTATION')
-    assert_equal items.find { |item| item.text == 'ROTATION' }.x, items.find { |item| item.text == 'JUMP SHADOW' }.x
-    assert_includes items.map(&:text), 'NOT TO SCALE'
+    assert_operator diagram.y + diagram.height, :<=, moons.y
+    assert_includes texts(page), 'NOT TO SCALE'
+  end
+
+  test 'with moons, the last sections and the cities are in a column at the left, with the diagram beside them' do
+    Moon.new(star_system: @system, orbiting: @world, orbit: 22.0, size_code: '5', diameter: 3000.0)
+        .save!(validate: false)
+    @world.cities.create!(name: 'Lowtown', population: 40_000)
+    page = form.pages.last
+    diagram = page.items.grep(HandoutCanvas::Image).sole
+    headings = page.items.grep(HandoutCanvas::Text)
+    at = ->(title) { headings.find { |item| item.text == title } }
+
+    assert_operator diagram.x, :>, page.width / 2, 'in the right column'
+    assert_equal at.call('MAJOR CITIES').x, at.call('RESOURCES AND HABITABILITY').x
+    assert_operator at.call('RESOURCES AND HABITABILITY').y, :<, at.call('MAJOR CITIES').y
+    assert_operator diagram.y, :<, at.call('MAJOR CITIES').y, 'beside the sections as well as the cities'
+  end
+
+  test 'a section of the UWP has its code in a readout box at the right of its heading' do
+    page = form.pages.first
+    size = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'SIZE' }
+    readout = page.items.grep(HandoutCanvas::Text).find { |item| item.font == :display && (item.y - size.y).abs < 3 }
+    box = page.items.grep(HandoutCanvas::Rect).find { |item| item.stroke && (item.y - size.y).abs < 5 }
+
+    assert_equal '5', readout.text, 'from the UWP X566000-0'
+    assert_operator box.x, :>, size.x
+    assert_operator readout.x, :>, box.x
+    assert_nil page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'ORBIT' && item.font == :display }
   end
 
   test 'orbit and size' do
@@ -120,31 +146,19 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_not_includes texts, 'JUMP SHADOW'
   end
 
-  test 'with no moons, the column flows into the sections below it, leaving no empty place' do
-    @world.update!(starport_code: 'A')
-    items = form.pages.first.items
-    headings = items.grep(HandoutCanvas::Text)
-    at = ->(title) { headings.find { |item| item.text == title } }
-    # The rule under a heading is as wide as its section.
-    rule_width = lambda do |title|
-      heading = at.call(title)
-      items.grep(HandoutCanvas::Rect).find { |item| item.x == heading.x && (item.y - heading.y - 1.2).abs < 0.01 }.width
-    end
-
-    assert_equal at.call('JUMP SHADOW').y, at.call('ATMOSPHERE').y
-    assert_operator at.call('ATMOSPHERE').x, :>, at.call('JUMP SHADOW').x
-    assert_in_delta rule_width.call('STARPORT'), rule_width.call('JUMP SHADOW'), 0.01
-  end
-
-  test 'the sections flow up to fill the place of one left out' do
-    @world.update_columns(data: @world.data.except('atmosphere'))
+  test 'the sections are two side by side, and flow up to fill the place of one left out' do
     headings = form.pages.first.items.grep(HandoutCanvas::Text)
     at = ->(title) { headings.find { |item| item.text == title } }
 
+    assert_equal at.call('SIZE').y, at.call('ATMOSPHERE').y
+    assert_operator at.call('ATMOSPHERE').x, :>, at.call('SIZE').x
+
+    @world.update_columns(data: @world.data.except('atmosphere'))
+    headings = form.pages.first.items.grep(HandoutCanvas::Text)
+
     assert_nil at.call('ATMOSPHERE')
-    assert_equal at.call('SIZE').x, at.call('HYDROGRAPHICS').x
-    assert_equal at.call('HYDROGRAPHICS').y, at.call('TEMPERATURE').y
-    assert_operator at.call('TEMPERATURE').x, :>, at.call('HYDROGRAPHICS').x
+    assert_equal at.call('SIZE').y, at.call('HYDROGRAPHICS').y
+    assert_operator at.call('HYDROGRAPHICS').x, :>, at.call('SIZE').x
   end
 
   test 'escape velocity is left out' do
@@ -255,6 +269,93 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal '9,200,000', value_after('MAJOR CITY POPULATION', all)
     assert_not_includes all, 'CONCENTRATION'
     assert_not_includes all, 'URBANISATION'
+  end
+
+  test 'major cities are listed largest first, with their count on the heading line' do
+    @world.cities.create!(name: 'Lowtown', population: 40_000)
+    @world.cities.create!(name: 'Highport', population: 2_500_000, city_type: 'Ar', capital_designation: 'Cw')
+    @world.cities.create!(population: 120_000)
+    all = texts
+
+    assert_includes all, 'MAJOR CITIES'
+    assert_includes all, 'TOTAL CITIES: 3'
+    assert_operator all.index('Highport'), :<, all.index('City 2')
+    assert_operator all.index('City 2'), :<, all.index('Lowtown')
+    assert_equal 'Arcology, sealed city', value_after('Highport', all)
+    assert_equal 'World capital', value_after('Arcology, sealed city', all)
+    assert_equal '2,500,000', value_after('World capital', all)
+  end
+
+  test 'the cities table leaves out the type and capital columns when no city has either' do
+    @world.cities.create!(name: 'Lowtown', population: 40_000)
+    all = texts
+
+    assert_includes all, 'CITY'
+    assert_not_includes all, 'TYPE'
+    assert_not_includes all, 'CAPITAL'
+    assert_equal '40,000', value_after('Lowtown', all)
+  end
+
+  test 'the cities table keeps to a column' do
+    @world.cities.create!(name: 'Lowtown', population: 40_000)
+    page = form.pages.first
+    heading = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MAJOR CITIES' }
+    rule = page.items.grep(HandoutCanvas::Rect).find { |item| item.x == heading.x && item.y > heading.y }
+    column = (page.width - (2 * WorldSurveyForm::MARGIN) - WorldSurveyForm::COLUMN_GAP) / 2
+
+    assert_in_delta column, rule.width, 0.001
+  end
+
+  test 'government comes before life' do
+    @world.update!(population: { 'code' => 7 })
+    @world.government = { 'code' => 2 }
+    @world.save!(validate: false)
+    all = texts
+
+    assert_operator all.index('GOVERNMENT'), :<, all.index('LIFE')
+  end
+
+  test 'there is no cities section without cities' do
+    assert_not_includes texts, 'MAJOR CITIES'
+  end
+
+  test 'a long list of cities fits the page and says how many are left out' do
+    120.times { |index| @world.cities.create!(name: "Town #{index}", population: 1000 + index) }
+    page = form.pages.last
+    bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
+
+    assert_operator form.pages.size, :<=, 2
+    assert_operator bottom, :<=, page.height - WorldSurveyForm::MARGIN + 0.01
+    assert_includes texts(page), 'Town 119'
+    assert(texts(page).any? { |text| text.match?(/\A\+ \d+ more\z/) })
+  end
+
+  test 'law and tech levels are given by what they mean, without their breakdowns, with their codes in the readouts' do
+    tech_levels(:two).update!(descriptor: 'Pre-Industrial', short_description: 'Bronze and iron.')
+    @world.update!(population: { 'code' => 7 })
+    @world.law_level = { 'code' => 2, 'criminalLaw' => 1 }
+    @world.tech_level = { 'code' => 2 }
+    @world.save!(validate: false)
+    all = texts
+
+    assert_includes all.join(' '), 'Weapons and armour: MyString. MyString.', 'the law in a sentence'
+    assert_not_includes all, 'WEAPONS'
+    assert_not_includes all, 'CRIMINAL LAW'
+    assert_includes all.join(' '), 'Pre-Industrial — Bronze and iron.'
+    assert_not_includes all, 'ERA'
+    assert_equal 1, all.count('LAW LEVEL'), 'just the heading'
+    assert_equal 1, all.count('TECH LEVEL'), 'just the heading'
+    assert_not_includes all, 'ECONOMIC LAW'
+  end
+
+  test 'a law level beyond those the table describes has the closest weapons and armour' do
+    LawLevel.create!(code: 13, weapons: '', armour: '', criminal_law: 'Paramilitary law enforcement')
+    @world.update!(population: { 'code' => 7 })
+    @world.law_level = { 'code' => 13 }
+    @world.save!(validate: false)
+    all = texts
+
+    assert_includes all.join(' '), 'Weapons and armour: MyString. Paramilitary law enforcement.'
   end
 
   test 'government is given by its type and description, without its breakdown' do
@@ -392,9 +493,10 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
       moon.skip_import_callbacks = true # renumbering the moons after each one would take a minute
       moon.save!(validate: false)
     end
-    page = form.pages.first
+    page = form.pages.last
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 
+    assert_operator form.pages.size, :<=, 2
     assert_operator bottom, :<=, page.height - WorldSurveyForm::MARGIN + 0.01
     assert(texts(page).any? { |text| text.match?(/\A\+ \d+ more\z/) })
   end
@@ -412,39 +514,10 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_not_includes texts, 'FIELD RECORD'
   end
 
-  def store_map
-    png = Vips::Image.black(40, 20).pngsave_buffer
+  def store_map(width = 40, height = 20)
+    png = Vips::Image.black(width, height).pngsave_buffer
     @world.store_uploaded_map(Struct.new(:tempfile, :original_filename, :content_type, :size)
                               .new(StringIO.new(png), 'map.png', 'image/png', png.bytesize))
-  end
-
-  test 'there is no map section without a map' do
-    assert_equal 1, form.pages.size
-    assert_not_includes texts, 'SURFACE MAP'
-  end
-
-  test 'a map is on the survey page when there is room for it' do
-    @world.update_columns(data: {})
-    store_map
-    pages = form.pages
-    image = pages.first.items.grep(HandoutCanvas::Image).first
-
-    assert_equal 1, pages.size
-    assert_match(%r{\Adata:image/png;base64,}, image.href)
-    assert_in_delta 2.0, image.width / image.height, 0.001
-    assert_includes texts(pages.first), 'SURFACE MAP'
-    assert_not(texts(pages.first).any? { |text| text.include?('· SURFACE MAP') }, 'no caption')
-  end
-
-  test 'a map stays above the port briefing and inside the page' do
-    @world.update_columns(data: {})
-    store_map
-    page = form.pages.first
-    image = page.items.grep(HandoutCanvas::Image).first
-    briefing = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'PORT BRIEFING' }
-
-    assert_operator image.y + image.height, :<=, briefing.y
-    assert_operator briefing.y, :<, page.height - WorldSurveyForm::MARGIN
   end
 
   def add_moons(count)
@@ -456,83 +529,72 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     end
   end
 
-  test 'the moons go on a second page when the survey page has no room for them and the map' do
+  def heading(page, title) = page.items.grep(HandoutCanvas::Text).find { |item| item.text == title }
+
+  test 'there is no map section without a map' do
+    assert_equal 1, form.pages.size
+    assert_not_includes texts, 'SURFACE MAP'
+  end
+
+  test 'the map is at the top of page one, above the sections' do
+    store_map
+    page = form.pages.first
+    image = page.items.grep(HandoutCanvas::Image).first
+
+    assert_match(%r{\Adata:image/png;base64,}, image.href)
+    assert_in_delta 2.0, image.width / image.height, 0.001
+    assert_operator heading(page, 'SURFACE MAP').y, :<, image.y
+    assert_operator image.y + image.height, :<=, heading(page, 'SIZE').y
+    assert_not(texts(page).any? { |text| text.include?('· SURFACE MAP') }, 'no caption')
+  end
+
+  test 'the port briefing comes after the map and stays inside the page' do
+    store_map
+    page = form.pages.find { |each| heading(each, 'PORT BRIEFING') }
+    briefing = heading(page, 'PORT BRIEFING')
+
+    assert_operator briefing.y, :<, page.height - WorldSurveyForm::MARGIN
+    return unless page == form.pages.first
+
+    image = page.items.grep(HandoutCanvas::Image).first
+    assert_operator image.y + image.height, :<=, briefing.y
+  end
+
+  test 'the form flows onto a second page, and never a third' do
+    store_map
+    add_moons(30)
+    40.times { |index| @world.cities.create!(name: "Town #{index}", population: 1000 + index) }
+    @world.update_columns(player_notes: Array.new(60) { |index| "Line #{index} of the briefing." }.join("\n\n"))
+    pages = form.pages
+
+    assert_equal 2, pages.size
+    assert_includes texts(pages.first), 'SURFACE MAP'
+    assert_includes texts(pages.last), 'MOONS'
+    assert_includes texts(pages.last), 'MAJOR CITIES'
+  end
+
+  test 'a part that does not fit on page one starts page two' do
     store_map
     add_moons(30)
     pages = form.pages
-    first = texts(pages.first)
-    second = texts(pages.last)
-
-    assert_equal 2, pages.size
-    assert_includes first, 'SURFACE MAP'
-    assert_includes first, 'PORT BRIEFING'
-    assert_not_includes first, 'MOONS'
-    assert_not_includes first, 'NOT TO SCALE'
-    assert_equal 1, pages.first.items.grep(HandoutCanvas::Image).size, 'only the map'
-
-    assert_includes second, 'MOONS'
-    assert_includes second, 'NOT TO SCALE'
-    assert_not_includes second, 'SURFACE MAP'
-    assert_not_includes second, 'PORT BRIEFING'
-    diagram = pages.last.items.grep(HandoutCanvas::Image).sole
-    heading = pages.last.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }
-    assert_operator diagram.y + diagram.height, :<=, heading.y
-    half = (pages.last.width - (2 * WorldSurveyForm::MARGIN) - WorldSurveyForm::COLUMN_GAP) / 2
-    assert_operator diagram.width, :<=, half + 0.001, 'no larger than beside the properties'
-    assert_operator diagram.height, :<=, half + 0.001
-    assert_in_delta pages.last.width / 2, diagram.x + (diagram.width / 2), 0.001, 'centred'
-  end
-
-  test 'the moons go on a page of their own when the sections leave no room for their table' do
-    add_moons(2)
-    crowded = form
-    # The sections fill the survey page, as they do on a world with a starport, population and government.
-    crowded.define_singleton_method(:bottom) { @moons_page ? super() : crowded_bottom }
-    survey_end = form.pages.first.items.grep(HandoutCanvas::Text).find { |item| item.text == 'MOONS' }.y
-    crowded.define_singleton_method(:crowded_bottom) { survey_end + 3.0 }
-
-    pages = crowded.pages
 
     assert_equal 2, pages.size
     assert_not_includes texts(pages.first), 'MOONS'
     assert_includes texts(pages.last), 'MOONS'
   end
 
-  test 'a long port briefing is set beside the map, so the map stays large' do
-    store_map
-    briefing = Array.new(8) { 'The thin atmosphere and oppressive heat make extended operations uncomfortable. ' * 2 }
-    @world.update_columns(player_notes: briefing.join("\n\n"))
+  test 'the sections of the UWP stay on page one, with the map made smaller if need be' do
+    tech_levels(:two).update!(descriptor: 'Pre-Industrial', short_description: 'Bronze and iron.')
+    @world.update!(starport_code: 'A', population: { 'code' => 7, 'censusPopulation' => 31_400_000 })
+    @world.government = { 'code' => 2 }
+    @world.law_level = { 'code' => 2 }
+    @world.tech_level = { 'code' => 2 }
+    @world.save!(validate: false)
+    store_map(40, 40)
     page = form.pages.first
-    map = page.items.grep(HandoutCanvas::Image).sole
-    items = page.items.grep(HandoutCanvas::Text)
-    y_of = ->(label) { items.find { |item| item.text == label }.y }
 
-    assert_equal 1, form.pages.size
-    assert_equal y_of.call('SURFACE MAP'), y_of.call('PORT BRIEFING')
-    assert_operator items.find { |item| item.text == 'PORT BRIEFING' }.x, :>, map.x + map.width
-    assert_operator map.width, :>=, (page.width - (2 * WorldSurveyForm::MARGIN) - WorldSurveyForm::COLUMN_GAP) / 2 - 0.001
-  end
-
-  test 'a short port briefing stays below the map' do
-    @world.update_columns(data: {}, player_notes: 'Further investigation required')
-    store_map
-    page = form.pages.first
-    map = page.items.grep(HandoutCanvas::Image).sole
-    briefing = page.items.grep(HandoutCanvas::Text).find { |item| item.text == 'PORT BRIEFING' }
-
-    assert_operator briefing.y, :>, map.y + map.height
-  end
-
-  test 'the map goes on a second page when even moving the moons leaves it no room' do
-    store_map
-    add_moons(3)
-    @world.update_columns(player_notes: Array.new(60) { |index| "Line #{index} of the briefing." }.join("\n\n"))
-    pages = form.pages
-
-    assert_equal 2, pages.size
-    assert_includes texts(pages.first), 'MOONS'
-    assert_not_includes texts(pages.first), 'SURFACE MAP'
-    assert_includes texts(pages.last), 'SURFACE MAP'
-    assert_not_includes texts(pages.last), 'MOONS'
+    assert_includes texts(page), 'SURFACE MAP'
+    assert_includes texts(page), 'LAW LEVEL'
+    assert_includes texts(page), 'TECH LEVEL'
   end
 end

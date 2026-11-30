@@ -5,7 +5,8 @@
 # to draw and SvgPdf to turn into a PDF.
 #
 # It is laid out like the world survey (see WorldSurveyForm), which it extends: the orbit (led by the star) beside the
-# composition, bulk and resource rating, then the jump shadow, then a table of the planetoids recorded for the belt, in
+# composition, bulk and resource rating, then the jump shadow beside a table of its major cities, if it has any (as on
+# the world survey), then a table of the planetoids recorded for the belt, in
 # order of their distance from the star, with their counts (in all, of size 1 or larger, and of size S) on the heading
 # line, as for a world's moons. If the table has room for only some of them, the largest sizes are listed first and the
 # last row counts the rest. A belt has no map. Like the other handouts it
@@ -32,15 +33,14 @@ class PlanetoidBeltSurveyForm < WorldSurveyForm
 
   def form_number = FORM_NUMBER
 
-  SECTION_PAIRS = [
-    [['Orbit', :orbit_cells], ['Composition', :composition_cells]],
-    [['Jump shadow', :jump_shadow]]
-  ].freeze
-  private_constant :SECTION_PAIRS
+  # The major cities, if the belt has any, are beside the jump shadow.
+  SECTIONS = [['Orbit', :orbit_cells], ['Composition', :composition_cells], ['Jump shadow', :jump_shadow],
+              ['Major cities', :cities]].freeze
+  private_constant :SECTIONS
 
   # No column beside a moon diagram: all the sections are in pairs.
   def column_sections = []
-  def section_pairs = SECTION_PAIRS
+  def sections = SECTIONS
 
   # A belt has no map.
   def map_image = nil

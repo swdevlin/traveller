@@ -33,7 +33,8 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
 
   def form = PlanetoidBeltSurveyForm.new(@belt.reload, @campaign)
 
-  def texts(page = form.pages.first) = page.items.grep(HandoutCanvas::Text).map(&:text)
+  # The text on `page`, or on every page.
+  def texts(page = nil) = (page ? [page] : form.pages).flat_map { |each| each.items.grep(HandoutCanvas::Text).map(&:text) }
 
   def value_after(label, all = texts) = all[all.index(label) + 1]
 
@@ -166,6 +167,15 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
     assert_equal '0.0002', row.mass
   end
 
+  test 'major cities are listed above the planetoids' do
+    @belt.cities.create!(name: 'Ceres Hab', population: 75_000, city_type: 'Ss')
+    all = texts
+
+    assert_includes all, 'TOTAL CITIES: 1'
+    assert_equal 'Space, spin', value_after('Ceres Hab', all)
+    assert_operator all.index('MAJOR CITIES'), :<, all.index('MAJOR BODIES')
+  end
+
   test 'the port briefing holds the player notes and never the referee notes' do
     all = texts
 
@@ -177,7 +187,7 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
 
   test 'a long list of planetoids fits the page and says how many are left out' do
     80.times { |index| add_planetoid('S', 400.0 + index, 3.0 + (index / 100.0), renumber: false) }
-    page = form.pages.first
+    page = form.pages.last
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 
     assert_operator bottom, :<=, page.height - PlanetoidBeltSurveyForm::MARGIN + 0.01

@@ -73,6 +73,9 @@ class StarSurveyForm < WorldSurveyForm
   def jump_shadow_distance = @world.jump_shadow
   def jump_shadow_source = nil
 
+  # A star's form is a single page.
+  def layout_pages = [compose]
+
   def compose
     @items = []
     y = compose_header(MARGIN)
