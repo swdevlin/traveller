@@ -18,7 +18,10 @@ class MoonPositionBackfill
 
   def call(apply: false)
     unpositioned.includes(:orbiting).find_in_batches(batch_size: BATCH_SIZE) do |batch|
-      StellarObject.transaction { batch.each { |moon| place(moon, apply) } }
+      StellarObject.transaction do
+        placed = batch.select { |moon| place(moon, apply) }
+        touch_planets(placed) if apply
+      end
     end
     self
   end
@@ -38,13 +41,22 @@ class MoonPositionBackfill
     return skip(:no_orbit_or_planet_diameter) unless position
 
     @placed += 1
-    return unless apply
+    return true unless apply
 
     moon.assign_orbit_position(position)
     moon.update_columns(orbit_x: moon.orbit_x, orbit_y: moon.orbit_y, data: moon.data)
+    true
+  end
+
+  # update_columns skips the touch on the orbiting association, so bump the planets by hand to expire their
+  # cached moon maps.
+  def touch_planets(moons)
+    planet_ids = moons.map(&:orbiting_id).uniq
+    StellarObject.where(id: planet_ids).touch_all if planet_ids.any?
   end
 
   def skip(reason)
     @skipped[reason] += 1
+    false
   end
 end

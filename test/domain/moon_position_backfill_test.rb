@@ -26,6 +26,22 @@ class MoonPositionBackfillTest < ActiveSupport::TestCase
     assert_operator distance, :<=, semi_major * 1.1 + 1
   end
 
+  test 'applying touches the planet so its cached moon map expires' do
+    @planet.update_columns(updated_at: 1.day.ago)
+
+    assert_changes -> { @planet.reload.cache_key_with_version } do
+      MoonPositionBackfill.new.call(apply: true)
+    end
+  end
+
+  test 'a dry run does not touch the planet' do
+    @planet.update_columns(updated_at: 1.day.ago)
+
+    assert_no_changes -> { @planet.reload.cache_key_with_version } do
+      MoonPositionBackfill.new.call
+    end
+  end
+
   test 'a moon whose planet has no position is skipped' do
     @planet.update_columns(orbit_x: 0.0, orbit_y: 0.0)
     backfill = MoonPositionBackfill.new.call(apply: true)
