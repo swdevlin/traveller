@@ -4,24 +4,20 @@
 #
 # Every planet, planetoid belt and gas giant orbiting a star has a row, nearest the primary first, grouped by what it
 # circles (Aab, AB, B, Cab). A moon that is populated, or is the system's main world, is a candidate for being a world
-# in its own right, so it has a row of its own after the planets; the rest of a planet's moons are listed in its Notes.
+# in its own right, so it has a row of its own after the planets; the rest of a planet's moons are only counted.
 #
 # SAH/UWP is the whole UWP of a world that has one, else its size, atmosphere and hydrographics (`?` where not yet
-# known), `G` and the size class and diameter in Earth diameters for a gas giant, and 000 for a belt. Notes holds a gas
-# giant's mass in Earths (⊕), HZ for a world in the habitable zone, Rnn for rings, then a code for each moon: its
-# size, or its SAH for one with a row of its own (marked * for the main world). With `spelled_out`, a gas giant's
-# SAH/UWP is its size in words (Large gas giant), for a table with room for it, and a belt's is its UWP if it has one.
+# known), `G` and the size class and diameter in Earth diameters for a gas giant, and 000 for a belt. With
+# `spelled_out`, a gas giant's SAH/UWP is its size in words (Large gas giant), for a table with room for it, and a
+# belt's is its UWP if it has one.
 class SurveyObjectRows
   include SurveyFormatting
 
-  Row = Struct.new(:primary, :object, :orbit, :au, :eccentricity, :period, :sah, :sub, :notes, keyword_init: true)
+  Row = Struct.new(:primary, :object, :orbit, :au, :eccentricity, :period, :sah, :sub, keyword_init: true)
 
   UNKNOWN = '?'
   NOT_APPLICABLE = 'n/a'
-  # A world is in the habitable zone when its orbit is within this many Orbit#s of the HZCO.
-  HABITABLE_ZONE_WIDTH = 1.0
   EARTH_DIAMETER_KM = 12_742.0
-  MAIN_WORLD_MARK = '*'
   BELT_SAH = '000'
   GAS_GIANT_SPELLED_OUT = 'gas giant'
 
@@ -66,10 +62,6 @@ class SurveyObjectRows
     @moons_by_planet ||= Moon.where(orbiting_id: planets.map(&:id)).order(:orbit, :id).group_by(&:orbiting_id)
   end
 
-  def ring_counts
-    @ring_counts ||= Ring.where(orbiting_id: planets.map(&:id)).group(:orbiting_id).count
-  end
-
   def listed_moons
     planets.flat_map { |planet| moons_by_planet.fetch(planet.id, []).select { |moon| listed?(moon) } }
   end
@@ -77,17 +69,16 @@ class SurveyObjectRows
   def listed?(moon) = moon.id == @main_world_id || moon.population_code.to_i.positive?
 
   def planet_row(planet)
-    moons = moons_by_planet.fetch(planet.id, [])
+    moon_count = moons_by_planet.fetch(planet.id, []).size
     belt = planet.is_a?(PlanetoidBelt)
     Row.new(primary: primary_of(planet), object: planet.orbit_sequence, orbit: decimal(planet.orbit),
             au: decimal(planet.au, 3), eccentricity: belt ? NOT_APPLICABLE : decimal(planet.eccentricity),
-            period: period(planet.period, whole_days: @whole_days), sah: sah(planet), sub: belt ? UNKNOWN : moons.size.to_s,
-            notes: planet_notes(planet, moons).join(', '))
+            period: period(planet.period, whole_days: @whole_days), sah: sah(planet), sub: belt ? UNKNOWN : moon_count.to_s)
   end
 
   def moon_row(moon)
     Row.new(primary: moon.orbiting.orbit_sequence, object: moon_name(moon), orbit: BLANK, au: BLANK,
-            eccentricity: BLANK, period: BLANK, sah: sah(moon), sub: BLANK, notes: '')
+            eccentricity: BLANK, period: BLANK, sah: sah(moon), sub: BLANK)
   end
 
   # "A IV.1" => "A IV a"
@@ -96,26 +87,6 @@ class SurveyObjectRows
     return moon.orbit_sequence.to_s if index.nil?
 
     "#{planet} #{('a'.ord + index.to_i - 1).chr}"
-  end
-
-  def planet_notes(planet, moons)
-    notes = []
-    notes << "#{decimal(planet.mass, 0)}⊕" if planet.is_a?(GasGiant) && planet.mass
-    notes << 'HZ' if habitable_zone?(planet)
-    notes << format('R%02d', ring_counts[planet.id]) if ring_counts[planet.id]
-    notes + moons.map { |moon| moon_note(moon) }
-  end
-
-  def moon_note(moon)
-    return moon.size_code.to_s unless listed?(moon)
-
-    "#{sah(moon)}#{MAIN_WORLD_MARK if moon.id == @main_world_id}"
-  end
-
-  def habitable_zone?(planet)
-    return false if planet.is_a?(GasGiant) || planet.effective_hzco_deviation.nil?
-
-    planet.effective_hzco_deviation.abs <= HABITABLE_ZONE_WIDTH
   end
 
   def sah(body)

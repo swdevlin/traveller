@@ -26,11 +26,10 @@ class StarSystemClassIiSurveyForm < StarSystemSurveyForm
 
   OBJECT_COLUMNS = [
     [:primary, 'Primary', 2.6], [:object, 'Object', 3.0], [:orbit, 'Orbit#', 2.2], [:au, 'AU', 2.2],
-    [:eccentricity, 'Ecc', 1.8], [:period, 'Period', 2.8], [:sah, 'SAH/UWP', 3.2], [:sub, 'Sub', 1.6],
-    [:notes, 'Notes', 8.0]
+    [:eccentricity, 'Ecc', 1.8], [:period, 'Period', 2.8], [:sah, 'SAH/UWP', 3.2], [:sub, 'Sub', 1.6]
   ].freeze
-  OBJECT_TEXT_COLUMNS = %i[primary object period sah sub notes].freeze
-  OBJECT_FIT_COLUMNS = %i[notes].freeze
+  OBJECT_TEXT_COLUMNS = %i[primary object period sah sub].freeze
+  OBJECT_FIT_COLUMNS = %i[object].freeze
 
   OBJECT_ROW_HEIGHT = 5.0
   OBJECT_MIN_ROW_HEIGHT = 2.6
@@ -109,6 +108,6 @@ class StarSystemClassIiSurveyForm < StarSystemSurveyForm
     return object_rows if object_rows.size <= capacity
 
     hidden = object_rows.size - (capacity - 1)
-    object_rows.first(capacity - 1) + [SurveyObjectRows::Row.new(notes: "#{hidden} more objects not shown")]
+    object_rows.first(capacity - 1) + [SurveyObjectRows::Row.new(object: "+ #{hidden} more")]
   end
 end

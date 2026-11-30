@@ -105,11 +105,10 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     assert_equal ['1', '2.7', '3.5'], rows.map(&:orbit)
   end
 
-  test 'a gas giant shows its class, size and mass' do
+  test 'a gas giant shows its class and size' do
     giant = object_rows.find { |row| row.object == @giant.reload.orbit_sequence }
 
     assert_equal 'GLC', giant.sah
-    assert_includes giant.notes, '800⊕'
   end
 
   test 'a belt has no eccentricity and an SAH of 000' do
@@ -132,26 +131,10 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     assert_equal 'XBA7000-0', object_rows.find { |row| row.object == @planet.reload.orbit_sequence }.sah
   end
 
-  test 'a world in the habitable zone is marked HZ' do
-    @planet.update_columns(effective_hzco_deviation: -0.8)
-    @giant.update_columns(effective_hzco_deviation: 0.1)
-    @system.reload
-    @planet.reload
-    @giant.reload
-    rows = object_rows.index_by(&:object)
-
-    assert_includes rows[@planet.orbit_sequence].notes, 'HZ'
-    assert_not_includes rows[@giant.orbit_sequence].notes, 'HZ'
-
-    @planet.update_columns(effective_hzco_deviation: -1.2)
-    assert_not_includes object_rows.find { |row| row.object == @planet.orbit_sequence }.notes, 'HZ'
-  end
-
-  test 'moons are counted, rings noted, and populated moons get a row of their own' do
+  test 'moons are counted and populated moons get a row of their own' do
     moon = Moon.new(star_system: @system, orbiting: @planet, orbit: 3, size_code: '6', eccentricity: 0.01)
     moon.save!(validate: false)
     Moon.new(star_system: @system, orbiting: @planet, orbit: 9, size_code: 'S', eccentricity: 0.01).save!(validate: false)
-    Ring.new(star_system: @system, orbiting: @planet, orbit: 1.5, span: 0.5).save!(validate: false)
     @system.update!(main_world: moon)
     OrbitSequenceAssigner.new(@system).assign!
 
@@ -160,9 +143,6 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     moon_row = rows.last
 
     assert_equal '2', world.sub
-    assert_equal 'R01', world.notes.split(', ').first
-    assert_equal '6??*', world.notes.split(', ')[1]
-    assert_equal 'S', world.notes.split(', ').last
     assert_equal "#{world.object} a", moon_row.object
     assert_equal world.object, moon_row.primary
     assert_equal '—', moon_row.orbit
@@ -178,7 +158,7 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     bottom = page.items.grep(HandoutCanvas::Rect).map { |r| r.y + r.height }.max
 
     assert_operator bottom, :<=, page.height - StarSystemSurveyForm::MARGIN + 0.01
-    assert(texts.any? { |text| text.match?(/\A\d+ more objects not shown\z/) })
+    assert(texts.any? { |text| text.match?(/\A\+ \d+ more\z/) })
   end
 
   test 'the port briefing holds the player notes and never the referee notes' do
