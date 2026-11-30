@@ -456,7 +456,7 @@ class WorldSurveyForm
     return [] if code.nil?
 
     taints = taint_text(atmosphere)
-    [['Atmosphere', helpers.atmosphere_description(code)],
+    [['Type', helpers.atmosphere_description(code)],
      ['Pressure (bar)', decimal(atmosphere.bar, 3)], ['O2 (bar)', oxygen_pressure(atmosphere)],
      ['Survival requirement',
       helpers.atmosphere_survival_requirement(code, tainted: atmosphere.taint_code.present?)],
@@ -514,7 +514,7 @@ class WorldSurveyForm
     hydrographics = @world.hydrographics
     return [] if hydrographics&.code.nil?
 
-    [['Hydrographics', helpers.hydrographics_coverage(hydrographics)],
+    [['Coverage', helpers.hydrographics_coverage(hydrographics)],
      ['Liquid', hydrographics.liquid],
      ['Distribution', helpers.hydrographics_distribution_description(hydrographics.distribution), 2],
      ['Ice caps', ice_cap_text, 2]]
@@ -585,7 +585,7 @@ class WorldSurveyForm
     return [] if @world.no_population?
 
     major_cities = @world.population_major_city_population
-    [['Population', helpers.population_display(@world.population_code, @world.census_population), 2],
+    [['Total', helpers.population_display(@world.population_code, @world.census_population), 2],
      ['Major city population', (major_cities && whole(major_cities)), 2]]
   end
 
@@ -596,7 +596,7 @@ class WorldSurveyForm
 
     code = @world.government_code
     record = code && Government.find_by(code: code)
-    [['Government', record&.government_type, 2], ['Description', record&.description, 2]]
+    [['Type', record&.government_type, 2], ['Description', record&.description, 2]]
   end
 
   # What the law level means, in a sentence or two across the section, as for a taint: the weapons and armour it

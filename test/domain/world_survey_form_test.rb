@@ -180,7 +180,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
     assert_equal '1.042', value_after('PRESSURE (BAR)', all)
     assert_equal '0.292', value_after('O2 (BAR)', all)
-    assert_equal ApplicationController.helpers.atmosphere_description(6), value_after('ATMOSPHERE', all)
+    assert_equal ApplicationController.helpers.atmosphere_description(6), value_after('TYPE', all)
     assert_equal 'None', value_after('TAINTS', all)
     assert_includes all.join(' '), 'Nitrogen 71%, Oxygen 28%, others 1%'
   end
@@ -205,7 +205,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     items = form.pages.first.items.grep(HandoutCanvas::Text)
     y = ->(label) { items.select { |item| item.text == label }.last.y }
 
-    assert_equal [y.call('ATMOSPHERE')], [y.call('PRESSURE (BAR)'), y.call('O2 (BAR)'), y.call('SURVIVAL REQUIREMENT')].uniq
+    assert_equal [y.call('TYPE')], [y.call('PRESSURE (BAR)'), y.call('O2 (BAR)'), y.call('SURVIVAL REQUIREMENT')].uniq
     assert_equal y.call('TAINTS'), y.call('COMPOSITION')
   end
 
@@ -219,7 +219,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
   test 'hydrographics' do
     all = texts
 
-    assert_equal '62%', value_after('HYDROGRAPHICS', all)
+    assert_equal '62%', value_after('COVERAGE', all)
     assert_equal 'Water', value_after('LIQUID', all)
     assert_equal 'Mixed', value_after('DISTRIBUTION', all)
   end
@@ -265,7 +265,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
                                  'urbanizationPercentage' => 55, 'majorCityPopulation' => 9_200_000 })
     all = texts
 
-    assert_equal '31,400,000', value_after('POPULATION', all)
+    assert_equal '31,400,000', value_after('TOTAL', all)
     assert_equal '9,200,000', value_after('MAJOR CITY POPULATION', all)
     assert_not_includes all, 'CONCENTRATION'
     assert_not_includes all, 'URBANISATION'
@@ -365,7 +365,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     @world.save!(validate: false)
     all = texts
 
-    assert_equal governments(:two).government_type, value_after('GOVERNMENT', all)
+    assert_equal governments(:two).government_type, value_after('TYPE', all[all.index('GOVERNMENT')..])
     assert_equal governments(:two).description, value_after('DESCRIPTION', all)
     %w[AUTHORITY CENTRALISATION JUDICIAL EXECUTIVE LEGISLATIVE].each { |label| assert_not_includes all, label }
   end

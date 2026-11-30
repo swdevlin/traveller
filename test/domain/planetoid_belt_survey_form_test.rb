@@ -36,6 +36,8 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
   # The text on `page`, or on every page.
   def texts(page = nil) = (page ? [page] : form.pages).flat_map { |each| each.items.grep(HandoutCanvas::Text).map(&:text) }
 
+  def texts_items = form.pages.first.items.grep(HandoutCanvas::Text)
+
   def value_after(label, all = texts) = all[all.index(label) + 1]
 
   test 'has the belt form title and number, and its name' do
@@ -62,18 +64,113 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
     assert_equal '1.095y', value_after('AVERAGE PERIOD', all)
   end
 
+  test 'has no size section, as a belt\'s size is always 0' do
+    assert_not_includes texts, 'SIZE'
+  end
+
+  test 'atmosphere and hydrographics just say none, with none of their other fields' do
+    @belt.atmosphere = { 'code' => 0, 'bar' => 0 }
+    @belt.hydrographics = { 'code' => 0 }
+    @belt.save!(validate: false)
+    all = texts
+
+    %w[ATMOSPHERE HYDROGRAPHICS].each { |heading| assert_equal 'None', all[all.index(heading) + 2], heading }
+    ['TYPE', 'PRESSURE (BAR)', 'SURVIVAL REQUIREMENT', 'TAINTS', 'COVERAGE'].each do |label|
+      assert_not_includes all, label
+    end
+  end
+
+  test 'the sections of the UWP the belt has nothing for are shown, saying none with no label' do
+    all = texts
+
+    ['STARPORT', 'POPULATION', 'GOVERNMENT', 'LAW LEVEL', 'TECH LEVEL'].each do |heading|
+      section = all.index(heading)
+
+      assert section, heading
+      # The heading, then its readout code from the UWP, then None.
+      assert_equal 'None', all[section + 2], heading
+      assert_equal 1, all.count(heading), "#{heading} is not repeated as a label"
+    end
+  end
+
+  test 'has the sections of the UWP, as on the world survey, before the orbit' do
+    tech_levels(:two).update!(descriptor: 'Pre-Industrial', short_description: 'Bronze and iron.')
+    @belt.update_columns(uwp: 'B000522-2')
+    @belt.starport_code = 'B'
+    @belt.population = { 'code' => 5, 'censusPopulation' => 310_000 }
+    @belt.government = { 'code' => 2 }
+    @belt.law_level = { 'code' => 2 }
+    @belt.tech_level = { 'code' => 2 }
+    @belt.save!(validate: false)
+    all = texts
+
+    %w[STARPORT POPULATION GOVERNMENT LAW\ LEVEL TECH\ LEVEL].each do |heading|
+      assert_includes all, heading
+      assert_operator all.index(heading), :<, all.index('ORBIT')
+    end
+  end
+
   test 'a belt, which has no diameter, has no jump shadow section' do
     assert_not_includes texts, 'JUMP SHADOW'
   end
 
-  test 'composition and bulk' do
+  # The pie's wedges, not the dots its leaders start from.
+  def wedges = form.pages.first.items.grep(HandoutCanvas::Wedge).select { |wedge| wedge.radius > 1 }
+
+  def leaders = form.pages.first.items.grep(HandoutCanvas::Polyline)
+
+  test 'the composition is a pie with each wedge labelled with its type of planetoid and share' do
     all = texts
 
-    assert_equal '15', value_after('M-TYPE (%)', all)
-    assert_equal '60', value_after('S-TYPE (%)', all)
-    assert_equal '20', value_after('C-TYPE (%)', all)
-    assert_equal '5', value_after('OTHER (%)', all)
-    assert_equal '5', value_after('BULK', all)
+    ['Metallic 15%', 'Stony 60%', 'Carbonaceous 20%', 'Other 5%'].each { |label| assert_includes all, label }
+    assert_not_includes all, 'BULK'
+    assert_not_includes all, 'M-TYPE (%)'
+    assert_equal [54.0, 216.0, 72.0, 18.0], wedges.map { |wedge| wedge.sweep.round(3) }
+    assert_equal [0.0, 54.0, 270.0, 342.0], wedges.map { |wedge| wedge.start.round(3) }
+    assert_equal 4, wedges.map(&:fill).uniq.size
+  end
+
+  test 'each label has a leader from the edge of its wedge, the labels on the side of the pie their wedges face' do
+    centre_x = wedges.first.x
+    labels = texts_items.select { |item| item.text.end_with?('%') }
+
+    assert_equal 4, leaders.size
+    leaders.each do |leader|
+      start = leader.points.first
+      assert_in_delta 10.0, Math.hypot(start.first - centre_x, start.last - wedges.first.y), 0.01
+    end
+    # Metallic and Stony are on the right of the pie, Carbonaceous and Other on the left.
+    assert_equal %w[Metallic Stony], labels.select { |item| item.x > centre_x }.map { |item| item.text.split.first }
+    assert_equal %w[Carbonaceous Other], labels.select { |item| item.x < centre_x }.map { |item| item.text.split.first }
+  end
+
+  test 'labels on the same side are kept a row apart' do
+    @belt.update_columns(data: @belt.data.merge('m_type' => 2, 's_type' => 3, 'c_type' => 90, 'o_type' => 5))
+    right = texts_items.select { |item| item.text.end_with?('%') && item.x > wedges.first.x }.map(&:y).sort
+
+    assert_equal 2, right.size
+    assert_operator right.last - right.first, :>=, 4.2 - 0.01
+  end
+
+  test 'a type the belt has none of has no wedge and no label' do
+    @belt.update_columns(data: @belt.data.merge('o_type' => 0, 's_type' => 65))
+
+    assert_equal 3, wedges.size
+    assert_equal 3, leaders.size
+    assert_not(texts.any? { |text| text.start_with?('Other ') })
+  end
+
+  test 'a belt of one type is a whole disc' do
+    @belt.update_columns(data: @belt.data.merge('m_type' => 100, 's_type' => 0, 'c_type' => 0, 'o_type' => 0))
+
+    assert_equal [true], wedges.map(&:full_circle?)
+  end
+
+  test 'a belt with no composition recorded has no pie' do
+    @belt.update_columns(data: @belt.data.except('m_type', 's_type', 'c_type', 'o_type'))
+
+    assert_empty wedges
+    assert_includes texts, 'COMPOSITION', 'the resource rating is still shown'
   end
 
   def count_line(all = texts) = all.find { |text| text.start_with?('TOTAL PLANETOIDS: ') }
@@ -106,10 +203,10 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
     assert_equal 'TOTAL PLANETOIDS: 4  ·  SIZE 1+: 1  ·  SIZE S: 2  ·  SIZE 0: 1', count_line
   end
 
-  test 'the resource rating is in the composition section' do
+  test 'the resource rating is in the composition section, in words without its code' do
     all = texts
 
-    assert_match(/\A11 — /, value_after('RESOURCES', all))
+    assert_equal ApplicationController.helpers.resource_rating_description(11), value_after('RESOURCES', all)
     assert_operator all.index('COMPOSITION'), :<, all.index('RESOURCES')
   end
 

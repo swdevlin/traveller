@@ -2,7 +2,8 @@
 
 # Sections of small labelled values for the survey forms that are mostly fields rather than tables, laid out as on the
 # system overview: a muted label over its value, in a grid six cells wide. A cell is [label, value] or [label, value,
-# span] for one that takes several cells' width. The grid is six cells wide across the page and four in a column. Cells with no value are left out, and a section with none at all is
+# span] for one that takes several cells' width. A cell with no label (nil) is just its value, and a row of such cells
+# sits close under the row or heading above it, with no room for labels. The grid is six cells wide across the page and four in a column. Cells with no value are left out, and a section with none at all is
 # left out with its heading; so are cells whose value is the blank mark for something the record does not hold. A long value wraps, to a few lines at the most.
 #
 # Included with SurveyFormLayout, which supplies the heading, the colours and the page's measurements.
@@ -34,8 +35,9 @@ module SurveyFormCells
   def compose_cells(y, cells)
     packed_rows(cells).each do |row|
       lines = row.map { |cell| cell[:lines].size }.max
-      row.each { |cell| draw_cell(cell, y) }
-      y += CELL_VALUE_OFFSET + (lines * cell_line_height) + CELL_ROW_GAP
+      offset = row.any? { |cell| cell[:label].present? } ? CELL_VALUE_OFFSET : 0.0
+      row.each { |cell| draw_cell(cell, y, offset) }
+      y += offset + (lines * cell_line_height) + CELL_ROW_GAP
     end
     y
   end
@@ -64,11 +66,13 @@ module SurveyFormCells
     rows
   end
 
-  def draw_cell(cell, top)
-    @items << text(cell[:x], top + CELL_LABEL_SIZE, cell[:label].upcase, size: CELL_LABEL_SIZE, fill: :muted,
-                                                                         spacing: 0.15)
+  def draw_cell(cell, top, offset)
+    if cell[:label].present?
+      @items << text(cell[:x], top + CELL_LABEL_SIZE, cell[:label].upcase, size: CELL_LABEL_SIZE, fill: :muted,
+                                                                           spacing: 0.15)
+    end
     cell[:lines].each_with_index do |line, index|
-      @items << text(cell[:x], top + CELL_VALUE_OFFSET + CELL_VALUE_SIZE + (index * cell_line_height), line,
+      @items << text(cell[:x], top + offset + CELL_VALUE_SIZE + (index * cell_line_height), line,
                      size: CELL_VALUE_SIZE)
     end
   end
