@@ -28,6 +28,7 @@ class StellarObject < ApplicationRecord
 
   include ScrubsMailtoLinks
   include HasOrbit
+  include KeepsUneditedPrecision
   include HasReferenceUrl
 
   attr_accessor :skip_import_callbacks

@@ -8,6 +8,9 @@
   <% end %>
   <%= render layout: 'application/actions_dropdown', locals: { menu_id: 'star-actions' } do %>
     <%= render 'application/copy_markdown_item', url: star_path(@star, format: :md) %>
+    <%= link_to survey_form_star_path(@star, format: :pdf), class: actions_menu_item_class, data: { turbo: false } do %>
+      <i class='fa-regular fa-file-pdf mt-1' aria-hidden='true'></i> Class IV survey (PDF)
+    <% end %>
   <% end %>
 <% end %>
 

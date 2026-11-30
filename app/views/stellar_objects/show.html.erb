@@ -30,6 +30,12 @@
       <% end %>
     <% end %>
     <%= render 'application/copy_markdown_item', url: stellar_object_path(@stellar_object, format: :md) %>
+    <% if @stellar_object.is_a?(TerrestrialPlanet) || @stellar_object.is_a?(PlanetoidBelt) || @stellar_object.is_a?(GasGiant) %>
+      <%= link_to survey_form_stellar_object_path(@stellar_object, format: :pdf),
+                  class: actions_menu_item_class, data: { turbo: false } do %>
+        <i class='fa-regular fa-file-pdf mt-1' aria-hidden='true'></i> Class IV survey (PDF)
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>
 

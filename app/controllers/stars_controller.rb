@@ -7,7 +7,7 @@ class StarsController < ApplicationController
   include OrbitMapRendering
   optional_authentication only: :map
 
-  before_action :set_star, only: %i[ show edit update destroy map orbit_map orbit_map_modal ]
+  before_action :set_star, only: %i[ show edit update destroy map orbit_map orbit_map_modal survey_form ]
   rescue_from ActiveRecord::RecordNotFound, with: :star_not_found
 
   def lookup
@@ -39,6 +39,19 @@ class StarsController < ApplicationController
     return head :not_found unless @star.star_system
 
     send_subway_map
+  end
+
+  # GET /stars/1/survey_form.pdf: a Class IV survey of the star, adapted from the Class IV Part P world form, with the
+  # star's orbit map beside a table of what orbits it. It reuses
+  # the star system handout's SVG template, which draws whatever primitives it is given.
+  def survey_form
+    form = StarSurveyForm.new(@star, current_campaign, theme: helpers.current_theme)
+    @handout = form.pages.first
+    svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+
+    send_data SvgPdf.render(SvgRasteriser.embed_images(svg, max_pixels: 192)), type: 'application/pdf',
+                                                                                disposition: 'attachment',
+                                                                                filename: form.filename
   end
 
   # GET /stars/1/orbit_map_modal

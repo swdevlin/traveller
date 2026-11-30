@@ -59,6 +59,23 @@ class StarsControllerTest < AuthenticatedIntegrationTest
     assert_equal 4, @star.reload.data['stellar_subtype']
   end
 
+  test 'survey form renders a PDF' do
+    get survey_form_star_url(@star, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+    assert_match(/class-iv-star-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'a star offers its survey form in the actions menu' do
+    get star_url(@star)
+
+    assert_select "a[href='#{survey_form_star_path(@star, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
   test 'show renders the star map above the orbiting table' do
     get star_url(@star)
 

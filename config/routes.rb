@@ -171,6 +171,7 @@ Rails.application.routes.draw do
         post :upload_map
         delete :clear_map
         get  :map
+        get  :survey_form
         get  :daily_traffic
         post :generate_daily_traffic
         get  :moon_orbit_map
@@ -217,6 +218,8 @@ Rails.application.routes.draw do
         post :advance_orbits
         get  :map
         get  :handout
+        get  :survey_form
+        get  :class_ii_survey_form
         get  :select_main_world
         patch :set_main_world
         patch :update
@@ -246,6 +249,7 @@ Rails.application.routes.draw do
         get :map
         get :orbit_map
         get :orbit_map_modal
+        get :survey_form
       end
     end
 

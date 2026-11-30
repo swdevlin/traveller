@@ -81,6 +81,53 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_match(/handout\.pdf/, response.headers['Content-Disposition'])
   end
 
+  test 'survey form renders a PDF' do
+    get survey_form_star_system_url(@star_system, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+    assert_match(/class-0-i-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'class II survey form renders a PDF' do
+    get class_ii_survey_form_star_system_url(@star_system, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-ii-iii-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'actions menu offers the class II survey form' do
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{class_ii_survey_form_star_system_path(@star_system, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class II\/III survey/
+  end
+
+  test 'actions menu offers the main world survey when the main world is a terrestrial planet' do
+    planet = TerrestrialPlanet.new(star_system: @star_system, orbiting: stars(:star_one), orbit: 2.0, eccentricity: 0.1)
+    planet.save!(validate: false)
+
+    get star_system_url(@star_system)
+    assert_select 'a', text: /Main world Class IV survey/, count: 0
+
+    @star_system.update!(main_world: planet)
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(planet, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Main world Class IV survey/
+  end
+
+  test 'actions menu offers the survey form' do
+    get star_system_url(@star_system)
+
+    assert_select "a[href='#{survey_form_star_system_path(@star_system, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class 0\/I survey/
+  end
+
   test 'handout records a tracking event for the campaign and system' do
     # Ahoy skips bot-looking user agents, which includes the Rails test client's default.
     browser = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'

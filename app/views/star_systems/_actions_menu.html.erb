@@ -36,9 +36,29 @@
 
   <%= render 'application/copy_markdown_item', url: star_system_path(star_system, format: :md) %>
 
-  <%= link_to handout_star_system_path(star_system, format: :pdf),
-              class: item_class, data: { turbo: false } do %>
-    <i class='fa-regular fa-file-pdf mt-1' aria-hidden='true'></i> Handout (PDF)
+  <% main_world = star_system.main_world %>
+  <%= render layout: 'application/actions_flyout', locals: { title: 'Handouts' } do %>
+    <%= link_to handout_star_system_path(star_system, format: :pdf),
+                class: item_class, role: 'menuitem', data: { turbo: false } do %>
+      System overview (PDF)
+    <% end %>
+
+    <%= link_to survey_form_star_system_path(star_system, format: :pdf),
+                class: item_class, role: 'menuitem', data: { turbo: false } do %>
+      Class 0/I survey (PDF)
+    <% end %>
+
+    <%= link_to class_ii_survey_form_star_system_path(star_system, format: :pdf),
+                class: item_class, role: 'menuitem', data: { turbo: false } do %>
+      Class II/III survey (PDF)
+    <% end %>
+
+    <% if main_world.is_a?(TerrestrialPlanet) %>
+      <%= link_to survey_form_stellar_object_path(main_world, format: :pdf),
+                  class: item_class, role: 'menuitem', data: { turbo: false } do %>
+        Main world Class IV survey (PDF)
+      <% end %>
+    <% end %>
   <% end %>
 
   <div class='border-t border-outline mt-1 pt-1'>

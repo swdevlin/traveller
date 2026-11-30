@@ -1,0 +1,13 @@
+<%# A submenu in an actions menu, opening to the left on hover or focus (a tap focuses the button) as the menu sits at
+    the right edge. Use as a layout: render layout: 'application/actions_flyout', locals: { title: 'Handouts', icon: 'fa-file-pdf' } do ... end %>
+<div class='group relative'>
+  <button type='button' class='<%= actions_menu_item_class %>' aria-haspopup='menu'>
+    <i class='fa-regular fa-chevron-left mt-1' aria-hidden='true'></i>
+    <i class='fa-regular <%= local_assigns.fetch(:icon, 'fa-file-pdf') %> mt-1' aria-hidden='true'></i> <%= title %>
+  </button>
+  <div class='hidden group-hover:block group-focus-within:block absolute right-full top-0 -mt-1 pr-1 w-56 max-w-[85vw]'>
+    <div class='py-1 rounded-lg border border-outline bg-dropdown shadow-xl' role='menu'>
+      <%= yield %>
+    </div>
+  </div>
+</div>

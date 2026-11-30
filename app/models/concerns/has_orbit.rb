@@ -39,9 +39,11 @@ module HasOrbit
 
   # `orbit_x`/`orbit_y` are the generator's actual position (already in km), absolute to the system's primary
   # star. This is the same position relative to the body being orbited (the primary star's own is the
-  # origin), or nil when the position isn't known.
+  # origin), or nil when the position isn't known. Moons the generator gave no position are stored at (0, 0), which
+  # for a body with a parent means unknown rather than sitting on the system's origin.
   def relative_orbit_position
     return nil unless orbit_x.present? && orbit_y.present?
+    return nil if orbiting && orbit_x.to_f.zero? && orbit_y.to_f.zero?
 
     [orbit_x.to_f - orbiting&.orbit_x.to_f, orbit_y.to_f - orbiting&.orbit_y.to_f]
   end

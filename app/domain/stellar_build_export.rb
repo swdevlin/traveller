@@ -7,6 +7,10 @@ module StellarBuildExport
   # BuildConfigSchema is referenced. Reference it here so the exporter works however it is reached.
   BuildConfigSchema # rubocop:disable Lint/Void
 
+  # Where the size is in a UWP, and the size that makes it a belt.
+  BELT_SIZE_POSITION = 1
+  BELT_SIZE_CODE = '0'
+
   GAS_GIANT_SIZE_MAP = {
     'GS' => 'small gas giant',
     'GM' => 'medium gas giant',
@@ -77,8 +81,15 @@ module StellarBuildExport
     case obj
     when TerrestrialPlanet, Moon then obj.uwp
     when GasGiant                then GAS_GIANT_SIZE_MAP.fetch(obj.code, 'gas giant')
-    when PlanetoidBelt           then 'planetoid belt'
+    when PlanetoidBelt           then belt_uwp(obj)
     end
+  end
+
+  # A belt's own UWP, so that its starport, population, government, law and tech level are kept: the generator takes a
+  # UWP of size 0 to be a belt. Without a full UWP of size 0, the generator is left to make the belt up.
+  def belt_uwp(belt)
+    uwp = belt.uwp.to_s
+    uwp.match?(UWP_CODE) && uwp[BELT_SIZE_POSITION] == BELT_SIZE_CODE ? uwp : 'planetoid belt'
   end
 
   def rogue_type_string(rogue)

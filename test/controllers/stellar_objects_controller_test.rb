@@ -484,6 +484,78 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     assert_not planet.planet_map.respond_to?(:svg)
   end
 
+  test 'survey form renders a PDF for a terrestrial planet' do
+    planet = stellar_objects(:two)
+
+    get survey_form_stellar_object_url(planet, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/attachment/, response.headers['Content-Disposition'])
+    assert_match(/class-iv-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'survey form renders a PDF for a planetoid belt' do
+    belt = stellar_objects(:planetoids_test_belt)
+
+    get survey_form_stellar_object_url(belt, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-iv-belt-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'a planetoid belt offers its survey form in the handouts menu' do
+    belt = stellar_objects(:planetoids_test_belt)
+
+    get stellar_object_url(belt)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(belt, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
+  test 'survey form is refused for other kinds of object' do
+    gas_cloud = stellar_objects(:rogue)
+    get survey_form_stellar_object_url(gas_cloud, format: :pdf)
+
+    assert_redirected_to stellar_object_path(gas_cloud)
+    assert_match(/terrestrial planet, a planetoid belt or a gas giant/, flash[:alert])
+  end
+
+  test 'a terrestrial planet offers its survey form in the handouts menu' do
+    planet = stellar_objects(:two)
+
+    get stellar_object_url(planet)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(planet, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
+  test 'survey form renders a PDF for a gas giant' do
+    get survey_form_stellar_object_url(@gas_giant, format: :pdf)
+
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF'), 'expected a PDF body'
+    assert_match(/class-iv-gas-giant-survey\.pdf/, response.headers['Content-Disposition'])
+  end
+
+  test 'a gas giant offers its survey form in the handouts menu' do
+    get stellar_object_url(@gas_giant)
+
+    assert_select "a[href='#{survey_form_stellar_object_path(@gas_giant, format: :pdf, campaign_slug: campaigns(:one).slug)}']",
+                  text: /Class IV survey/
+  end
+
+  test 'other kinds of object do not offer a survey form' do
+    get stellar_object_url(stellar_objects(:rogue))
+
+    assert_response :success
+    assert_select 'a', text: /Class IV survey/, count: 0
+  end
+
   test 'upload_map stores the image, replacing a generated map, and map serves it' do
     planet = stellar_objects(:two)
     planet.update!(size_code: '5', atmosphere_code: 5, hydrographics_code: 5)

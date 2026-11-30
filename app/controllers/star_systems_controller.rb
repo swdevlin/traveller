@@ -54,6 +54,27 @@ class StarSystemsController < ApplicationController
               filename: @handout.filename
   end
 
+  # GET /star_systems/1/survey_form.pdf: the IISS Class 0/I survey form (form 0421B-0I), filled in from the stars.
+  # It reuses the handout's SVG template, which draws whatever primitives it is given.
+  def survey_form
+    @handout = StarSystemSurveyForm.new(@star_system, current_campaign, theme: helpers.current_theme)
+    svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+
+    send_data SvgPdf.render(svg), type: 'application/pdf', disposition: 'attachment', filename: @handout.filename
+  end
+
+  # GET /star_systems/1/class_ii_survey_form.pdf: the system survey handout, a landscape replacement for the IISS Class
+  # II/III survey form (form 0421D-II.III) with the system schematic across the top and every star and world listed.
+  def class_ii_survey_form
+    @handout = StarSystemClassIiSurveyForm.new(@star_system, current_campaign, theme: helpers.current_theme,
+                                                                                moons: map_moons_mode)
+    svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+
+    send_data SvgPdf.render(SvgRasteriser.embed_images(svg, max_pixels: 192)), type: 'application/pdf',
+                                                                                disposition: 'attachment',
+                                                                                filename: @handout.filename
+  end
+
   def select_main_world
     @worlds = @star_system.stellar_objects.where.not(uwp: nil).where.not(type: 'Ring').order(:orbit_sequence)
   end

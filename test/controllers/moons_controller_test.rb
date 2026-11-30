@@ -127,7 +127,7 @@ class MoonsControllerTest < AuthenticatedIntegrationTest
       delete stellar_object_url(doomed), headers: { 'HTTP_REFERER' => stellar_object_url(@planet) }
     end
 
-    remaining = @planet.moons.order(:orbit).reject { |m| m.id == doomed.id }
+    remaining = @planet.moons.order(:orbit, :id).reject { |m| m.id == doomed.id }
     assert_equal (1..remaining.size).map { |i| "ZZ.#{i}" }, remaining.map(&:orbit_sequence)
   end
 

@@ -94,7 +94,7 @@
   <% layout.nodes.each do |node| %>
     <% case node.kind %>
     <% when :star %>
-      <% if linkable %><a href="<%= star_path(node.url_target) %>" class="subway-clickable"><% end %>
+      <% if linkable %><a href="<%= star_path(node.url_target) %>" target="_top" class="subway-clickable"><% end %>
         <title><%= node.tooltip %></title>
         <circle cx="<%= node.x %>" cy="<%= node.y %>" r="<%= node.radius + 8 %>"
                 fill="transparent" />
@@ -117,7 +117,7 @@
       <% if linkable %></a><% end %>
 
     <% else %>
-      <% if linkable %><a href="<%= stellar_object_path(node.url_target) %>" class="subway-clickable"><% end %>
+      <% if linkable %><a href="<%= stellar_object_path(node.url_target) %>" target="_top" class="subway-clickable"><% end %>
         <title><%= node.tooltip %></title>
         <circle cx="<%= node.x %>" cy="<%= node.y %>" r="<%= node.radius + 6 %>"
                 fill="transparent" />

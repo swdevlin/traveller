@@ -22,6 +22,42 @@ class HandoutCanvas
     include Translatable
   end
 
+  # Degrees in a whole turn, for a Wedge.
+  FULL_CIRCLE = 360.0
+
+  # A slice of a pie chart: the sector of the circle of radius `radius` about (x, y) from `start` degrees clockwise
+  # from the top, `sweep` degrees round. A sweep of the whole circle is the whole disc.
+  Wedge = Struct.new(:x, :y, :radius, :start, :sweep, :fill, :stroke, :stroke_width, keyword_init: true) do
+    include Translatable
+
+    def full_circle? = sweep >= FULL_CIRCLE
+
+    # The SVG path data, rounded to `places`, for a wedge that is not the whole disc.
+    def path_data(places = 3)
+      from = point(start, places)
+      to = point(start + sweep, places)
+      large_arc = sweep > (FULL_CIRCLE / 2) ? 1 : 0
+      r = radius.round(places)
+      "M#{x.round(places)} #{y.round(places)} L#{from.join(' ')} A#{r} #{r} 0 #{large_arc} 1 #{to.join(' ')} Z"
+    end
+
+    private
+
+    def point(degrees, places)
+      radians = (degrees - 90) * Math::PI / 180
+      [(x + (radius * Math.cos(radians))).round(places), (y + (radius * Math.sin(radians))).round(places)]
+    end
+  end
+
+  # A line through `points`, [[x, y], ...], unfilled: a leader from a label to what it names.
+  Polyline = Struct.new(:points, :stroke, :stroke_width, keyword_init: true) do
+    def translate(dx, dy)
+      moved = dup
+      moved.points = points.map { |x, y| [x + dx, y + dy] }
+      moved
+    end
+  end
+
   Image = Struct.new(:x, :y, :width, :height, :href, keyword_init: true) do
     include Translatable
   end

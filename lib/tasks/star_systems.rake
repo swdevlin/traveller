@@ -22,6 +22,21 @@ namespace :star_systems do
     end
   end
 
+  desc 'Places moons with no stored position on their orbit. Dry run unless live is given: ' \
+       'star_systems:place_unpositioned_moons[campaign_slug,live]'
+  task :place_unpositioned_moons, [:campaign, :live] => :environment do |_task, args|
+    campaign = Campaign.find_by!(slug: args[:campaign])
+    live = args[:live].to_s == 'live'
+
+    Apartment::Tenant.switch(campaign.schema_name) do
+      backfill = MoonPositionBackfill.new.call(apply: live)
+
+      backfill.skipped.each { |reason, count| puts "Skipped #{count}: #{reason.to_s.tr('_', ' ')}" }
+      puts "#{campaign.slug}: #{backfill.placed} moons #{live ? 'placed' : 'would be placed (dry run, pass live to apply)'}, " \
+           "#{backfill.skipped.values.sum} skipped"
+    end
+  end
+
   task :gwp, [:campaign, :allegiance] => :environment do |_task, args|
     campaign = Campaign.find_by!(slug: args[:campaign])
     schema = "camp#{campaign.id}"

@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'base64'
-
 # Composes a one-page landscape handout for a star system as a list of HandoutCanvas primitives,
 # for star_systems/handout.svg.erb to draw and SvgPdf to turn into a PDF.
 #
@@ -29,7 +27,6 @@ class StarSystemHandout
   HEADING_HEIGHT = 5.5
   HEADER_HEIGHT = 21.0
   FOOTER_HEIGHT = 7.0
-  MAX_MAP_PIXELS = 1800
   VALUE_SIZE = 2.0
   NOTES_SIZE = 2.2
   CAPITALS_SHOWN = 3
@@ -546,24 +543,10 @@ class StarSystemHandout
     section('Planetary cartography', width, content, caption: "#{@world.display_name} · surface map")
   end
 
-  # The map is converted to PNG at a sensible size: it keeps the PDF small and does not depend on
-  # librsvg being able to read WebP. Returns [data URI, aspect ratio], or nil if there is no map.
   def map_image
     return @map_image if defined?(@map_image)
 
-    @map_image = build_map_image
-  end
-
-  def build_map_image
-    map = @world.try(:planet_map)
-    return unless map&.webp&.attached?
-
-    image = Vips::Image.new_from_buffer(map.webp_data, '')
-    image = image.thumbnail_image(MAX_MAP_PIXELS, size: :down) if image.width > MAX_MAP_PIXELS
-    ["data:image/png;base64,#{Base64.strict_encode64(image.pngsave_buffer)}", image.width.to_f / image.height]
-  rescue Vips::Error => e
-    Rails.logger.warn("Handout map for #{@world.id} could not be read: #{e.message}")
-    nil
+    @map_image = PlanetMapImage.for(@world)
   end
 
   def jump_distance

@@ -6,6 +6,11 @@ class MoonMapsTest < ActiveSupport::TestCase
     Ring.create!(name: 'Halo', orbiting: @planet, orbit: 1.5, data: { 'span' => 0.4 })
   end
 
+  test 'the planet name can be left off the map' do
+    assert_includes MoonOrbitMap.new(@planet).to_svg, 'class="mm-planet-label"'
+    assert_not_includes MoonOrbitMap.new(@planet, show_label: false).to_svg, 'class="mm-planet-label"'
+  end
+
   test 'orbit map places every moon and draws the ring' do
     map = MoonOrbitMap.new(@planet, link_builder: ->(moon) { "/stellar_objects/#{moon.id}" })
     svg = map.to_svg
@@ -49,7 +54,8 @@ class MoonMapsTest < ActiveSupport::TestCase
     assert_operator eccentric.size, :>=, circular.size
 
     # The moon is drawn on its own ellipse: its distance from the focus satisfies the conic equation.
-    e = 0.6
+    # 0.6 would carry the innermost orbit through the planet, so it is flattened to clear it.
+    e = 1 - ((MoonOrbitMap::PLANET_RADIUS + MoonOrbitMap::PERIAPSIS_CLEARANCE_PX) / placement.pixel_r.to_f)
     ell = placement.ellipse
     cx = (eccentric.size / 2.0) + ell[:offset_x]
     cy = (eccentric.size / 2.0) + ell[:offset_y]
@@ -60,5 +66,15 @@ class MoonMapsTest < ActiveSupport::TestCase
     v = (dx * Math.sin(rot)) + (dy * Math.cos(rot))
     assert_in_delta 1.0, ((u / ell[:rx])**2) + ((v / ell[:ry])**2), 0.01
     assert_in_delta e, ell[:offset_x].abs <= ell[:rx] ? Math.hypot(ell[:offset_x], ell[:offset_y]) / ell[:rx] : 0, 0.01
+  end
+
+  test 'an eccentric orbit never passes through the planet' do
+    moon = stellar_objects(:moons_test_significant_moon)
+    moon.update_columns(eccentricity: 0.9, au: 0.002)
+    map = MoonOrbitMap.new(@planet.reload)
+    ell = map.placements.find { |p| p.body == moon }.ellipse
+
+    periapsis = ell[:rx] - Math.hypot(ell[:offset_x], ell[:offset_y])
+    assert_operator periapsis, :>=, MoonOrbitMap::PLANET_RADIUS + MoonOrbitMap::PERIAPSIS_CLEARANCE_PX - 0.01
   end
 end

@@ -32,6 +32,14 @@
 <% case item %>
 <% when HandoutCanvas::Rect %>
   <rect x="<%= n.(item.x) %>" y="<%= n.(item.y) %>" width="<%= n.(item.width) %>" height="<%= n.(item.height) %>" fill="<%= item.fill || 'none' %>"<% if item.stroke %> stroke="<%= item.stroke %>" stroke-width="<%= item.stroke_width %>"<% end %>/>
+<% when HandoutCanvas::Wedge %>
+<% if item.full_circle? %>
+  <circle cx="<%= n.(item.x) %>" cy="<%= n.(item.y) %>" r="<%= n.(item.radius) %>" fill="<%= item.fill %>"<% if item.stroke %> stroke="<%= item.stroke %>" stroke-width="<%= item.stroke_width %>"<% end %>/>
+<% else %>
+  <path d="<%= item.path_data %>" fill="<%= item.fill %>"<% if item.stroke %> stroke="<%= item.stroke %>" stroke-width="<%= item.stroke_width %>" stroke-linejoin="round"<% end %>/>
+<% end %>
+<% when HandoutCanvas::Polyline %>
+  <polyline points="<%= item.points.map { |x, y| "#{n.(x)},#{n.(y)}" }.join(' ') %>" fill="none" stroke="<%= item.stroke %>" stroke-width="<%= item.stroke_width %>" stroke-linejoin="round"/>
 <% when HandoutCanvas::Image %>
   <image x="<%= n.(item.x) %>" y="<%= n.(item.y) %>" width="<%= n.(item.width) %>" height="<%= n.(item.height) %>" preserveAspectRatio="xMidYMid meet" href="<%= item.href %>"/>
 <% when HandoutCanvas::Subway %>
