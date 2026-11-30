@@ -32,6 +32,18 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
   def value_after(label, all = texts) = all[all.rindex(label) + 1]
 
+  # How far apart, in millimetres, the baselines of one row of a table can be: text shrunk to fit its cell sits a
+  # little higher. Well under the smallest row height.
+  ROW_BASELINE_TOLERANCE = 1.0
+
+  # The text on the line of a table that holds `text`, from left to right. A table is drawn a column at a time, so
+  # its rows cannot be read from the order of the text.
+  def table_row(text, page = form.pages.first)
+    items = page.items.grep(HandoutCanvas::Text)
+    y = items.find { |item| item.text == text }.y
+    items.select { |item| (item.y - y).abs < ROW_BASELINE_TOLERANCE }.sort_by(&:x).map(&:text)
+  end
+
   test 'has the form title and number, the world and its UWP' do
     all = texts
 
@@ -281,19 +293,16 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_includes all, 'TOTAL CITIES: 3'
     assert_operator all.index('Highport'), :<, all.index('City 2')
     assert_operator all.index('City 2'), :<, all.index('Lowtown')
-    assert_equal 'Arcology, sealed city', value_after('Highport', all)
-    assert_equal 'World capital', value_after('Arcology, sealed city', all)
-    assert_equal '2,500,000', value_after('World capital', all)
+    assert_equal ['Highport', 'Arcology, sealed city', 'World capital', '2,500,000'], table_row('Highport')
   end
 
   test 'the cities table leaves out the type and capital columns when no city has either' do
     @world.cities.create!(name: 'Lowtown', population: 40_000)
     all = texts
 
-    assert_includes all, 'CITY'
-    assert_not_includes all, 'TYPE'
+    assert_equal %w[CITY POPULATION], table_row('CITY')
     assert_not_includes all, 'CAPITAL'
-    assert_equal '40,000', value_after('Lowtown', all)
+    assert_equal %w[Lowtown 40,000], table_row('Lowtown')
   end
 
   test 'the cities table keeps to a column' do

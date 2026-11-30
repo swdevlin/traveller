@@ -145,7 +145,9 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_operator heading.y, :<, map.y
     assert_operator map.x + map.width, :<=, StarSurveyForm::MARGIN + half + 0.001, 'the map is in the left column'
     assert_operator table.x, :>=, StarSurveyForm::MARGIN + half, 'the table is in the right column'
-    assert_in_delta map.y, table.y, 3.0, 'side by side'
+    # The table's headings are set on the middle of its first row, which starts level with the top of the map.
+    assert_operator table.y, :>, map.y, 'side by side'
+    assert_operator table.y, :<, map.y + StarSurveyForm::BODY_ROW_HEIGHT, 'side by side'
   end
 
   test 'the orbiting bodies are counted on the heading line' do

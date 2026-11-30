@@ -205,7 +205,8 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
   test 'a long list of moons fits the page, lists the largest and says how many are left out' do
     add_moon('9', 12_000.0, 300.0)
     80.times { |index| add_moon('S', 400.0 + index, 50.0 + index) }
-    page = form.pages.first
+    # Too many to fit beside the sections on page one, the moons go on page two.
+    page = form.pages.last
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
     all = texts(page)
 

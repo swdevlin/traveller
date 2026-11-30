@@ -164,14 +164,14 @@ class SubsectorBuildConfigExporterTest < ActiveSupport::TestCase
     assert_equal 'medium gas giant', body['uwp']
   end
 
-  test 'exports planetoid belt' do
+  test 'exports a planetoid belt with nothing entered as an empty belt UWP' do
     system  = StarSystem.create!(parsec: @parsec, meta: {})
     primary = build_primary_star(system)
     PlanetoidBelt.create!(orbiting: primary, star_system: system, orbit: 2.5)
 
     body = SubsectorBuildConfigExporter.new(@subsector).export['systems'].first['primary']['bodies'].first
 
-    assert_equal 'planetoid belt', body['uwp']
+    assert_equal 'X000000-0', body['uwp']
   end
 
   test 'exports a planetoid belt with its own UWP, so its population and the rest are kept' do

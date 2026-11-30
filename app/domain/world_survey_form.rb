@@ -44,6 +44,8 @@ class WorldSurveyForm
   TABLE_MIN_HEIGHT = 30.0
   # The port briefing is never made smaller than this by a long list of moons.
   COMMENTS_MIN_HEIGHT = 20.0
+  # Slack, in millimetres, for the rounding in sums of positions, so that a part that fits exactly is taken to fit.
+  LAYOUT_TOLERANCE = 0.01
 
   HOURS_PER_DAY = 24
   NO_TAINTS = 'None'
@@ -196,7 +198,7 @@ class WorldSurveyForm
       y = start_page
     end
     finish = block.call(y)
-    @overflowed ||= finish > bottom + 0.01
+    @overflowed ||= finish > bottom + LAYOUT_TOLERANCE
     finish
   end
 
@@ -206,7 +208,7 @@ class WorldSurveyForm
     @items = []
     @table_crowded_out = @cities_crowded_out = @squeezed = false
     finish = yield(y)
-    finish <= bottom + 0.01 && !(@table_crowded_out || @cities_crowded_out || @squeezed)
+    finish <= bottom + LAYOUT_TOLERANCE && !(@table_crowded_out || @cities_crowded_out || @squeezed)
   ensure
     @items = saved
   end
@@ -319,7 +321,7 @@ class WorldSurveyForm
     stacked = stack_sections.any? || flowing_cities?
     left_end = within_column(MARGIN, column_width) do
       below = stack_sections.reduce(y) { |top, (title, source)| compose_one_section(top, title, source) }
-      flowing_cities? ? compose_cities(below, 'Major cities') : below
+      flowing_cities? ? compose_cities(below, 'Major cities', below: subordinates_min_height) : below
     end
     return left_end unless flowing_diagram?
 
@@ -732,12 +734,13 @@ class WorldSurveyForm
 
   # The major cities, largest first, with how many there are on the heading line. If the page has room for only some
   # of them, the largest are listed and the last row counts the rest. Nothing if there are none; if there is no room
-  # for them at all, that is noted so that they can go on the next page. Returns the y below it.
-  def compose_cities(y, title)
+  # for them at all, that is noted so that they can go on the next page. `below` is room to leave under the table for
+  # what must follow it on the same page. Returns the y below it.
+  def compose_cities(y, title, below: 0.0)
     rows = city_rows
     return y if rows.empty?
 
-    unless room_for_rows?(y + HEADING_HEIGHT, rows)
+    unless room_for_rows?(y + HEADING_HEIGHT + below, rows)
       @cities_crowded_out = true
       return y
     end
@@ -745,10 +748,22 @@ class WorldSurveyForm
     top = compose_heading(y, title)
     count = count_line([['Total cities', rows.size.to_s]])
     @items << text(left + frame_width, y + 2.4, count, size: 1.9, fill: :muted, anchor: 'end', spacing: 0.15)
-    capacity = row_capacity(top)
+    # The room left below is taken from the table's own, as though the table started that much lower.
+    fitting_top = top + below
+    capacity = row_capacity(fitting_top)
     rows = rows.first(capacity - 1) + [CityRow.new(name: "+ #{rows.size - (capacity - 1)} more")] if rows.size > capacity
-    compose_table(top, city_columns, rows, row_height: fitted_row_height(top, rows, CITY_ROW_HEIGHT),
+    compose_table(top, city_columns, rows, row_height: fitted_row_height(fitting_top, rows, CITY_ROW_HEIGHT),
                                            text_columns: CITY_TEXT_COLUMNS, fit_columns: CITY_FIT_COLUMNS) + SECTION_GAP
+  end
+
+  # The room the cities leave for the moons table that follows them on the same page: the least it can be cut to (see
+  # room_for_rows?), so that a long list of cities cuts the moons short rather than crowding them out. None without
+  # moons.
+  def subordinates_min_height
+    rows = subordinate_rows.rows
+    return 0.0 if rows.empty?
+
+    HEADING_HEIGHT + (([rows.size, MIN_CAPPED_ROWS].min + 1) * MIN_ROW_HEIGHT) + SECTION_GAP + LAYOUT_TOLERANCE
   end
 
   # ---- subordinates --------------------------------------------------------------------------

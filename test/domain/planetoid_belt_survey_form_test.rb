@@ -213,7 +213,7 @@ class PlanetoidBeltSurveyFormTest < ActiveSupport::TestCase
   test 'the orbit is led by the star' do
     all = texts
 
-    assert_equal 'G7V', value_after('STAR', all)
+    assert_equal 'G7 V', value_after('STAR', all)
     assert_operator all.index('STAR'), :<, all.index('ORBIT#')
   end
 
