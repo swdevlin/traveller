@@ -78,14 +78,5 @@ module ApplicationHelper
     current_campaign&.traveller_date_format? != false ? "#{day_str}-#{year}" : "#{year}-#{day_str}"
   end
 
-  def format_precision(value, precision: 2)
-    return if value.nil?
-
-    formatted = number_with_precision(value, precision: precision, strip_insignificant_zeros: true)
-    if formatted.to_f.zero? && !value.zero?
-      number_with_precision(value, precision: 1, significant: true, strip_insignificant_zeros: true)
-    else
-      formatted
-    end
-  end
+  def format_precision(value, precision: 2) = DisplayPrecision.format(value, precision: precision)
 end
