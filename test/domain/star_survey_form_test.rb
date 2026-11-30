@@ -164,15 +164,15 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     assert_in_delta map.x + map.width, caption.x, 0.001
   end
 
-  test 'the orbiting bodies table leads with the object and its SAH/UWP, and has no orbit number, moons or notes' do
+  test 'the orbiting bodies table leads with the object and its UWP/SAH, and has no orbit number, moons or notes' do
     all = texts
-    headings = %w[OBJECT SAH/UWP AU ECC PERIOD]
+    headings = %w[OBJECT UWP/SAH AU ECC PERIOD]
 
     assert_equal headings, all.select { |text| headings.include?(text) }.uniq
     %w[ORBIT# SUB MOONS NOTES].each { |heading| assert_not_includes all, heading }
   end
 
-  test 'a gas giant\'s SAH/UWP is its size in words, and a belt\'s is its UWP' do
+  test 'a gas giant\'s UWP/SAH is its size in words, and a belt\'s is its UWP' do
     belt = add_planet('PlanetoidBelt', 2.0)
     OrbitSequenceAssigner.new(@system).assign!
     all = texts

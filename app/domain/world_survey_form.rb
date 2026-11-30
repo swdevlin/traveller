@@ -27,7 +27,7 @@ class WorldSurveyForm
 
   # The orbit is in kilometres only, not also in planetary diameters.
   MOON_COLUMNS = [
-    [:object, 'Moon', 3.0], [:sah, 'SAH/UWP', 3.0], [:orbit_km, 'Orbit (km)', 2.6],
+    [:object, 'Moon', 3.0], [:sah, 'UWP/SAH', 3.0], [:orbit_km, 'Orbit (km)', 2.6],
     [:eccentricity, 'Ecc', 1.8], [:diameter, 'Diameter (km)', 2.2], [:density, 'Density (⊕)', 2.0],
     [:mass, 'Mass (⊕)', 2.0], [:period, 'Period', 2.4], [:size, 'Size (°)', 2.0]
   ].freeze
@@ -431,7 +431,7 @@ class WorldSurveyForm
   # The label and value shown at the right of the title block, if there is one: the UWP of a world.
   def header_profile
     uwp = @world.uwp.presence
-    ['SAH/UWP', uwp] if uwp
+    ['UWP/SAH', uwp] if uwp
   end
 
   # The orbit, led by the star it is around.

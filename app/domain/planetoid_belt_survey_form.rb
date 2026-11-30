@@ -20,7 +20,7 @@ class PlanetoidBeltSurveyForm < WorldSurveyForm
   # In the same order, and with the same units, as the moons table on the world survey. No orbit number: the AU says
   # where each planetoid is.
   BODY_COLUMNS = [
-    [:object, 'Object', 3.0], [:sah, 'SAH/UWP', 3.0], [:au, 'AU', 2.2],
+    [:object, 'Object', 3.0], [:sah, 'UWP/SAH', 3.0], [:au, 'AU', 2.2],
     [:eccentricity, 'Ecc', 1.8], [:diameter, 'Diameter (km)', 2.2], [:density, 'Density (⊕)', 2.0],
     [:mass, 'Mass (⊕)', 2.4], [:period, 'Period', 2.8]
   ].freeze

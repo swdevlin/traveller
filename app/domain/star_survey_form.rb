@@ -17,11 +17,11 @@ class StarSurveyForm < WorldSurveyForm
   TITLE = 'IISS CLASS IV SURVEY · STAR'
   FORM_NUMBER = 'FORM 0407F-IV PART S'
 
-  # The object and its SAH/UWP first, as in the moons table on the world survey and the planetoids table on the belt's.
+  # The object and its UWP/SAH first, as in the moons table on the world survey and the planetoids table on the belt's.
   # Narrow enough to sit beside the orbit map. No orbit number: the AU says where each body is, as for the planetoids.
-  # SAH/UWP is wider, and shrinks to fit, for a gas giant's or a belt's, which are spelled out.
+  # UWP/SAH is wider, and shrinks to fit, for a gas giant's or a belt's, which are spelled out.
   BODY_COLUMNS = [
-    [:object, 'Object', 3.0], [:sah, 'SAH/UWP', 4.2], [:au, 'AU', 2.2], [:eccentricity, 'Ecc', 1.8],
+    [:object, 'Object', 3.0], [:sah, 'UWP/SAH', 4.2], [:au, 'AU', 2.2], [:eccentricity, 'Ecc', 1.8],
     [:period, 'Period', 2.8]
   ].freeze
   BODY_TEXT_COLUMNS = %i[object sah period].freeze
