@@ -58,7 +58,7 @@ class MoonOrbitMap
     @step = RING_SPACING_PX
     @edge_margin = show_distances ? EDGE_MARGIN : COMPACT_EDGE_MARGIN
     rings_half = INNER_PX + (@step * [@moons.size - 1, 0].max) + @edge_margin
-    label_half = (@show_label ? @planet.display_name.to_s.length : 0 * PLANET_LABEL_CHAR_PX / 2.0) + 8
+    label_half = ((@show_label ? @planet.display_name.to_s.length : 0) * PLANET_LABEL_CHAR_PX / 2.0) + 8
     @center = 0
     @placements = @moons.each_with_index.map { |moon, i| place(moon, i) }
     # An eccentric orbit swings out past its ring, so the canvas has to hold the widest apoapsis.
