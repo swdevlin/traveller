@@ -5,10 +5,9 @@
 <%= render 'application/page' do %>
   <div class='space-y-6'>
     <%= form_with url: commerce_path, method: :get, class: 'space-y-6' do %>
-      <input type='hidden' name='tab' value='<%= @tab %>'>
-
       <div data-controller='tabs' data-tabs-default-value='<%= @tab %>' data-tabs-storage-key-value='commerce_tabs'
            class='grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr] lg:items-start'>
+        <input type='hidden' name='tab' value='<%= @tab %>' data-tabs-target='field'>
         <div class='space-y-6'>
           <%# From system %>
           <div data-controller='system-search'

@@ -9,6 +9,7 @@ module FeatureUsage::Catalogue
     FeatureUsage::RegenerationMetric
     FeatureUsage::PlanetMapsMetric
     FeatureUsage::RuleLookupMetric
+    FeatureUsage::CommerceMetric
     FeatureUsage::HandoutsMetric
     FeatureUsage::HelpMetric
   ].freeze

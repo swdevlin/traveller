@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 
 export default class extends Controller {
-  static targets = ['tab', 'panel']
+  static targets = ['tab', 'panel', 'field']
   static values = { default: String, storageKey: String }
 
   connect() {
@@ -25,5 +25,7 @@ export default class extends Controller {
     this.panelTargets.forEach(p => {
       p.classList.toggle('hidden', p.dataset.tab !== tab)
     })
+    // Optional hidden input that submits the active tab with its form.
+    if (this.hasFieldTarget) this.fieldTarget.value = tab;
   }
 }

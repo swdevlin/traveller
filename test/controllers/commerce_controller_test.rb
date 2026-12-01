@@ -155,4 +155,36 @@ class CommerceControllerTest < ActionDispatch::IntegrationTest
     assert_select 'input[name="trade_purchase_broker_level"][value="3"]'
     assert_select 'input[name="trade_purchase_broker_fee_percentage"][value="15"]'
   end
+
+  test 'show tracks a view without a generation when systems are not both selected' do
+    sign_in_as users(:one)
+
+    get commerce_url
+
+    assert_equal 1, Ahoy::Event.where(name: FeatureUsage::CommerceMetric::VIEWED_EVENT).count
+    assert_not Ahoy::Event.where(name: FeatureUsage::CommerceMetric::SECTION_EVENTS.values).exists?
+  end
+
+  test 'show tracks a generation for the tab on screen' do
+    sign_in_as users(:one)
+    from = build_star_system(0, 0)
+    to   = build_star_system(4, 0)
+
+    get commerce_url(from_id: from.id, to_id: to.id, tab: 'mail')
+
+    events = Ahoy::Event.where(name: FeatureUsage::CommerceMetric::SECTION_EVENTS.values)
+    assert_equal ['Generated commerce mail'], events.map(&:name)
+    assert_equal @campaign.id, events.first.properties['campaign_id']
+    assert_equal from.id, events.first.properties['from_id']
+    assert_equal to.id, events.first.properties['to_id']
+  end
+
+  test 'show does not track a generation when origin and destination are the same' do
+    sign_in_as users(:one)
+    system = build_star_system(10, 0)
+
+    get commerce_url(from_id: system.id, to_id: system.id)
+
+    assert_not Ahoy::Event.where(name: FeatureUsage::CommerceMetric::SECTION_EVENTS.values).exists?
+  end
 end

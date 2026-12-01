@@ -7,6 +7,7 @@ class CommerceController < ApplicationController
 
   def show
     @tab = TABS.include?(params[:tab]) ? params[:tab] : 'passage'
+    ahoy.track FeatureUsage::CommerceMetric::VIEWED_EVENT, campaign_id: current_campaign.id
 
     @from_system = StarSystem.find_by(id: params[:from_id])
     @to_system   = StarSystem.find_by(id: params[:to_id])
@@ -81,11 +82,19 @@ class CommerceController < ApplicationController
     ).calculate
 
     calculate_trade
+    track_generation
 
     build_two_system_map_svg(@from_system.parsec, @to_system.parsec)
   end
 
   private
+
+  # Every section is calculated on each request with two systems, but only the
+  # tab on screen was looked at, so that is the one counted.
+  def track_generation
+    ahoy.track FeatureUsage::CommerceMetric::SECTION_EVENTS.fetch(@tab), campaign_id: current_campaign.id,
+                                                                         from_id: @from_system.id, to_id: @to_system.id
+  end
 
   # The goods-available list is re-rolled from @trade_seed on every submit, so it
   # stays stable across the page's repeated full-page GET reloads as long as
