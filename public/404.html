@@ -4,11 +4,15 @@
 
   <head>
 
-    <title>The page you were looking for doesn't exist (404 Not found)</title>
+    <title>Misjump: no system at these coordinates (404 Not found)</title>
 
     <meta charset="utf-8">
     <meta name="viewport" content="initial-scale=1, width=device-width">
     <meta name="robots" content="noindex, nofollow">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 
     <style>
 
@@ -20,96 +24,192 @@
         margin: 0;
       }
 
+      :root {
+        --bg: #020617;
+        --panel: #0f172a;
+        --outline: #334155;
+        --fg: #cbd5e1;
+        --fg-muted: #94a3b8;
+        --fg-bright: #f1f5f9;
+        --highlight: #e10600;
+        --highlight-fg: #ff5c57;
+        --primary: #de8034;
+        --primary-outline: #f59e0b;
+        --primary-fg: #020617;
+      }
+
       html {
         font-size: 16px;
       }
 
       body {
-        background: #FFF;
-        color: #261B23;
+        background: radial-gradient(ellipse at 50% 120%, #1e3a5f 0%, var(--bg) 60%) fixed, var(--bg);
+        color: var(--fg);
         display: grid;
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Aptos, Roboto, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-        font-size: clamp(1rem, 2.5vw, 2rem);
-        -webkit-font-smoothing: antialiased;
-        font-style: normal;
-        font-weight: 400;
-        letter-spacing: -0.0025em;
-        line-height: 1.4;
+        font-family: "Exo 2", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.5;
         min-height: 100dvh;
+        overflow: hidden;
         place-items: center;
-        text-rendering: optimizeLegibility;
-        -webkit-text-size-adjust: 100%;
+        -webkit-font-smoothing: antialiased;
       }
 
-      #error-description {
-        fill: #d30001;
+      /* Starfield: three layers of radial gradients drifting at different speeds */
+      .stars {
+        background-repeat: repeat;
+        inset: -50%;
+        pointer-events: none;
+        position: fixed;
       }
 
-      #error-id {
-        fill: #f0eff0;
+      .stars.near {
+        animation: drift 120s linear infinite;
+        background-image:
+          radial-gradient(1.5px 1.5px at 20px 30px, #f1f5f9, transparent),
+          radial-gradient(1.5px 1.5px at 140px 90px, #fde68a, transparent),
+          radial-gradient(2px 2px at 260px 210px, #f1f5f9, transparent),
+          radial-gradient(1.5px 1.5px at 330px 40px, #bfdbfe, transparent);
+        background-size: 400px 300px;
       }
 
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #101010;
-          color: #e0e0e0;
-        }
-
-        #error-description {
-          fill: #FF6161;
-        }
-
-        #error-id {
-          fill: #2c2c2c;
-        }
+      .stars.mid {
+        animation: drift 200s linear infinite;
+        background-image:
+          radial-gradient(1px 1px at 50px 160px, #cbd5e1, transparent),
+          radial-gradient(1px 1px at 190px 20px, #cbd5e1, transparent),
+          radial-gradient(1px 1px at 120px 240px, #fecaca, transparent),
+          radial-gradient(1px 1px at 280px 120px, #cbd5e1, transparent);
+        background-size: 320px 280px;
+        opacity: 0.7;
       }
 
-      a {
-        color: inherit;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 0.0925em;
+      .stars.far {
+        animation: drift 320s linear infinite;
+        background-image:
+          radial-gradient(1px 1px at 10px 10px, #64748b, transparent),
+          radial-gradient(1px 1px at 90px 70px, #64748b, transparent),
+          radial-gradient(1px 1px at 150px 130px, #64748b, transparent);
+        background-size: 180px 160px;
       }
 
-      b, strong {
-        font-weight: 700;
-      }
-
-      i, em {
-        font-style: italic;
+      @keyframes drift {
+        from { transform: translate3d(0, 0, 0); }
+        to { transform: translate3d(-25%, -12%, 0); }
       }
 
       main {
-        display: grid;
-        gap: 1em;
-        padding: 2em;
-        place-items: center;
+        max-width: 40rem;
+        padding: 2rem 1.5rem;
+        position: relative;
         text-align: center;
       }
 
-      main header {
-        width: min(100%, 12em);
-      }
-
-      main header svg {
+      .hex {
+        display: block;
         height: auto;
-        max-width: 100%;
-        width: 100%;
+        margin: 0 auto 1.5rem;
+        width: min(14rem, 50vw);
       }
 
-      main article {
-        width: min(100%, 30em);
+      .hex .cell {
+        fill: rgba(15, 23, 42, 0.6);
+        stroke: var(--outline);
+        stroke-width: 2;
       }
 
-      main article p {
-        font-size: 75%;
+      .hex .scan {
+        animation: sweep 4s linear infinite;
+        transform-origin: 100px 100px;
       }
 
-      main article br {
-        display: none;
+      .hex .coords {
+        fill: var(--fg-muted);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+      }
 
-        @media(min-width: 48em) {
-          display: inline;
+      .hex .empty {
+        fill: var(--highlight-fg);
+        font-family: "Orbitron", system-ui, sans-serif;
+        font-size: 38px;
+        font-weight: 700;
+      }
+
+      @keyframes sweep {
+        to { transform: rotate(360deg); }
+      }
+
+      .label {
+        color: var(--highlight-fg);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.8rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        color: var(--fg-bright);
+        font-family: "Orbitron", system-ui, sans-serif;
+        font-size: clamp(1.75rem, 5vw, 2.75rem);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        margin: 0.5rem 0 1rem;
+        text-transform: uppercase;
+      }
+
+      p {
+        font-size: clamp(1rem, 2.2vw, 1.125rem);
+      }
+
+      .log {
+        border-top: 1px solid var(--outline);
+        color: var(--fg-muted);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.8rem;
+        margin: 1.75rem auto 2rem;
+        max-width: 28rem;
+        padding-top: 1rem;
+        text-align: left;
+      }
+
+      .log span {
+        color: var(--fg);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+      }
+
+      .button {
+        border: 1px solid var(--outline);
+        border-radius: 0.375rem;
+        color: var(--fg-bright);
+        font-family: "Orbitron", system-ui, sans-serif;
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        padding: 0.7rem 1.25rem;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+
+      .button:hover {
+        text-decoration: underline;
+      }
+
+      .button.primary {
+        background: var(--primary);
+        border-color: var(--primary-outline);
+        color: var(--primary-fg);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stars, .hex .scan {
+          animation: none;
         }
       }
 
@@ -119,15 +219,47 @@
 
   <body>
 
-    <!-- This file lives in public/404.html -->
+    <div class="stars far" aria-hidden="true"></div>
+    <div class="stars mid" aria-hidden="true"></div>
+    <div class="stars near" aria-hidden="true"></div>
 
     <main>
-      <header>
-        <svg height="172" viewBox="0 0 480 172" width="480" xmlns="http://www.w3.org/2000/svg"><path d="m124.48 3.00509-45.6889 100.02991h26.2239v-28.1168h38.119v28.1168h21.628v35.145h-21.628v30.82h-37.308v-30.82h-72.1833v-31.901l50.2851-103.27391zm115.583 168.69891c-40.822 0-64.884-35.146-64.884-85.7015 0-50.5554 24.062-85.700907 64.884-85.700907 40.823 0 64.884 35.145507 64.884 85.700907 0 50.5555-24.061 85.7015-64.884 85.7015zm0-133.2831c-17.572 0-22.709 21.8984-22.709 47.5816 0 25.6835 5.137 47.5815 22.709 47.5815 17.303 0 22.71-21.898 22.71-47.5815 0-25.6832-5.407-47.5816-22.71-47.5816zm165.328-35.41581-45.689 100.02991h26.224v-28.1168h38.119v28.1168h21.628v35.145h-21.628v30.82h-37.308v-30.82h-72.184v-31.901l50.285-103.27391z" id="error-id"/><path d="m157.758 68.9967v34.0033h-7.199l-14.233-19.8814v19.8814h-8.584v-34.0033h8.307l13.125 18.7184v-18.7184zm28.454 21.5428c0 7.6978-5.15 13.0145-12.737 13.0145-7.532 0-12.738-5.3167-12.738-13.0145s5.206-13.0143 12.738-13.0143c7.587 0 12.737 5.3165 12.737 13.0143zm-8.528 0c0-3.4336-1.496-5.8703-4.209-5.8703-2.659 0-4.154 2.4367-4.154 5.8703s1.495 5.8149 4.154 5.8149c2.713 0 4.209-2.3813 4.209-5.8149zm13.184 3.8766v-9.5807h-3.655v-6.7564h3.655v-6.8671h8.584v6.8671h5.205v6.7564h-5.205v8.307c0 1.9383.941 2.769 2.658 2.769.941 0 1.994-.2216 2.769-.5538v7.3654c-.997.443-2.88.775-4.818.775-5.87 0-9.193-2.769-9.193-9.0819zm37.027 8.5839h-8.806v-34.0033h23.924v7.6978h-15.118v6.7564h13.9v7.5316h-13.9zm41.876-12.4605c0 7.6978-5.15 13.0145-12.737 13.0145-7.532 0-12.738-5.3167-12.738-13.0145s5.206-13.0143 12.738-13.0143c7.587 0 12.737 5.3165 12.737 13.0143zm-8.529 0c0-3.4336-1.495-5.8703-4.208-5.8703-2.659 0-4.154 2.4367-4.154 5.8703s1.495 5.8149 4.154 5.8149c2.713 0 4.208-2.3813 4.208-5.8149zm35.337-12.4605v24.921h-8.695v-2.16c-1.329 1.551-3.821 2.714-6.646 2.714-5.482 0-8.75-3.5999-8.75-9.1379v-16.3371h8.64v14.288c0 2.1045.997 3.5997 3.212 3.5997 1.606 0 3.101-1.0522 3.544-2.769v-15.1187zm4.076 24.921v-24.921h8.694v2.1598c1.385-1.5506 3.822-2.7136 6.701-2.7136 5.538 0 8.806 3.5997 8.806 9.1377v16.3371h-8.639v-14.2327c0-2.049-1.053-3.5443-3.268-3.5443-1.717 0-3.156.9969-3.6 2.7136v15.0634zm44.113 0v-1.994c-1.163 1.329-3.6 2.548-6.147 2.548-7.2 0-11.132-5.8151-11.132-13.0145s3.932-13.0143 11.132-13.0143c2.547 0 4.984 1.2184 6.147 2.5475v-13.0697h8.695v35.997zm0-9.1931v-6.5902c-.665-1.3291-2.16-2.326-3.821-2.326-2.991 0-4.763 2.4368-4.763 5.6488s1.772 5.5934 4.763 5.5934c1.717 0 3.156-.9415 3.821-2.326z" id="error-description"/></svg>
-      </header>
-      <article>
-        <p><strong>The page you were looking for doesn't exist.</strong> You may have mistyped the address or the page may have moved. If you're the application owner check the logs for more information.</p>
-      </article>
+
+      <svg class="hex" viewBox="0 0 200 200" role="img" aria-label="An empty hex on the star chart, coordinates 0404">
+        <defs>
+          <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#e10600" stop-opacity="0" />
+            <stop offset="1" stop-color="#e10600" stop-opacity="0.35" />
+          </linearGradient>
+          <clipPath id="hex-clip">
+            <polygon points="50,15 150,15 195,100 150,185 50,185 5,100" />
+          </clipPath>
+        </defs>
+        <polygon class="cell" points="50,15 150,15 195,100 150,185 50,185 5,100" />
+        <g clip-path="url(#hex-clip)">
+          <path class="scan" d="M100,100 L200,100 A100,100 0 0,0 170,30 Z" fill="url(#beam)" />
+        </g>
+        <text class="coords" x="100" y="45" text-anchor="middle">0404</text>
+        <text class="empty" x="100" y="115" text-anchor="middle">404</text>
+        <text class="coords" x="100" y="160" text-anchor="middle">NO CONTACT</text>
+      </svg>
+
+      <div class="label">Misjump detected</div>
+      <h1>Nothing at these coordinates</h1>
+      <p>The jump completed, but the navigation computer cannot find the page you plotted a course for. It may have been decommissioned, or it never existed in this campaign.</p>
+
+      <div class="log" aria-hidden="true">
+        &gt; JUMP DRIVE ........ <span>NOMINAL</span><br>
+        &gt; SENSOR SWEEP ...... <span>NEGATIVE</span><br>
+        &gt; ROUTE FILE ........ <span>NOT FOUND</span><br>
+        &gt; RECOMMEND ......... <span>RETURN TO KNOWN SPACE</span>
+      </div>
+
+      <div class="actions">
+        <a class="button primary" href="/">Return to known space</a>
+        <a class="button" href="javascript:history.back()">Reverse course</a>
+      </div>
+
     </main>
 
   </body>
