@@ -2,10 +2,22 @@
 # subclassing FeatureUsage::Metric (or TableMetric), so to track a new feature:
 # emit an Ahoy event carrying campaign_id and write a metric class for it.
 module FeatureUsage::Catalogue
+  # Page order. A metric not listed still appears, after these, by title, so
+  # a new metric needs adding here only to place it somewhere else.
+  ORDER = %w[
+    FeatureUsage::StarmapMetric
+    FeatureUsage::RegenerationMetric
+    FeatureUsage::RuleLookupMetric
+    FeatureUsage::HandoutsMetric
+    FeatureUsage::HelpMetric
+  ].freeze
+
   module_function
 
   def all(since: nil)
-    metric_classes.map { |metric_class| metric_class.new(since: since) }.sort_by { |metric| [metric.position, metric.title] }
+    metric_classes.map { |metric_class| metric_class.new(since: since) }.sort_by do |metric|
+      [ORDER.index(metric.class.name) || ORDER.size, metric.title]
+    end
   end
 
   # { column_key => count } across every metric, for headline tiles.

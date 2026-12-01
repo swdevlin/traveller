@@ -60,6 +60,22 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'tbody tr', text: /System Overview\s*3\s*2\s*1/
   end
 
+  test 'counts each kind of regeneration with the distinct records and campaigns' do
+    # One world rerolled three times, another once.
+    3.times { track('Regenerated content', regenerated: 'stellar_object_characteristics', record_id: 1) }
+    track('Regenerated content', regenerated: 'stellar_object_characteristics', record_id: 2)
+    track('Regenerated content', regenerated: 'star_system', record_id: 1)
+    track('Regenerated content', regenerated: 'all_sectors', record_id: nil)
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /Stellar object characteristics\s*4\s*2\s*1/
+    assert_select 'tbody tr', text: /Star system replaced\s*1\s*1\s*1/
+    assert_select 'tbody tr', text: /Subsector regenerated\s*0\s*0\s*0/
+    assert_select 'tbody tr', text: /All sectors regenerated\s*1\s*0\s*1/
+  end
+
   test 'counts rule lookup views, searches and results separately' do
     2.times { track('Viewed rule search') }
     5.times { track('Searched rules') }

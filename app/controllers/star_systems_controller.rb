@@ -140,6 +140,7 @@ class StarSystemsController < ApplicationController
     if create_params[:create_mode] == 'build_configuration'
       @star_system.update_column(:build_config, create_params['build'])
     end
+    track_regeneration FeatureUsage::RegenerationMetric::STAR_SYSTEM, @star_system
     redirect_to @star_system, notice: 'Star system replaced.'
   rescue ActiveRecord::RecordInvalid => e
     flash.now[:alert] = e.message

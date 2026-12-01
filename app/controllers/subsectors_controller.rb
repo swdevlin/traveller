@@ -69,6 +69,7 @@ class SubsectorsController < ApplicationController
     @subsector.build_source ||= 'default'
     @subsector.save!
     GenerateSubsectorJob.perform_later(@subsector.id, normalized_yaml)
+    track_regeneration FeatureUsage::RegenerationMetric::SUBSECTOR, @subsector if @subsector.generated?
     redirect_to subsector_path(@subsector), notice: 'Subsector generation task created.'
   end
 

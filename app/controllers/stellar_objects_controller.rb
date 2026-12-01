@@ -185,6 +185,7 @@ class StellarObjectsController < ApplicationController
 
     # the UWP generator does not know orbit sequences, and assign_moons inserts without callbacks
     OrbitSequenceAssigner.new(star.star_system).assign! if star.star_system
+    track_regeneration FeatureUsage::RegenerationMetric::STELLAR_OBJECT_CHARACTERISTICS, @stellar_object
 
     redirect_to stellar_object_path(@stellar_object), notice: 'Characteristics regenerated successfully.'
   rescue StandardError => e

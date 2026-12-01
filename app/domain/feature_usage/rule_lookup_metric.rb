@@ -9,10 +9,6 @@ class FeatureUsage::RuleLookupMetric < FeatureUsage::TableMetric
     'Rule lookup'
   end
 
-  def position
-    2
-  end
-
   def columns
     @columns ||= [
       FeatureUsage::Column.new(key: :rule_views, label: 'Views', event: VIEWED_EVENT),

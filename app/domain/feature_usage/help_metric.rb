@@ -8,10 +8,6 @@ class FeatureUsage::HelpMetric < FeatureUsage::BreakdownMetric
     'Help'
   end
 
-  def position
-    4
-  end
-
   def event
     EVENT
   end

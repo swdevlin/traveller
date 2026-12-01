@@ -67,6 +67,14 @@ class ApplicationController < ActionController::Base
     ahoy.track FeatureUsage::HandoutsMetric::EVENT, campaign_id: current_campaign.id, handout: kind, **subject
   end
 
+  # Records generated content being replaced for the admin Regeneration metric.
+  # kind is one of FeatureUsage::RegenerationMetric::KINDS; record is what was
+  # regenerated, or nil when the regeneration spans the whole campaign.
+  def track_regeneration(kind, record = nil)
+    ahoy.track FeatureUsage::RegenerationMetric::EVENT, campaign_id: current_campaign.id, regenerated: kind,
+                                                        record_id: record&.id
+  end
+
   # Only local paths are honoured, so a crafted return_to cannot redirect off-site.
   def local_return_path
     path = params[:return_to].to_s

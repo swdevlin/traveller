@@ -29,10 +29,6 @@ class FeatureUsage::HandoutsMetric < FeatureUsage::BreakdownMetric
     'Handouts'
   end
 
-  def position
-    3
-  end
-
   def event
     EVENT
   end

@@ -1,6 +1,9 @@
 require 'test_helper'
 
 class SubsectorsControllerTest < AuthenticatedIntegrationTest
+  # Ahoy skips bot-looking user agents, which includes the Rails test client's default.
+  BROWSER = { 'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36' }.freeze
+
   setup do
     @subsector = subsectors(:subsector_1_1)
     @sector = sectors(:one)
@@ -172,6 +175,28 @@ class SubsectorsControllerTest < AuthenticatedIntegrationTest
       post generate_subsector_url(@subsector)
     end
     assert_redirected_to subsector_url(@subsector)
+  end
+
+  test 'generating an already generated subsector records a regeneration' do
+    @subsector.update_columns(generated_at: Time.current,
+                              build: File.read(Rails.root.join('app/templates/subsectors/build_template.yml.erb')).then { |t| ERB.new(t).result_with_hash({}) })
+
+    assert_difference -> { Ahoy::Event.where(name: 'Regenerated content').count }, 1 do
+      post generate_subsector_url(@subsector), headers: BROWSER
+    end
+
+    properties = Ahoy::Event.where(name: 'Regenerated content').last.properties
+    assert_equal 'subsector', properties['regenerated']
+    assert_equal @subsector.id, properties['record_id']
+  end
+
+  test 'generating a subsector for the first time records no regeneration' do
+    @subsector.update_columns(generated_at: nil,
+                              build: File.read(Rails.root.join('app/templates/subsectors/build_template.yml.erb')).then { |t| ERB.new(t).result_with_hash({}) })
+
+    assert_no_difference -> { Ahoy::Event.where(name: 'Regenerated content').count } do
+      post generate_subsector_url(@subsector), headers: BROWSER
+    end
   end
 
   test 'generate without a build configuration redirects to the build plan page with a banner' do

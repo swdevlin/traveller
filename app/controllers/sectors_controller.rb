@@ -47,6 +47,7 @@ class SectorsController < ApplicationController
   def regenerate_all
     exclude_visited = ActiveModel::Type::Boolean.new.cast(params[:exclude_visited])
     RegenerateAllSectorsJob.perform_later(exclude_visited: exclude_visited)
+    track_regeneration FeatureUsage::RegenerationMetric::ALL_SECTORS
     notice = exclude_visited ? 'Sector regeneration queued. Visited parsecs will be preserved.' : 'Sector regeneration queued.'
     redirect_to sectors_path, notice: notice
   end
@@ -124,6 +125,7 @@ class SectorsController < ApplicationController
     subsectors_with_build = subsectors_with_build.where(id: @sector.incomplete_subsectors.map(&:id)) if params[:remaining].present?
     subsectors_with_build.each do |subsector|
       GenerateSubsectorJob.set(priority: job_priority(@sector, subsector)).perform_later(subsector.id, subsector.build)
+      track_regeneration FeatureUsage::RegenerationMetric::SUBSECTOR, subsector if subsector.generated?
     end
     count = subsectors_with_build.count
     redirect_to sector_path(@sector), notice: "#{helpers.pluralize(count, 'subsector')} queued for generation."
