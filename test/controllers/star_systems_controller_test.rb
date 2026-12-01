@@ -31,6 +31,20 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_equal 30, @star_system.reload.elapsed_days
   end
 
+  test 'advance orbits is tracked for the metrics page' do
+    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '-10' } }
+
+    event = Ahoy::Event.find_by!(name: FeatureUsage::OrbitAdvancesMetric::EVENT)
+    assert_equal @star_system.id, event.properties['star_system_id']
+    assert_equal(-10, event.properties['days'])
+  end
+
+  test 'rejected orbit advances are not tracked' do
+    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '0' } }
+
+    assert_not Ahoy::Event.exists?(name: FeatureUsage::OrbitAdvancesMetric::EVENT)
+  end
+
   test 'advance orbits invalidates the system orbit map but not the system timestamp' do
     get map_star_system_url(@star_system, format: :svg)
     etag = response.headers['ETag']

@@ -104,6 +104,19 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'tfoot tr', text: /Total\s*3\s*2\s*0\s*1\s*1\s*\z/
   end
 
+  test 'counts orbit advances by campaign' do
+    2.times { track('Advanced orbits', star_system_id: 1, days: 30) }
+    Ahoy::Event.create!(visit: @visit, name: 'Advanced orbits', time: 1.day.ago,
+                        properties: { campaign_id: campaigns(:two).id, star_system_id: 2, days: -5 })
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /camp-one\s*Campaign One\s*2\s*\d{4}-\d{2}-\d{2}/
+    assert_select 'tbody tr', text: /camp-two\s*Campaign Two\s*1\s*\d{4}-\d{2}-\d{2}/
+    assert_select 'tfoot tr', text: /Total\s*3\s*\z/
+  end
+
   test 'counts rule lookup views, searches and results separately' do
     2.times { track('Viewed rule search') }
     5.times { track('Searched rules') }

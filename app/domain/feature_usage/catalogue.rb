@@ -8,6 +8,7 @@ module FeatureUsage::Catalogue
     FeatureUsage::StarmapMetric
     FeatureUsage::RegenerationMetric
     FeatureUsage::PlanetMapsMetric
+    FeatureUsage::OrbitAdvancesMetric
     FeatureUsage::RuleLookupMetric
     FeatureUsage::CommerceMetric
     FeatureUsage::HandoutsMetric

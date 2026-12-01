@@ -338,6 +338,8 @@ class StarSystemsController < ApplicationController
     return render :advance_orbits_modal, status: :unprocessable_entity unless @orbit_advance.valid?
 
     advancer = OrbitAdvancer.new(@star_system, days: @orbit_advance.days).call
+    ahoy.track FeatureUsage::OrbitAdvancesMetric::EVENT, campaign_id: current_campaign.id,
+                                                         star_system_id: @star_system.id, days: @orbit_advance.days
     notice = "Orbits advanced by #{helpers.pluralize(@orbit_advance.days, 'day')}: " \
              "#{helpers.pluralize(advancer.changes.size, 'body')} moved"
     notice += ", #{advancer.skipped.size} skipped (no period or position)" if advancer.skipped.any?
