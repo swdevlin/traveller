@@ -182,7 +182,8 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select 'table', count: FeatureUsage::Catalogue.all.size
     assert_select 'tfoot th', text: 'Total', count: FeatureUsage::Catalogue.all.size
-    assert_select 'tbody td', text: 'No activity in this period.', count: FeatureUsage::Catalogue.all.size
+    # Breakdowns that list every known kind show zero rows instead of the empty message.
+    assert_select 'tbody td', text: 'No activity in this period.', count: FeatureUsage::Catalogue.all.count { it.rows.empty? }
   end
 
   test 'an unknown window falls back to the default' do
