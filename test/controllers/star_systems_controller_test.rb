@@ -137,6 +137,7 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     end
 
     properties = Ahoy::Event.where(name: 'Generated handout').last.properties
+    assert_equal 'system_overview', properties['handout']
     assert_equal @star_system.id, properties['star_system_id']
     assert_equal campaigns(:one).id, properties['campaign_id']
   end

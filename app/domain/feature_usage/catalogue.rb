@@ -5,7 +5,7 @@ module FeatureUsage::Catalogue
   module_function
 
   def all(since: nil)
-    metric_classes.map { |metric_class| metric_class.new(since: since) }.sort_by(&:title)
+    metric_classes.map { |metric_class| metric_class.new(since: since) }.sort_by { |metric| [metric.position, metric.title] }
   end
 
   # { column_key => count } across every metric, for headline tiles.

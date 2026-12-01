@@ -60,6 +60,13 @@ class ApplicationController < ActionController::Base
     'Viewed page'
   end
 
+  # Records a handout or survey form download for the admin Handouts metric.
+  # kind is one of FeatureUsage::HandoutsMetric::KINDS; subject identifies what
+  # it was generated for, e.g. star_system_id: 1.
+  def track_handout(kind, **subject)
+    ahoy.track FeatureUsage::HandoutsMetric::EVENT, campaign_id: current_campaign.id, handout: kind, **subject
+  end
+
   # Only local paths are honoured, so a crafted return_to cannot redirect off-site.
   def local_return_path
     path = params[:return_to].to_s

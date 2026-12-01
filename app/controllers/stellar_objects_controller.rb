@@ -216,6 +216,8 @@ class StellarObjectsController < ApplicationController
       @handout = page
       render_to_string('star_systems/handout', formats: [:svg], layout: false)
     end
+    track_handout survey_form_kind_for(@stellar_object), star_system_id: @stellar_object.star_system_id,
+                                                         stellar_object_id: @stellar_object.id
 
     send_data SvgPdf.render_pages(svgs), type: 'application/pdf', disposition: 'attachment', filename: form.filename
   end
@@ -319,6 +321,14 @@ class StellarObjectsController < ApplicationController
       when TerrestrialPlanet then WorldSurveyForm.new(body, current_campaign, theme: theme)
       when PlanetoidBelt then PlanetoidBeltSurveyForm.new(body, current_campaign, theme: theme)
       when GasGiant then GasGiantSurveyForm.new(body, current_campaign, theme: theme)
+      end
+    end
+
+    def survey_form_kind_for(body)
+      case body
+      when TerrestrialPlanet then FeatureUsage::HandoutsMetric::CLASS_IV_TERRESTRIAL_PLANET
+      when PlanetoidBelt then FeatureUsage::HandoutsMetric::CLASS_IV_PLANETOID_BELT
+      when GasGiant then FeatureUsage::HandoutsMetric::CLASS_IV_GAS_GIANT
       end
     end
 

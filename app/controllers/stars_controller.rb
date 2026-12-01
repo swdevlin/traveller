@@ -48,6 +48,7 @@ class StarsController < ApplicationController
     form = StarSurveyForm.new(@star, current_campaign, theme: helpers.current_theme)
     @handout = form.pages.first
     svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+    track_handout FeatureUsage::HandoutsMetric::CLASS_IV_STAR, star_system_id: @star.star_system_id, star_id: @star.id
 
     send_data SvgPdf.render(SvgRasteriser.embed_images(svg, max_pixels: 192)), type: 'application/pdf',
                                                                                 disposition: 'attachment',

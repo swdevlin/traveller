@@ -46,7 +46,7 @@ class StarSystemsController < ApplicationController
   def handout
     @handout = StarSystemHandout.new(@star_system, current_campaign, theme: helpers.current_theme, moons: map_moons_mode)
     svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
-    ahoy.track FeatureUsage::HandoutsMetric::EVENT, campaign_id: current_campaign.id, star_system_id: @star_system.id
+    track_handout FeatureUsage::HandoutsMetric::SYSTEM_OVERVIEW, star_system_id: @star_system.id
 
     send_data SvgPdf.render(SvgRasteriser.embed_images(svg, max_pixels: 192)),
               type: 'application/pdf',
@@ -59,6 +59,7 @@ class StarSystemsController < ApplicationController
   def survey_form
     @handout = StarSystemSurveyForm.new(@star_system, current_campaign, theme: helpers.current_theme)
     svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+    track_handout FeatureUsage::HandoutsMetric::SYSTEM_SURVEY_CLASS_0_I, star_system_id: @star_system.id
 
     send_data SvgPdf.render(svg), type: 'application/pdf', disposition: 'attachment', filename: @handout.filename
   end
@@ -69,6 +70,7 @@ class StarSystemsController < ApplicationController
     @handout = StarSystemClassIiSurveyForm.new(@star_system, current_campaign, theme: helpers.current_theme,
                                                                                 moons: map_moons_mode)
     svg = render_to_string('star_systems/handout', formats: [:svg], layout: false)
+    track_handout FeatureUsage::HandoutsMetric::SYSTEM_SURVEY_CLASS_II_III, star_system_id: @star_system.id
 
     send_data SvgPdf.render(SvgRasteriser.embed_images(svg, max_pixels: 192)), type: 'application/pdf',
                                                                                 disposition: 'attachment',

@@ -24,6 +24,11 @@ class FeatureUsage::Metric
     raise NotImplementedError, "#{self.class} must define title"
   end
 
+  # Where the metric appears on the page, lowest first; ties fall back to title.
+  def position
+    raise NotImplementedError, "#{self.class} must define position"
+  end
+
   def to_partial_path
     raise NotImplementedError, "#{self.class} must define to_partial_path"
   end

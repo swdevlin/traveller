@@ -6,6 +6,10 @@ class FeatureUsage::StarmapMetric < FeatureUsage::TableMetric
     'Starmap'
   end
 
+  def position
+    1
+  end
+
   def columns
     @columns ||= [FeatureUsage::Column.new(key: :starmap_users, label: 'Users', event: EVENT, distinct: :person)]
   end

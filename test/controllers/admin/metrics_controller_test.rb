@@ -21,17 +21,43 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test 'counts handouts and distinct systems per campaign' do
-    3.times { |i| track('Generated handout', star_system_id: i.zero? ? 1 : 2) }
+  test 'counts each kind of handout with the distinct systems and campaigns it was generated for' do
+    other = campaigns(:two)
+    # Three planets in system 1, so three surveys but one system.
+    3.times { |i| track('Generated handout', handout: 'class_iv_terrestrial_planet', star_system_id: 1, stellar_object_id: i) }
+    # The same system id in another campaign is a different system.
+    Ahoy::Event.create!(visit: @visit, name: 'Generated handout', time: 1.day.ago,
+                        properties: { campaign_id: other.id, handout: 'class_iv_terrestrial_planet', star_system_id: 1,
+                                      stellar_object_id: 1 })
+    track('Generated handout', handout: 'system_survey_class_0_i', star_system_id: 2)
 
     sign_in_as users(:admin)
     get admin_metrics_url
 
     assert_response :success
-    assert_select 'tbody td.text-right', text: '3', count: 1
-    assert_select 'tbody td.text-right', text: '2', count: 1
-    assert_select 'tfoot td.text-right', text: '3', count: 1
-    assert_select 'tfoot td.text-right', text: '2', count: 1
+    assert_select 'tbody tr', text: /Class IV survey, terrestrial planet\s*4\s*2\s*2/
+    assert_select 'tbody tr', text: /System survey, Class 0\/I\s*1\s*1\s*1/
+    assert_select 'tbody tr', text: /Class IV survey, star\s*0\s*0\s*0/
+    assert_select 'tfoot tr', text: /Total\s*5\s*3\s*2/
+  end
+
+  test 'a main-world survey in each of several systems counts each system' do
+    3.times { |i| track('Generated handout', handout: 'class_iv_terrestrial_planet', star_system_id: i, stellar_object_id: i) }
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /Class IV survey, terrestrial planet\s*3\s*3\s*1/
+  end
+
+  test 'counts handouts recorded before kinds were tracked as the system overview' do
+    2.times { |i| track('Generated handout', star_system_id: i) }
+    track('Generated handout', handout: 'system_overview', star_system_id: 1)
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /System Overview\s*3\s*2\s*1/
   end
 
   test 'counts rule lookup views, searches and results separately' do
@@ -76,20 +102,20 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test 'the window limits the counts' do
-    track('Generated handout', star_system_id: 1)
-    track('Generated handout', time: 20.days.ago, star_system_id: 2)
-    track('Generated handout', time: 60.days.ago, star_system_id: 3)
+    track('Generated handout', handout: 'system_overview', star_system_id: 1)
+    track('Generated handout', handout: 'system_overview', time: 20.days.ago, star_system_id: 2)
+    track('Generated handout', handout: 'system_overview', time: 60.days.ago, star_system_id: 3)
 
     sign_in_as users(:admin)
 
     get admin_metrics_url(window: '7d')
-    assert_select 'tbody td.text-right', text: '1', count: 2
+    assert_select 'tbody tr', text: /System Overview\s*1\s*1\s*1/
 
     get admin_metrics_url
-    assert_select 'tbody td.text-right', text: '2', count: 2
+    assert_select 'tbody tr', text: /System Overview\s*2\s*2\s*1/
 
     get admin_metrics_url(window: 'all')
-    assert_select 'tbody td.text-right', text: '3', count: 2
+    assert_select 'tbody tr', text: /System Overview\s*3\s*3\s*1/
   end
 
   test 'shows each section table with a zero total row when there is no activity' do
