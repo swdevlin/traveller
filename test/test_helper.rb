@@ -54,6 +54,11 @@ class ActiveSupport::TestCase
     Admin::RulebooksController.upload_dir = Rails.root.join('tmp', 'test_workers', worker.to_s, 'rulebook_uploads')
   end
 
+  # Ahoy skips bot-looking user agents, which includes the Rails test client's
+  # default, so requests that should record a tracking event send these.
+  BROWSER_HEADERS = { 'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' \
+                                      '(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36' }.freeze
+
   SAMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>'.freeze
 
   dupes = TRADE_CODES.group_by { |h| h[:code] }.select { |_k, v| v.size > 1 }.keys

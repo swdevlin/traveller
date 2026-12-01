@@ -32,7 +32,8 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
   end
 
   test 'advance orbits is tracked for the metrics page' do
-    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '-10' } }
+    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '-10' } },
+                                                    headers: BROWSER_HEADERS
 
     event = Ahoy::Event.find_by!(name: FeatureUsage::OrbitAdvancesMetric::EVENT)
     assert_equal @star_system.id, event.properties['star_system_id']
@@ -40,7 +41,8 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
   end
 
   test 'rejected orbit advances are not tracked' do
-    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '0' } }
+    post advance_orbits_star_system_url(@star_system), params: { orbit_advance: { days: '0' } },
+                                                       headers: BROWSER_HEADERS
 
     assert_not Ahoy::Event.exists?(name: FeatureUsage::OrbitAdvancesMetric::EVENT)
   end
@@ -634,7 +636,7 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_includes expected, planet.id
 
     assert_enqueued_jobs expected.size, only: GeneratePlanetMapJob do
-      post generate_maps_star_system_url(system)
+      post generate_maps_star_system_url(system), headers: BROWSER_HEADERS
     end
     assert_redirected_to star_system_url(system)
     events = Ahoy::Event.where(name: FeatureUsage::PlanetMapsMetric::EVENT)

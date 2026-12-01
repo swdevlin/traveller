@@ -159,7 +159,7 @@ class CommerceControllerTest < ActionDispatch::IntegrationTest
   test 'show tracks a view without a generation when systems are not both selected' do
     sign_in_as users(:one)
 
-    get commerce_url
+    get commerce_url, headers: BROWSER_HEADERS
 
     assert_equal 1, Ahoy::Event.where(name: FeatureUsage::CommerceMetric::VIEWED_EVENT).count
     assert_not Ahoy::Event.where(name: FeatureUsage::CommerceMetric::SECTION_EVENTS.values).exists?
@@ -170,7 +170,7 @@ class CommerceControllerTest < ActionDispatch::IntegrationTest
     from = build_star_system(0, 0)
     to   = build_star_system(4, 0)
 
-    get commerce_url(from_id: from.id, to_id: to.id, tab: 'mail')
+    get commerce_url(from_id: from.id, to_id: to.id, tab: 'mail'), headers: BROWSER_HEADERS
 
     events = Ahoy::Event.where(name: FeatureUsage::CommerceMetric::SECTION_EVENTS.values)
     assert_equal ['Generated commerce mail'], events.map(&:name)

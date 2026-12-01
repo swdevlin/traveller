@@ -505,7 +505,7 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
       .with { |req| JSON.parse(req.body).dig('population', 'cities').first['name'] == 'Newhaven' }
       .to_return(status: 200, headers: { 'Content-Type' => 'image/svg+xml' }, body: SAMPLE_SVG)
 
-    post generate_map_stellar_object_url(planet), as: :turbo_stream
+    post generate_map_stellar_object_url(planet), as: :turbo_stream, headers: BROWSER_HEADERS
 
     assert_requested stub
     assert_response :success
