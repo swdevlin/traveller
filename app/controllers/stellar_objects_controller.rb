@@ -165,7 +165,7 @@ class StellarObjectsController < ApplicationController
       @stellar_object.assign_data_from_generator(data)
       @stellar_object.stellar_object_trade_codes.delete_all
       StellarObjectTradeCode.assign_from_codes!(@stellar_object, data['tradeCodes'])
-      if @stellar_object.is_a?(TerrestrialPlanet) && data['moons'].present?
+      if @stellar_object.is_a?(TerrestrialPlanet)
         @stellar_object.moons.destroy_all
         @stellar_object.assign_moons(data['moons'])
       end

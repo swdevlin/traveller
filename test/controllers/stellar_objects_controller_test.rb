@@ -305,7 +305,7 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
   test 'regenerating a planetoid belt replaces its planetoids with those generated' do
     belt = stellar_objects(:planetoids_test_belt)
     old_ids = belt.significant_bodies.pluck(:id)
-    stub_uwp_generator('uwp' => 'X000000-0', 'tradeCodes' => [],
+    stub_uwp_generator('uwp' => 'X000000-0', 'orbit' => 3.0, 'tradeCodes' => [],
                        'significantBodies' => [{ 'uwp' => 'X300000-0', 'size' => '3', 'orbit' => 3.0 }])
 
     post regenerate_characteristics_stellar_object_url(belt)
@@ -317,12 +317,39 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
 
   test 'regenerating a planetoid belt with no planetoids generated removes its existing planetoids' do
     belt = stellar_objects(:planetoids_test_belt)
-    stub_uwp_generator('uwp' => 'X000000-0', 'tradeCodes' => [], 'significantBodies' => [])
+    stub_uwp_generator('uwp' => 'X000000-0', 'orbit' => 3.0, 'tradeCodes' => [], 'significantBodies' => [])
 
     post regenerate_characteristics_stellar_object_url(belt)
 
     assert_equal 'Characteristics regenerated successfully.', flash[:notice]
     assert_empty belt.significant_bodies
+  end
+
+  # The least the UWP generator returns for a terrestrial planet that passes validation.
+  PLANET_PAYLOAD = { 'uwp' => 'X765000-0', 'orbit' => 3.0, 'size' => 7, 'atmosphere' => { 'code' => 6 },
+                     'hydrographics' => { 'code' => 5 }, 'tradeCodes' => [] }.freeze
+
+  test 'regenerating a terrestrial planet replaces its moons with those generated' do
+    planet = stellar_objects(:planet_near_primary)
+    old_ids = planet.moons.pluck(:id)
+    stub_uwp_generator(**PLANET_PAYLOAD, 'moons' => [{ 'uwp' => 'X300000-0', 'size' => '3', 'orbit' => 20 }])
+
+    post regenerate_characteristics_stellar_object_url(planet)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_not_empty old_ids
+    assert_not Moon.exists?(id: old_ids)
+    assert_equal 1, planet.moons.count
+  end
+
+  test 'regenerating a terrestrial planet with no moons generated removes its existing moons' do
+    planet = stellar_objects(:planet_near_primary)
+    stub_uwp_generator(**PLANET_PAYLOAD, 'moons' => [])
+
+    post regenerate_characteristics_stellar_object_url(planet)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_empty planet.moons
   end
 
   test 'eccentricity change triggers orbit mechanics recalculation' do
