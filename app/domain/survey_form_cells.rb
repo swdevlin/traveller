@@ -12,8 +12,10 @@ module SurveyFormCells
   NARROW_GRID_COLUMNS = 4
   # A frame at least this wide, in millimetres, has the wide grid.
   WIDE_FRAME = 150.0
-  CELL_GAP = 3.0
+  CELL_GAP = 4.5
   CELL_LABEL_SIZE = 1.8
+  CELL_LABEL_SPACING = 0.15
+  CELL_LABEL_LINE_HEIGHT = CELL_LABEL_SIZE * 1.3
   CELL_VALUE_SIZE = 2.5
   CELL_LINE_HEIGHT_RATIO = 1.45
   CELL_VALUE_OFFSET = 3.4
@@ -35,7 +37,8 @@ module SurveyFormCells
   def compose_cells(y, cells)
     packed_rows(cells).each do |row|
       lines = row.map { |cell| cell[:lines].size }.max
-      offset = row.any? { |cell| cell[:label].present? } ? CELL_VALUE_OFFSET : 0.0
+      label_lines = row.map { |cell| cell[:label_lines].size }.max
+      offset = label_lines.positive? ? CELL_VALUE_OFFSET + ((label_lines - 1) * CELL_LABEL_LINE_HEIGHT) : 0.0
       row.each { |cell| draw_cell(cell, y, offset) }
       y += offset + (lines * cell_line_height) + CELL_ROW_GAP
     end
@@ -59,17 +62,17 @@ module SurveyFormCells
         used = 0
       end
       width = (cell_unit * span) + (CELL_GAP * (span - 1))
-      rows.last << { label: label, x: left + (used * (cell_unit + CELL_GAP)), width: width,
-                     lines: wrap_value(value.to_s, width) }
+      rows.last << { label_lines: label.present? ? wrap_label(label.upcase, width) : [],
+                     x: left + (used * (cell_unit + CELL_GAP)), width: width, lines: wrap_value(value.to_s, width) }
       used += span
     end
     rows
   end
 
   def draw_cell(cell, top, offset)
-    if cell[:label].present?
-      @items << text(cell[:x], top + CELL_LABEL_SIZE, cell[:label].upcase, size: CELL_LABEL_SIZE, fill: :muted,
-                                                                           spacing: 0.15)
+    cell[:label_lines].each_with_index do |line, index|
+      @items << text(cell[:x], top + CELL_LABEL_SIZE + (index * CELL_LABEL_LINE_HEIGHT), line,
+                     size: CELL_LABEL_SIZE, fill: :muted, spacing: CELL_LABEL_SPACING)
     end
     cell[:lines].each_with_index do |line, index|
       @items << text(cell[:x], top + offset + CELL_VALUE_SIZE + (index * cell_line_height), line,
@@ -77,9 +80,19 @@ module SurveyFormCells
     end
   end
 
-  # Words are kept whole where they can be; the last line ends in an ellipsis if there is more than fits.
   def wrap_value(value, width)
-    columns = [(width / (CELL_VALUE_SIZE * SvgMarkdownLayout::CHAR_RATIO)).floor, 1].max
+    wrap_words(value, [(width / (CELL_VALUE_SIZE * SvgMarkdownLayout::CHAR_RATIO)).floor, 1].max)
+  end
+
+  # A label too long for its cell, such as "Survival requirement" in a narrow column, wraps rather than running into
+  # the label beside it. Its letters are tracked, so each takes a little more room than a value's.
+  def wrap_label(label, width)
+    char_width = (CELL_LABEL_SIZE * SvgMarkdownLayout::CHAR_RATIO) + CELL_LABEL_SPACING
+    wrap_words(label, [(width / char_width).floor, 1].max)
+  end
+
+  # Words are kept whole where they can be; the last line ends in an ellipsis if there is more than fits.
+  def wrap_words(value, columns)
     lines = []
     value.split.each do |word|
       word = "#{word[0, columns - 1]}#{ELLIPSIS}" if word.length > columns
