@@ -169,9 +169,9 @@ class StellarObjectsController < ApplicationController
         @stellar_object.moons.destroy_all
         @stellar_object.assign_moons(data['moons'])
       end
-      if @stellar_object.is_a?(PlanetoidBelt) && data['significantBodies'].present?
+      if @stellar_object.is_a?(PlanetoidBelt)
         @stellar_object.significant_bodies.destroy_all
-        data['significantBodies'].each do |planetoid_data|
+        Array(data['significantBodies']).each do |planetoid_data|
           planetoid = Planetoid.new
           planetoid.skip_import_callbacks = true
           planetoid.orbiting = @stellar_object.orbiting

@@ -25,7 +25,7 @@
                     method: :post,
                     class: actions_menu_item_class,
                     form: { class: 'w-full' },
-                    data: { turbo_confirm: 'Replace all characteristics from the current UWP? Existing moons will be replaced.' } do %>
+                    data: { turbo_confirm: "Replace all characteristics from the current UWP? Existing #{@stellar_object.is_a?(PlanetoidBelt) ? 'planetoids' : 'moons'} will be replaced." } do %>
         <i class='fa-regular fa-rotate mt-1' aria-hidden='true'></i> Regenerate
       <% end %>
     <% end %>

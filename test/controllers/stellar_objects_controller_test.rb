@@ -302,6 +302,29 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     assert_redirected_to stellar_object_url(@stellar_object)
   end
 
+  test 'regenerating a planetoid belt replaces its planetoids with those generated' do
+    belt = stellar_objects(:planetoids_test_belt)
+    old_ids = belt.significant_bodies.pluck(:id)
+    stub_uwp_generator('uwp' => 'X000000-0', 'tradeCodes' => [],
+                       'significantBodies' => [{ 'uwp' => 'X300000-0', 'size' => '3', 'orbit' => 3.0 }])
+
+    post regenerate_characteristics_stellar_object_url(belt)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_not Planetoid.exists?(id: old_ids)
+    assert_equal 1, belt.significant_bodies.count
+  end
+
+  test 'regenerating a planetoid belt with no planetoids generated removes its existing planetoids' do
+    belt = stellar_objects(:planetoids_test_belt)
+    stub_uwp_generator('uwp' => 'X000000-0', 'tradeCodes' => [], 'significantBodies' => [])
+
+    post regenerate_characteristics_stellar_object_url(belt)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_empty belt.significant_bodies
+  end
+
   test 'eccentricity change triggers orbit mechanics recalculation' do
     @gas_giant.update_columns(star_system_id: @star_system.id, orbit_sequence: 'I')
     base = Rails.application.config.x.generator_service
@@ -814,5 +837,11 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     star = stars(:star_one)
     Planetoid.create!(name: 'Map Planetoid', orbiting: star, orbit: 8, inclination: 0, eccentricity: 0,
                       diameter: 100, mass: 1, size_code: size_code)
+  end
+
+  def stub_uwp_generator(body)
+    base = Rails.application.config.x.generator_service
+    stub_request(:post, "#{base}/uwp")
+      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: body.to_json)
   end
 end
