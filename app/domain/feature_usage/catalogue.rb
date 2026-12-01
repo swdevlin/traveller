@@ -7,6 +7,7 @@ module FeatureUsage::Catalogue
   ORDER = %w[
     FeatureUsage::StarmapMetric
     FeatureUsage::RegenerationMetric
+    FeatureUsage::PlanetMapsMetric
     FeatureUsage::RuleLookupMetric
     FeatureUsage::HandoutsMetric
     FeatureUsage::HelpMetric

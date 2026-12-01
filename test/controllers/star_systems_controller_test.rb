@@ -623,6 +623,9 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
       post generate_maps_star_system_url(system)
     end
     assert_redirected_to star_system_url(system)
+    events = Ahoy::Event.where(name: FeatureUsage::PlanetMapsMetric::EVENT)
+    assert_equal expected.sort, events.map { it.properties['stellar_object_id'] }.sort
+    assert(events.all? { it.properties['batch'] })
   end
 
   test 'generate_maps skips bodies that already have a map' do

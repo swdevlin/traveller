@@ -231,6 +231,7 @@ class StellarObjectsController < ApplicationController
 
     rendered = map_service.render(map_payload)
     @stellar_object.store_map(rendered.svg)
+    track_planet_map @stellar_object
 
     respond_to do |format|
       format.turbo_stream

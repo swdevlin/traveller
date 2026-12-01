@@ -24,6 +24,7 @@
       <%= render 'application/data_block', label: 'Starmap users (7d)', value: @feature_totals_7d[:starmap_users] %>
       <%= render 'application/data_block', label: 'Rule searches (7d)', value: @feature_totals_7d[:rule_searches] %>
       <%= render 'application/data_block', label: 'Handouts (7d)', value: @feature_totals_7d[:handouts] %>
+      <%= render 'application/data_block', label: 'Planet maps (7d)', value: @feature_totals_7d[:planet_maps] %>
     </div>
 
     <p class='text-sm text-fg-muted'>Per-campaign feature usage is on the <%= link_to 'Metrics', admin_metrics_path, class: 'no-underline hover:underline text-highlight-fg' %> page.</p>

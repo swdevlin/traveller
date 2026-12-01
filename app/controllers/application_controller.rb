@@ -75,6 +75,13 @@ class ApplicationController < ActionController::Base
                                                         record_id: record&.id
   end
 
+  # Records a planet map being generated for the admin Planet maps metric.
+  # batch is true when it was queued from a star system's generate maps action.
+  def track_planet_map(stellar_object, batch: false)
+    ahoy.track FeatureUsage::PlanetMapsMetric::EVENT, campaign_id: current_campaign.id,
+                                                      stellar_object_id: stellar_object.id, batch: batch
+  end
+
   # Only local paths are honoured, so a crafted return_to cannot redirect off-site.
   def local_return_path
     path = params[:return_to].to_s

@@ -114,7 +114,10 @@ class StarSystemsController < ApplicationController
   # POST /star_systems/1/generate_maps
   def generate_maps
     bodies = @star_system.mappable_bodies_without_map.to_a
-    bodies.each { GeneratePlanetMapJob.enqueue(it, base_url: request.base_url) }
+    bodies.each do |body|
+      GeneratePlanetMapJob.enqueue(body, base_url: request.base_url)
+      track_planet_map body, batch: true
+    end
 
     notice = bodies.empty? ? 'No maps to generate.' : "#{helpers.pluralize(bodies.size, 'planet map')} queued."
     redirect_to star_system_path(@star_system), notice: notice

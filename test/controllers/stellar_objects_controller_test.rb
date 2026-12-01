@@ -509,6 +509,9 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
 
     assert_requested stub
     assert_response :success
+    event = Ahoy::Event.find_by(name: FeatureUsage::PlanetMapsMetric::EVENT)
+    assert_equal planet.id, event.properties['stellar_object_id']
+    assert_equal false, event.properties['batch']
     assert_select "a[title='Open map in new tab'][target=_blank]"
     assert_select "button[title='Copy public map link']"
     assert_match(/Regenerate map/, response.body)
@@ -661,6 +664,7 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     post generate_map_stellar_object_url(planet), as: :turbo_stream
 
     assert_match(/boom/, response.body)
+    assert_not Ahoy::Event.exists?(name: FeatureUsage::PlanetMapsMetric::EVENT)
     assert_match(/Regenerate map/, response.body)
     assert_equal kept_key, planet.reload.planet_map.webp.key
   end
