@@ -60,6 +60,8 @@ class StarSystemHandout
   ZONE_TITLE_SIZE = 3.2
   ZONE_EYEBROW = 'TRAVEL ADVISORY'
   ZONE_EXTRA_HEIGHT = 3.5
+  # How far the travel advisory moves down to clear the allegiance line above it (mm).
+  ALLEGIANCE_LINE_HEIGHT = 4.0
   # Space between the zone's colour bar (1.2 mm wide) and its text.
   ZONE_BAR_GAP = 2.4
   ROTATION_LINE_HEIGHT = 2.4
@@ -155,6 +157,7 @@ class StarSystemHandout
       @items << text(right, MARGIN + 7.5, 'MAIN WORLD UWP', size: 1.8, fill: :muted, anchor: 'end', spacing: 0.2)
       @items << text(right, MARGIN + 13.0, uwp, size: UWP_SIZE, font: :display, weight: 'bold', anchor: 'end')
     end
+    @items << text(right, MARGIN + 17.5, allegiance_name, size: 2.4, fill: :muted, anchor: 'end') if allegiance_name
     compose_zone_banner(right)
     @items << rect(MARGIN, MARGIN + header_height - 1.0, content_width, 0.7, fill: :accent)
   end
@@ -168,6 +171,18 @@ class StarSystemHandout
     ].compact_blank.join(' · ')
   end
 
+  # The system's allegiance, on the location line's baseline under the UWP. An allegiance the players do not know of
+  # is left off, since the handout is for them.
+  def allegiance_name
+    allegiance = @system.allegiance
+    allegiance.name if allegiance&.known?
+  end
+
+  # The advisory moves down a line when the allegiance is under the UWP.
+  def zone_offset
+    allegiance_name ? ALLEGIANCE_LINE_HEIGHT : 0.0
+  end
+
   # A travel advisory under the UWP at the right of the header, when the system has a travel zone: a
   # bar in the zone's own colour, a small "travel advisory" line and the zone name. The text uses a
   # darkened version of the colour, since amber and the like are too pale to read on white.
@@ -179,15 +194,16 @@ class StarSystemHandout
     title = "#{zone.name} zone".upcase
     text_width = [title.length * ZONE_TITLE_SIZE * 0.7, ZONE_EYEBROW.length * 1.21].max
 
-    @items << rect(right - text_width - ZONE_BAR_GAP - 1.2, MARGIN + 15.4, 1.2, 5.6, fill: zone.colour)
-    @items << text(right, MARGIN + 17.2, ZONE_EYEBROW, size: 1.6, fill: ink, anchor: 'end', spacing: 0.25)
-    @items << text(right, MARGIN + 20.6, title, size: ZONE_TITLE_SIZE, font: :display, weight: 'bold', fill: ink,
+    top = MARGIN + zone_offset
+    @items << rect(right - text_width - ZONE_BAR_GAP - 1.2, top + 15.4, 1.2, 5.6, fill: zone.colour)
+    @items << text(right, top + 17.2, ZONE_EYEBROW, size: 1.6, fill: ink, anchor: 'end', spacing: 0.25)
+    @items << text(right, top + 20.6, title, size: ZONE_TITLE_SIZE, font: :display, weight: 'bold', fill: ink,
                                                 anchor: 'end')
   end
 
   # The header grows a little to make room for the travel advisory.
   def header_height
-    @system.travel_zone ? HEADER_HEIGHT + ZONE_EXTRA_HEIGHT : HEADER_HEIGHT
+    @system.travel_zone ? HEADER_HEIGHT + ZONE_EXTRA_HEIGHT + zone_offset : HEADER_HEIGHT
   end
 
   # The main world's year and day lengths, given equal weight, one to a line. They are drawn under

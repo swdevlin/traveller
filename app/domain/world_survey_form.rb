@@ -89,6 +89,9 @@ class WorldSurveyForm
     @world.name.presence || [@system&.display_name, @world.orbit_sequence].compact_blank.join(' ')
   end
 
+  # The body's own allegiance, or its system's if it has none.
+  def allegiance = @world.allegiance || super
+
   # Just the sector and hex address.
   def location_line
     parsec = @world.parsec || @system&.parsec

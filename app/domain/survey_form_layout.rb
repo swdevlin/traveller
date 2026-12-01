@@ -97,9 +97,18 @@ module SurveyFormLayout
                                                                                 spacing: 0.3)
     @items << text(MARGIN, top + 12.0, name, size: name_size, font: :display, weight: 'bold')
     @items << text(MARGIN, top + 17.5, location_line, size: 2.4, fill: :muted)
+    @items << text(right, top + 17.5, allegiance_name, size: 2.4, fill: :muted, anchor: 'end') if allegiance_name
     @items << rect(MARGIN, top + HEADER_HEIGHT - 1.0, content_width, 0.7, fill: :accent)
     top + HEADER_HEIGHT + 2.0
   end
+
+  # The allegiance at the right of the location line, as on the system overview. One the players do not know of is
+  # left off, since the form is for them.
+  def allegiance_name
+    allegiance.name if allegiance&.known?
+  end
+
+  def allegiance = @system&.allegiance
 
   # The headline figures in a strip of small labelled values, a label above its value. A blank value is a space to
   # write in, so it is ruled.
