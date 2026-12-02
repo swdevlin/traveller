@@ -209,7 +209,8 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
     items = form.pages.first.items.grep(HandoutCanvas::Text)
     at = ->(label) { items.find { |item| item.text == label } }
-    assert_operator at.call('TAINTS').y, :>, at.call('SURVIVAL REQUIREMENT').y, 'on a row of its own'
+    # The survival requirement's label wraps in a column, so its first line is the one on the row.
+    assert_operator at.call('TAINTS').y, :>, at.call('SURVIVAL').y, 'on a row of its own'
     assert_equal at.call('ATMOSPHERE').x, at.call('TAINTS').x
   end
 
@@ -217,7 +218,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     items = form.pages.first.items.grep(HandoutCanvas::Text)
     y = ->(label) { items.select { |item| item.text == label }.last.y }
 
-    assert_equal [y.call('TYPE')], [y.call('PRESSURE (BAR)'), y.call('O2 (BAR)'), y.call('SURVIVAL REQUIREMENT')].uniq
+    assert_equal [y.call('TYPE')], [y.call('PRESSURE (BAR)'), y.call('O2 (BAR)'), y.call('SURVIVAL')].uniq
     assert_equal y.call('TAINTS'), y.call('COMPOSITION')
   end
 
