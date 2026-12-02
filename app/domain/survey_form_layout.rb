@@ -4,39 +4,25 @@
 # WorldSurveyForm), which are laid out like the system overview rather than as the Handbook's blank forms to write
 # in: a title block, a strip of headline figures, then sections under accent headings in the viewer's theme.
 #
-# A form includes this and supplies:
-#   title, form_number  the form's name and number, for the title block
+# The page and its title block are HandoutLayout's, as on the system overview. A form includes this and supplies:
+#   title, form_number  the form's name and number, for the title block and the footer
 #   heading_name        the large name under them
 #   location_line       the muted line under that
 #   fields              [[label, value]] for the headline strip; a blank value is a space to write in
 #   comments_text       the player notes, in markdown, for the port briefing, if any
-# and sets @campaign, @width, @height and (with colours_for) @colours before composing @items.
+# and may supply anything else HandoutLayout asks for, such as a header_profile. It sets @campaign, @width, @height
+# (with portrait_size) and @colours (with colours_for) before composing @items.
 module SurveyFormLayout
   extend ActiveSupport::Concern
+  include HandoutLayout
 
-  PAPER_SIZES = StarSystemHandout::PAPER_SIZES
-
-  # The fixed colours; the accent and its tints come from the viewer's theme (HandoutPalette).
-  BASE_COLOURS = StarSystemHandout::BASE_COLOURS
   MARKDOWN_FILLS = { code: :code, box: :tint, quote: :muted, rule: :rule }.freeze
 
-  FOOTER_LEFT = 'IMPERIAL INTERSTELLAR SCOUT SERVICE'
-  FOOTER_DATES = ['INITIAL SURVEY', 'LAST UPDATED'].freeze
-  FOOTER_SIZE = 1.6
-  FOOTER_SPACING = 0.25
-  FOOTER_GAP = 2.0
-  FOOTER_SECTION_GAP = 8.0
-  # How wide the space to write each date in is, and how far below the footer's text it is ruled, in millimetres.
-  FOOTER_DATE_WIDTH = 24.0
-  FOOTER_RULE_DROP = 0.5
   MARGIN = 10.0
-  EYEBROW_SIZE = 2.0
-  HEADER_HEIGHT = 21.0
-  FOOTER_HEIGHT = 7.0
+  # The gap between the title block and what follows it.
+  HEADER_GAP = 2.0
   HEADING_HEIGHT = 5.5
   SECTION_GAP = 4.0
-  RULE_WIDTH = 0.25
-  ROW_RULE_WIDTH = 0.15
   TABLE_ROW_HEIGHT = 5.6
   FIELD_LABEL_SIZE = 1.8
   FIELD_VALUE_SIZE = 2.8
@@ -62,16 +48,10 @@ module SurveyFormLayout
 
   private
 
-  def colours_for(theme)
-    BASE_COLOURS.merge(HandoutPalette.for(theme))
-  end
-
   # [height, width]: the paper sizes are landscape, so a form's page is the same size turned on its side.
-  def portrait_size(campaign)
-    PAPER_SIZES.fetch(campaign.handout_paper_size_or_default) { PAPER_SIZES.fetch('letter') }
-  end
+  def portrait_size(campaign) = paper_size(campaign)
 
-  def content_width = @width - (2 * MARGIN)
+  def default_text_size = VALUE_SIZE
 
   # Sections and tables are drawn within a frame: the page's width by default, or a column of it (see within_column).
   def left = @frame ? @frame[:x] : MARGIN
@@ -88,27 +68,9 @@ module SurveyFormLayout
   # The y the page's content must stay above.
   def bottom = @height - MARGIN - FOOTER_HEIGHT
 
-  def compose_header(top)
-    right = @width - MARGIN
-    name = heading_name.upcase
-    name_size = [8.5, (content_width * 0.5) / (name.length * 0.85)].min
+  def compose_header(top) = compose_title_block(top) + HEADER_GAP
 
-    @items << text(MARGIN, top + 2.4, "#{@campaign.name} // #{title}".upcase, size: EYEBROW_SIZE, fill: :accent,
-                                                                                spacing: 0.3)
-    @items << text(MARGIN, top + 12.0, name, size: name_size, font: :display, weight: 'bold')
-    @items << text(MARGIN, top + 17.5, location_line, size: 2.4, fill: :muted)
-    @items << text(right, top + 17.5, allegiance_name, size: 2.4, fill: :muted, anchor: 'end') if allegiance_name
-    @items << rect(MARGIN, top + HEADER_HEIGHT - 1.0, content_width, 0.7, fill: :accent)
-    top + HEADER_HEIGHT + 2.0
-  end
-
-  # The allegiance at the right of the location line, as on the system overview. One the players do not know of is
-  # left off, since the form is for them.
-  def allegiance_name
-    allegiance.name if allegiance&.known?
-  end
-
-  def allegiance = @system&.allegiance
+  def eyebrow_title = title
 
   # The headline figures in a strip of small labelled values, a label above its value. A blank value is a space to
   # write in, so it is ruled.
@@ -226,8 +188,6 @@ module SurveyFormLayout
     value.match(/\A([^.\s]*)(.*)\z/).captures
   end
 
-  def char_width(size) = size * SvgMarkdownLayout::CHAR_RATIO
-
   # Column widths for a table, and the type size it is set in. Widths follow the columns' weights, but no column is
   # narrower than its longest entry. If the entries do not all fit at the largest size the type is made smaller.
   def column_widths(table, rows, largest_size)
@@ -276,7 +236,7 @@ module SurveyFormLayout
     notes = comments_text.to_s.strip
     return if notes.empty?
 
-    top = compose_heading(y, StarSystemHandout::PLAYER_NOTES_TITLE)
+    top = compose_heading(y, PLAYER_NOTES_TITLE)
     layout = SvgMarkdownLayout.fit(notes, width: frame_width, max_height: bottom - top, size: COMMENTS_SIZE,
                                           min_size: COMMENTS_MIN_SIZE)
     markdown_items(layout, left, top)
@@ -291,40 +251,5 @@ module SurveyFormLayout
                                                     italic: t.style[:italic], strike: t.style[:strike],
                                                     underline: t.style[:underline])
     end
-  end
-
-  # The footer: the service's name at the left, then the survey dates, left blank to be written in, and the form's
-  # number at the right.
-  def compose_footer
-    base = @height - MARGIN - FOOTER_RULE_DROP - ROW_RULE_WIDTH
-    @items << rect(MARGIN, base - 4.0, content_width, RULE_WIDTH, fill: :rule)
-    @items << text(MARGIN, base, FOOTER_LEFT, size: FOOTER_SIZE, fill: :muted, spacing: FOOTER_SPACING)
-    x = MARGIN + footer_text_width(FOOTER_LEFT) + FOOTER_SECTION_GAP
-    FOOTER_DATES.each do |label|
-      @items << text(x, base, label, size: FOOTER_SIZE, fill: :muted, spacing: FOOTER_SPACING)
-      x += footer_text_width(label) + FOOTER_GAP
-      @items << rect(x, base + FOOTER_RULE_DROP, FOOTER_DATE_WIDTH, ROW_RULE_WIDTH, fill: :muted)
-      x += FOOTER_DATE_WIDTH + FOOTER_GAP + FOOTER_GAP
-    end
-    right = @width - MARGIN
-    @items << text(right, base, form_number, size: FOOTER_SIZE, fill: :muted, anchor: 'end', spacing: FOOTER_SPACING)
-  end
-
-  def footer_text_width(label) = label.length * ((FOOTER_SIZE * SvgMarkdownLayout::CHAR_RATIO) + FOOTER_SPACING)
-
-  def text(x, y, string, size: VALUE_SIZE, font: :mono, fill: :ink, weight: nil, italic: false, strike: false,
-           underline: false, anchor: 'start', spacing: nil)
-    HandoutCanvas::Text.new(x: x, y: y, size: size, text: string.to_s, font: font, fill: colour_for(fill),
-                            weight: weight, italic: italic, strike: strike, underline: underline, anchor: anchor,
-                            spacing: spacing)
-  end
-
-  def rect(x, y, rect_width, rect_height, fill:)
-    HandoutCanvas::Rect.new(x: x, y: y, width: rect_width, height: rect_height, fill: colour_for(fill))
-  end
-
-  # A theme colour name, or a hex colour used as it is.
-  def colour_for(colour)
-    colour.is_a?(String) ? colour : @colours.fetch(colour)
   end
 end

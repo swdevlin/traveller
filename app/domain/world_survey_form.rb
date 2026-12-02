@@ -54,7 +54,6 @@ class WorldSurveyForm
   COLUMN_GAP = 6.0
   EARTH_DIAMETER_KM = 12_742.0
   FIELD_MAX_CHARACTERS = 24
-  UWP_SIZE = 5.0
   # The map is put on the first page only if it can be at least this share of the page's width there.
   INLINE_MAP_MIN_SHARE = 0.4
 
@@ -380,17 +379,6 @@ class WorldSurveyForm
     when :cities then compose_cities(y, title)
     else compose_section(y, title, send(source))
     end
-  end
-
-  # The world's UWP, or the like, at the right of the title block, as on the system overview.
-  def compose_header(top)
-    right = @width - MARGIN
-    if (profile = header_profile)
-      label, value = profile
-      @items << text(right, top + 7.5, label, size: 1.8, fill: :muted, anchor: 'end', spacing: 0.2)
-      @items << text(right, top + 13.0, value, size: UWP_SIZE, font: :display, weight: 'bold', anchor: 'end')
-    end
-    super
   end
 
   # Where each UWP section's code is in the UWP, such as B42357B-B: the tech level is after the dash.

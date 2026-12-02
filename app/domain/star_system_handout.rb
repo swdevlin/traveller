@@ -10,11 +10,14 @@
 # Text is monospaced throughout, so wrapping is exact without measuring glyphs. Anything that does
 # not fit is cut down ("+ N more") and, failing that, left out and named in the footer.
 class StarSystemHandout
+  include HandoutLayout
   include JumpShadowMath
   include ActionView::Helpers::NumberHelper
 
-  PAPER_SIZES = { 'letter' => [279.4, 215.9], 'a4' => [297.0, 210.0] }.freeze
   ADVISORY_LABEL = 'STARPORT CONTROL // PUBLIC ADVISORY'
+  FORM_NUMBER = 'FORM 0421PA'
+  # The note of what was left out sits this far above the footer's rule.
+  OMITTED_RISE = 1.2
 
   # The fixed colours; the accent and its tints come from the viewer's theme (HandoutPalette).
   BASE_COLOURS = { ink: '#1b2733', muted: '#5b6b7a' }.freeze
@@ -25,15 +28,12 @@ class StarSystemHandout
   COLUMN_GAP = 4.0
   SECTION_GAP = 2.5
   HEADING_HEIGHT = 5.5
-  HEADER_HEIGHT = 21.0
-  FOOTER_HEIGHT = 7.0
   VALUE_SIZE = 2.0
   NOTES_SIZE = 2.2
   CAPITALS_SHOWN = 3
   MAX_NOTE_LINES = 7
   # The player notes are called Survey Records elsewhere in the app, which reads as map data on
   # paper, so the handouts title them as a port briefing.
-  PLAYER_NOTES_TITLE = 'Port briefing'
   # Notes that are too long are shrunk (and their line spacing tightened) down to this size.
   NOTES_MIN_SIZE = 1.8
   # The schematic is for flavour, so it stays a short strip unless a side panel would show it
@@ -56,7 +56,6 @@ class StarSystemHandout
   # the node, and the year and day lines follow it at this size and spacing (mm).
   ROTATION_SUBLABEL_OFFSET = 18
   ROTATION_SIZE = 1.7
-  UWP_SIZE = 5.0
   ZONE_TITLE_SIZE = 3.2
   ZONE_EYEBROW = 'TRAVEL ADVISORY'
   ZONE_EXTRA_HEIGHT = 3.5
@@ -98,8 +97,8 @@ class StarSystemHandout
     @moons = moons
     @campaign = campaign
     @world = star_system.main_world
-    @width, @height = PAPER_SIZES.fetch(campaign.handout_paper_size_or_default) { PAPER_SIZES.fetch('letter') }
-    @colours = BASE_COLOURS.merge(HandoutPalette.for(theme))
+    @width, @height = paper_size(campaign)
+    @colours = colours_for(theme)
     @omitted = []
   end
 
@@ -113,13 +112,9 @@ class StarSystemHandout
 
   private
 
-  def content_width
-    @width - (2 * MARGIN)
-  end
-
   def compose
     @items = []
-    compose_header
+    compose_title_block(MARGIN)
     @area = compose_subway(MARGIN + header_height + SECTION_GAP)
     compose_player
     compose_footer
@@ -140,26 +135,13 @@ class StarSystemHandout
 
   # ---- page furniture ------------------------------------------------------------------------
 
-  def compose_header
-    right = @width - MARGIN
-    name = @system.display_name.upcase
-    name_size = [8.5, (content_width * 0.5) / (name.length * 0.85)].min
+  def eyebrow_title = 'system survey record'
+  def eyebrow_right = ADVISORY_LABEL
+  def heading_name = @system.display_name
 
-    @items << text(MARGIN, MARGIN + 2.4, "#{@campaign.name} // system survey record".upcase,
-                   size: 2.0, fill: :accent, spacing: 0.3)
-    @items << text(right, MARGIN + 2.4, ADVISORY_LABEL,
-                   size: 2.0, fill: :accent, weight: 'bold', anchor: 'end', spacing: 0.3)
-    @items << text(MARGIN, MARGIN + 12.0, name, size: name_size, font: :display, weight: 'bold')
-    @items << text(MARGIN, MARGIN + 17.5, location_line, size: 2.4, fill: :muted)
-
+  def header_profile
     uwp = @system.main_world_uwp.presence
-    if uwp
-      @items << text(right, MARGIN + 7.5, 'MAIN WORLD UWP', size: 1.8, fill: :muted, anchor: 'end', spacing: 0.2)
-      @items << text(right, MARGIN + 13.0, uwp, size: UWP_SIZE, font: :display, weight: 'bold', anchor: 'end')
-    end
-    @items << text(right, MARGIN + 17.5, allegiance_name, size: 2.4, fill: :muted, anchor: 'end') if allegiance_name
-    compose_zone_banner(right)
-    @items << rect(MARGIN, MARGIN + header_height - 1.0, content_width, 0.7, fill: :accent)
+    ['MAIN WORLD UWP', uwp] if uwp
   end
 
   def location_line
@@ -171,13 +153,6 @@ class StarSystemHandout
     ].compact_blank.join(' · ')
   end
 
-  # The system's allegiance, on the location line's baseline under the UWP. An allegiance the players do not know of
-  # is left off, since the handout is for them.
-  def allegiance_name
-    allegiance = @system.allegiance
-    allegiance.name if allegiance&.known?
-  end
-
   # The advisory moves down a line when the allegiance is under the UWP.
   def zone_offset
     allegiance_name ? ALLEGIANCE_LINE_HEIGHT : 0.0
@@ -186,7 +161,7 @@ class StarSystemHandout
   # A travel advisory under the UWP at the right of the header, when the system has a travel zone: a
   # bar in the zone's own colour, a small "travel advisory" line and the zone name. The text uses a
   # darkened version of the colour, since amber and the like are too pale to read on white.
-  def compose_zone_banner(right)
+  def compose_header_extras(top, right)
     zone = @system.travel_zone
     return unless zone
 
@@ -194,7 +169,7 @@ class StarSystemHandout
     title = "#{zone.name} zone".upcase
     text_width = [title.length * ZONE_TITLE_SIZE * 0.7, ZONE_EYEBROW.length * 1.21].max
 
-    top = MARGIN + zone_offset
+    top += zone_offset
     @items << rect(right - text_width - ZONE_BAR_GAP - 1.2, top + 15.4, 1.2, 5.6, fill: zone.colour)
     @items << text(right, top + 17.2, ZONE_EYEBROW, size: 1.6, fill: ink, anchor: 'end', spacing: 0.25)
     @items << text(right, top + 20.6, title, size: ZONE_TITLE_SIZE, font: :display, weight: 'bold', fill: ink,
@@ -293,17 +268,14 @@ class StarSystemHandout
     { x: MARGIN, width: content_width - panel_width - COLUMN_GAP, top: top }
   end
 
-  def compose_footer
-    base = @height - MARGIN
-    @items << rect(MARGIN, base - 5.2, content_width, 0.2, fill: :rule)
-    @items << text(MARGIN, base - 1.2, "#{@campaign.name} · stellar survey archive".upcase,
-                   size: 1.8, fill: :muted, spacing: 0.2)
-    @items << text(@width - MARGIN, base - 1.2, 'FIELD RECORD / 01 OF 01',
-                   size: 1.8, fill: :muted, anchor: 'end', spacing: 0.2)
+  def form_number = FORM_NUMBER
+
+  # What did not fit is named just above the footer's rule, at the right.
+  def compose_footer_extras(rule)
     return if @omitted.empty?
 
-    @items << text(@width / 2, base - 1.2, "Omitted for space: #{@omitted.join(', ')}".upcase,
-                   size: 1.6, fill: :accent, anchor: 'middle')
+    @items << text(@width - MARGIN, rule - OMITTED_RISE, "Omitted for space: #{@omitted.join(', ')}".upcase,
+                   size: 1.6, fill: :accent, anchor: 'end')
   end
 
   # ---- player layout -------------------------------------------------------------------------
@@ -845,27 +817,6 @@ class StarSystemHandout
 
   def place(items, x, y)
     @items.concat(items.map { |item| item.translate(x, y) })
-  end
-
-  def text(x, y, string, size: 2.3, font: :mono, fill: :ink, weight: nil, italic: false, strike: false,
-           underline: false, anchor: 'start', spacing: nil)
-    HandoutCanvas::Text.new(x: x, y: y, size: size, text: string.to_s, font: font, fill: colour_for(fill),
-                            weight: weight, italic: italic, strike: strike, underline: underline,
-                            anchor: anchor, spacing: spacing)
-  end
-
-  def rect(x, y, width, height, fill: nil, stroke: nil, stroke_width: nil)
-    HandoutCanvas::Rect.new(x: x, y: y, width: width, height: height, fill: fill && colour_for(fill),
-                            stroke: stroke && @colours.fetch(stroke), stroke_width: stroke_width)
-  end
-
-  # A theme colour name, or a hex colour used as it is.
-  def colour_for(colour)
-    colour.is_a?(String) ? colour : @colours.fetch(colour)
-  end
-
-  def char_width(size)
-    size * SvgMarkdownLayout::CHAR_RATIO
   end
 
   def line_height(size)
