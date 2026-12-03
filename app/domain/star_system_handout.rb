@@ -52,10 +52,6 @@ class StarSystemHandout
   # Without a height limit, a column is filled to this many rows before another is started.
   DM_NATURAL_ROWS = 12
   ROW_GAP = 0.3
-  # Under the main world's node on the schematic: the layout puts its UWP this many units below
-  # the node, and the year and day lines follow it at this size and spacing (mm).
-  ROTATION_SUBLABEL_OFFSET = 18
-  ROTATION_SIZE = 1.7
   ZONE_TITLE_SIZE = 3.2
   ZONE_EYEBROW = 'TRAVEL ADVISORY'
   ZONE_EXTRA_HEIGHT = 3.5
@@ -63,7 +59,6 @@ class StarSystemHandout
   ALLEGIANCE_LINE_HEIGHT = 4.0
   # Space between the zone's colour bar (1.2 mm wide) and its text.
   ZONE_BAR_GAP = 2.4
-  ROTATION_LINE_HEIGHT = 2.4
 
   CODED_FIELDS = ['Starport', 'Population', 'Government', 'Law Level', 'Tech Level'].freeze
 
@@ -181,37 +176,6 @@ class StarSystemHandout
     @system.travel_zone ? HEADER_HEIGHT + ZONE_EXTRA_HEIGHT + zone_offset : HEADER_HEIGHT
   end
 
-  # The main world's year and day lengths, given equal weight, one to a line. They are drawn under
-  # the world's own node on the schematic.
-  def rotation_lines
-    orbital = section_rows('Orbital Data')
-    day = orbital['Sidereal Day'].presence || section_rows('Environmental Data')['Rotation']
-    [
-      ("Year #{orbital['Period']}" if orbital['Period'].present?),
-      ("Day #{day}" if day.present?),
-      ('Tidally locked' if orbital['Tidally Locked'].present?)
-    ].compact
-  end
-
-  def main_world_node(layout)
-    layout.nodes.find { |node| node.url_target == @world } if @world
-  end
-
-  # Text under the main world's node, placed by mapping the node's position in the layout's own
-  # coordinates onto the page, the way the nested SVG will draw it (centred, aligned to the top).
-  def rotation_items(layout, box, x, y, width, height)
-    node = main_world_node(layout)
-    lines = rotation_lines
-    return [] if node.nil? || lines.empty?
-
-    scale = [width / box[2], height / box[3]].min
-    node_x = x + ((width - (box[2] * scale)) / 2) + ((node.x - box[0]) * scale)
-    base = y + ((node.y - box[1] + node.radius + ROTATION_SUBLABEL_OFFSET) * scale)
-    lines.each_with_index.map do |line, index|
-      text(node_x, base + ((index + 1) * ROTATION_LINE_HEIGHT), line, size: ROTATION_SIZE, fill: :muted, anchor: 'middle')
-    end
-  end
-
   def compose_subway(top)
     layout = StarSystemMapLayout.new(@system, moons: @moons)
     box = subway_view_box(layout)
@@ -239,10 +203,6 @@ class StarSystemHandout
 
     top = [layout.nodes.map { |node| node.y - node.radius }.min - 32, 0].max
     bottom = layout.nodes.map { |node| node.y + node.radius }.max + 30
-    # Room for the year and day lines under the main world's node.
-    if (node = main_world_node(layout)) && rotation_lines.any?
-      bottom = [bottom, node.y + node.radius + ROTATION_SUBLABEL_OFFSET + (rotation_lines.size * 26) + 4].max
-    end
     bottom = [bottom, layout.svg_height].min
     [0, top, layout.svg_width, bottom - top]
   end
@@ -251,7 +211,6 @@ class StarSystemHandout
     place(heading_items('Stellar system schematic', content_width, caption: 'Not to scale'), MARGIN, top)
     @items << HandoutCanvas::Subway.new(x: MARGIN, y: top + HEADING_HEIGHT, width: content_width,
                                         height: map_height, layout: layout, view_box: box)
-    @items.concat(rotation_items(layout, box, MARGIN, top + HEADING_HEIGHT, content_width, map_height))
     { x: MARGIN, width: content_width, top: top + HEADING_HEIGHT + map_height + SECTION_GAP }
   end
 
@@ -262,7 +221,6 @@ class StarSystemHandout
     place(heading_items('System schematic', panel_width, caption: 'Not to scale'), x, top)
     @items << HandoutCanvas::Subway.new(x: x, y: top + HEADING_HEIGHT, width: panel_width,
                                         height: panel_height, layout: layout, view_box: box)
-    @items.concat(rotation_items(layout, box, x, top + HEADING_HEIGHT, panel_width, panel_height))
     # Whatever is left below the map can hold more content.
     @spare = { x: x, width: panel_width, top: top + HEADING_HEIGHT + panel_height + SECTION_GAP }
     { x: MARGIN, width: content_width - panel_width - COLUMN_GAP, top: top }

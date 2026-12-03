@@ -177,19 +177,11 @@ class StarSystemHandoutTest < ActiveSupport::TestCase
     assert_not_includes texts, 'ORBIT'
   end
 
-  test 'the year and day lengths go under the main world on the schematic, with equal weight' do
+  test 'the main world on the schematic is labelled with only its name and UWP' do
     @world.update!(period: 365.0, sidereal_day: 23.5)
-    items = StarSystemHandout.new(@system, @campaign).items.grep(HandoutCanvas::Text)
-    year = items.find { |t| t.text.start_with?('Year ') }
-    day = items.find { |t| t.text.start_with?('Day ') }
-    heading = items.find { |t| t.text == 'PLANETARY CARTOGRAPHY' }
+    texts = StarSystemHandout.new(@system, @campaign).items.grep(HandoutCanvas::Text).map(&:text)
 
-    assert year && day, 'expected a Year and a Day line'
-    assert_equal year.size, day.size
-    assert_equal year.fill, day.fill
-    assert_in_delta year.x, day.x, 0.001
-    assert_operator day.y, :>, year.y
-    assert_operator day.y, :<, heading.y, 'within the schematic, above the cartography section'
+    assert_not(texts.any? { |text| text.start_with?('Year ', 'Day ') || text == 'Tidally locked' })
   end
 
   test 'fuel costs read refined / unrefined, with a hyphen where one is not available' do
