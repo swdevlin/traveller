@@ -179,7 +179,7 @@ Rails.application.routes.draw do
         get   :move_modal
         patch :move
       end
-      resources :cities, only: %i[new create edit update destroy], shallow: true
+      resources :cities, only: %i[index new create edit update destroy], shallow: true
       resources :moons, only: %i[new create]
       resources :planetoids, only: %i[new create]
       resources :rings, only: %i[new create edit update destroy], shallow: true

@@ -52,4 +52,48 @@ class CitiesControllerTest < AuthenticatedIntegrationTest
       delete city_url(@city)
     end
   end
+
+  test 'index renders the requested page of the cities table' do
+    add_cities(@stellar_object, 12)
+
+    get stellar_object_cities_url(@stellar_object, cities_page: 2), headers: { 'Turbo-Frame' => 'cities-table' }
+
+    assert_response :success
+    assert_select 'turbo-frame#cities-table nav a[href*=?]', stellar_object_cities_path(@stellar_object, cities_page: 1)
+  end
+
+  test 'cities table pagination links point at the cities endpoint after an edit' do
+    city = add_cities(@stellar_object, 12).first
+
+    patch city_url(city), params: { city: { name: 'Edited' } }, as: :turbo_stream
+
+    assert_select 'nav a[href*=?]', stellar_object_cities_path(@stellar_object, cities_page: 2)
+  end
+
+  test 'editing a city keeps the cities table on the same page' do
+    cities = add_cities(@stellar_object, 12)
+    last_on_page_two = cities.first
+
+    get edit_city_url(last_on_page_two, cities_page: 2)
+    assert_select 'input[type=hidden][name=cities_page][value="2"]'
+
+    patch city_url(last_on_page_two), params: { city: { name: 'Edited' }, cities_page: 2 }, as: :turbo_stream
+
+    assert_select 'tbody td', text: 'Edited'
+  end
+
+  test 'deleting the only city on the last page shows the page before' do
+    cities = add_cities(@stellar_object, 11)
+
+    delete city_url(cities.first), params: { cities_page: 2 }, as: :turbo_stream
+
+    assert_select 'tbody tr', 10
+  end
+
+  private
+    # Replaces the object's cities with ones of ascending population, so the first is listed last.
+    def add_cities(stellar_object, count)
+      City.where(stellar_object: stellar_object).delete_all
+      Array.new(count) { |i| stellar_object.cities.create!(name: "Pagination #{i}", population: 1 + i) }
+    end
 end

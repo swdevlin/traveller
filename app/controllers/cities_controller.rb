@@ -1,6 +1,12 @@
 class CitiesController < ApplicationController
-  before_action :set_stellar_object, only: %i[new create]
+  before_action :set_stellar_object, only: %i[index new create]
   before_action :set_city, only: %i[edit update destroy]
+
+  # The cities table's turbo frame; its pagination links load pages from here.
+  # GET /stellar_objects/1/cities
+  def index
+    render partial: 'cities/cities_table', locals: { stellar_object: @stellar_object }
+  end
 
   # GET /stellar_objects/1/cities/new
   def new

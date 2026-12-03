@@ -87,6 +87,27 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_redirected_to star_system_url(star_system)
   end
 
+  test 'creates a star system with a language' do
+    base = Rails.application.config.x.generator_service
+    body = file_fixture('star_system_import_minimal.json').read
+    language = WordGenerator::BUILT_IN.first.to_s
+
+    stub_request(:post, "#{base}/star_system")
+      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: body)
+
+    post subsector_star_systems_url(@subsector),
+         params: { star_system: { name: 'The New One', create_mode: 'random', parsec_id: @parsec.id, language: language } }
+
+    assert_equal language, StarSystem.order(:created_at).last.language
+  end
+
+  test 'new star system form renders without a hex' do
+    get new_star_system_url
+
+    assert_response :success
+    assert_select 'input[type=hidden][name="star_system[language]"]'
+  end
+
   test 'handout renders a PDF' do
     get handout_star_system_url(@star_system, format: :pdf)
 
@@ -222,6 +243,14 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
   test 'should update star_system' do
     patch star_system_url(@star_system), params: { star_system: { name: @star_system.name } }
     assert_redirected_to star_system_url(@star_system)
+  end
+
+  test 'updates the star system language' do
+    language = WordGenerator::BUILT_IN.first.to_s
+    patch star_system_url(@star_system), params: { star_system: { language: language } }
+
+    assert_redirected_to star_system_url(@star_system)
+    assert_equal language, @star_system.reload.language
   end
 
   test 'moves a star system to an empty hex' do

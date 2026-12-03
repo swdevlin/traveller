@@ -305,6 +305,7 @@ class StarSystemsController < ApplicationController
       return render :new, status: :unprocessable_entity
     end
 
+    @star_system.update!(language: create_params[:language]) if create_params[:language].present?
     redirect_to @star_system, notice: 'Star system created.'
   end
 
@@ -590,7 +591,7 @@ class StarSystemsController < ApplicationController
   end
 
   def star_system_edit_params
-    params.expect(star_system: [:name, :player_notes, :referee_notes, :tag_list, :allegiance_id, :travel_zone_id, :survey_index, :locked, :known, :reference_url])
+    params.expect(star_system: [:name, :player_notes, :referee_notes, :tag_list, :allegiance_id, :travel_zone_id, :survey_index, :locked, :known, :reference_url, :language])
   end
 
   def sophont_check_options
@@ -615,7 +616,7 @@ class StarSystemsController < ApplicationController
   end
 
   def new_star_system_params
-    params.expect(star_system: [:name, :parsec_id, :create_mode, :build, :primary_spectral_type, :primary_spectral_subtype, :primary_luminosity, :populated])
+    params.expect(star_system: [:name, :parsec_id, :create_mode, :build, :primary_spectral_type, :primary_spectral_subtype, :primary_luminosity, :populated, :language])
   end
 
   def star_system_params

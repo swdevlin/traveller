@@ -3,6 +3,8 @@
   capital_designation_options = City::CAPITAL_DESIGNATIONS.map { |code, label| { value: code, label: label, meta: "(#{code})" } }
 %>
 <%= form_with model: city, url: url, data: { controller: 'stop-propagation', action: 'turbo:submit-end->stop-propagation#stop' } do |f| %>
+  <%# Keeps the cities table on the page the city was edited from %>
+  <%= hidden_field_tag :cities_page, params[:cities_page] if params[:cities_page].present? %>
   <div class='space-y-6'>
     <% if city.errors.any? %>
       <div class='card accent'>
