@@ -26,8 +26,6 @@ class HelpController < ApplicationController
   end
 
   def available_pages
-    Dir.glob(Rails.root.join('app', 'views', 'help', '*.html.erb'))
-       .map { |f| File.basename(f, '.html.erb') }
-       .reject { |name| name == 'index' || name.start_with?('_') }
+    HelpPage.all
   end
 end

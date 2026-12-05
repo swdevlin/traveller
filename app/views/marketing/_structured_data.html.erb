@@ -1,0 +1,21 @@
+<%= tag.script(type: 'application/ld+json') do %>
+  <%= raw({
+    '@context' => 'https://schema.org',
+    '@type' => 'WebApplication',
+    'name' => 'My Traveller Universe',
+    'url' => root_url,
+    'applicationCategory' => 'GameApplication',
+    'operatingSystem' => 'Any (web browser)',
+    'description' => 'Traveller subsector, sector and star system generator using the Mongoose Traveller ' \
+                     'World Builder’s Handbook rules, with subsector and sector maps, survey records, ' \
+                     'and exports to Obsidian and Foundry VTT.',
+    'featureList' => [
+      'Traveller subsector generator',
+      'Traveller sector generator',
+      'Star system generator',
+      'Subsector and sector maps',
+      'Sector poster PDFs',
+      'Obsidian and Foundry VTT export'
+    ]
+  }.to_json) %>
+<% end %>

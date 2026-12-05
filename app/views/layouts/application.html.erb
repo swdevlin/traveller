@@ -9,6 +9,7 @@
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%= tag.meta(name: 'robots', content: 'noindex') if @noindex %>
+  <%= render 'application/seo_meta' %>
 
   <%= yield :head %>
 

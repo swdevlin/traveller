@@ -13,6 +13,8 @@ Rails.application.routes.draw do
   resource :tour_completion, only: [:create]
 
   get '/fairuse', to: 'marketing#fairuse'
+  get '/subsector-generator', to: 'marketing#subsector_generator', as: :subsector_generator
+  get '/sitemap.xml', to: 'sitemaps#show', as: :sitemap, defaults: { format: 'xml' }
   get '/deltas',  to: 'release_notes#index'
   get '/deltas/feed', to: 'release_notes#feed', as: :deltas_feed, defaults: { format: 'rss' }
   get '/help',       to: 'help#index'

@@ -15,4 +15,8 @@ class MarketingController < ApplicationController
 
   def fairuse
   end
+
+  def subsector_generator
+    @forced_theme = 'deepnight'
+  end
 end

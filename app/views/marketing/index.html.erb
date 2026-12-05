@@ -1,4 +1,8 @@
-<% content_for :title, 'My Traveller Universe' %>
+<% content_for :title, 'Traveller Subsector Generator & Star Mapping | My Traveller Universe' %>
+<% content_for :description, 'Generate Traveller subsectors, sectors and star systems using the Mongoose Traveller World Builder’s Handbook rules. Chart subsector and sector maps, keep survey records, and export to Obsidian and Foundry VTT.' %>
+<% content_for :head do %>
+  <%= render 'marketing/structured_data' %>
+<% end %>
 
 <div class="w-full">
 
@@ -14,7 +18,7 @@
 
     <div class="relative z-10 max-w-4xl">
       <h1 class="font-heading text-2xl sm:text-4xl text-fg-bright leading-tight mb-6">
-        System generation, charting, and campaign management for Traveller Referees.
+        Traveller subsector generator, star mapping, and campaign management for Referees.
       </h1>
 
       <p class="text-fg text-lg leading-relaxed mb-8 max-w-2xl">
@@ -64,8 +68,8 @@
           </h2>
 
           <p class="text-fg leading-relaxed">
-            Create single systems or entire subsectors from a build configuration. You can create systems
-            by hand or leverage My Traveller Universe to generate systems using the rules in the
+            Create single systems, entire subsectors, or a full sector of 16 subsectors from a build configuration.
+            You can create systems by hand or leverage My Traveller Universe to generate systems using the rules in the
 
             <%= link_to 'World Builder\'s Handbook',
                         'https://www.mongoosepublishing.com/products/world-builders-handbook',
@@ -99,6 +103,10 @@
             <span>Edit UWP, trade codes, populations, governments, tech levels, and Bases</span>
           </li>
         </ul>
+
+        <%= link_to subsector_generator_path, class: 't-link no-underline hover:underline' do %>
+          How the subsector generator works &rarr;
+        <% end %>
       </div>
 
       <%= render 'shared/media_carousel',

@@ -1,0 +1,24 @@
+<%# Search and social preview tags. Rendered only for pages that set a description,
+    which keeps the tags to the public marketing and help pages. %>
+<% if content_for?(:description) %>
+  <% page_title = content_for(:title) || 'My Traveller Universe' %>
+  <% description = content_for(:description) %>
+  <% canonical = "#{request.base_url}#{request.path}" %>
+  <% image = "#{request.base_url}#{content_for(:og_image).presence || '/images/marketing-sector-map.png'}" %>
+
+  <meta name='description' content='<%= description %>'>
+  <link rel='canonical' href='<%= canonical %>'>
+
+  <meta property='og:type' content='website'>
+  <meta property='og:site_name' content='My Traveller Universe'>
+  <meta property='og:title' content='<%= page_title %>'>
+  <meta property='og:description' content='<%= description %>'>
+  <meta property='og:url' content='<%= canonical %>'>
+  <meta property='og:image' content='<%= image %>'>
+  <meta property='og:locale' content='en_GB'>
+
+  <meta name='twitter:card' content='summary_large_image'>
+  <meta name='twitter:title' content='<%= page_title %>'>
+  <meta name='twitter:description' content='<%= description %>'>
+  <meta name='twitter:image' content='<%= image %>'>
+<% end %>

@@ -1,0 +1,265 @@
+<% content_for :title, 'Traveller Subsector Generator | My Traveller Universe' %>
+<% content_for :description, 'A Traveller subsector generator for Mongoose Traveller 2e. Generate subsectors and full sectors with the World Builder’s Handbook rules, from star density to UWPs, then map, edit and export them.' %>
+<% content_for :og_image, '/images/marketing-subsector-map.png' %>
+
+<div class="w-full">
+
+  <%# ── Hero ─────────────────────────────────────────────────────────────── %>
+  <section class="relative -mx-8 px-8 py-24 overflow-hidden bg-gradient-to-b from-panel-gradient-from via-panel-gradient-via to-panel-gradient-to border-b border-outline">
+    <img src="/images/marketing-subsector-map.png"
+         alt=""
+         aria-hidden="true"
+         class="absolute top-0 right-0 h-full w-2/3 sm:w-1/2 object-cover object-left opacity-20">
+
+    <div class="absolute inset-0 pointer-events-none"
+         style="background: linear-gradient(to right, var(--color-panel-gradient-from) 40%, transparent 75%)"></div>
+
+    <div class="relative z-10 max-w-4xl">
+      <div class="inline-flex items-center gap-2 text-highlight-fg text-sm font-heading tracking-wide uppercase mb-4">
+        <i class="fa-regular fa-atom"></i>
+        Mongoose Traveller 2e
+      </div>
+
+      <h1 class="font-heading text-2xl sm:text-4xl text-fg-bright leading-tight mb-6">
+        Traveller Subsector Generator
+      </h1>
+
+      <p class="text-fg text-lg leading-relaxed mb-8 max-w-2xl">
+        Generate a Traveller subsector, or an entire sector of sixteen subsectors, using the rules in the
+        <%= link_to 'World Builder’s Handbook',
+                    'https://www.mongoosepublishing.com/products/world-builders-handbook',
+                    target: '_blank',
+                    rel: 'noopener noreferrer',
+                    class: 't-link' %>.
+        Every hex is rolled for a star system, and every system is built out in full: stars, planets,
+        moons, planetoid belts, gas giants, and main worlds with UWPs, trade codes, and bases.
+        The results become editable survey records that can be mapped, printed, and exported.
+      </p>
+
+      <div class="form-actions sm:items-center gap-4">
+        <% unless authenticated? %>
+          <%= link_to 'Sign up', new_registration_path, class: 'btn btn-primary' %>
+        <% end %>
+        <%= link_to 'See all features', root_path, class: 'btn btn-secondary' %>
+      </div>
+    </div>
+  </section>
+
+  <%# ── How it works ─────────────────────────────────────────────────────── %>
+  <section class="-mx-8 px-8 py-20 bg-bg border-b border-outline">
+    <div class="mx-auto max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      <div class="space-y-6">
+        <h2 class="font-heading text-2xl sm:text-3xl text-fg-bright">
+          How to generate a subsector
+        </h2>
+
+        <ol class="space-y-5 text-fg leading-relaxed">
+          <li class="flex gap-4">
+            <span class="font-heading text-highlight-fg">01</span>
+            <span>
+              <span class="text-fg-bright">Register a sector.</span>
+              Give it a name, or roll a random one, and its sixteen subsectors (A&ndash;P) are created for you.
+            </span>
+          </li>
+          <li class="flex gap-4">
+            <span class="font-heading text-highlight-fg">02</span>
+            <span>
+              <span class="text-fg-bright">Choose the density and settings.</span>
+              Pick a star density, a maximum tech level, whether space is settled, and whether the players
+              already know the systems. Use the same settings for every subsector, or set each one individually.
+            </span>
+          </li>
+          <li class="flex gap-4">
+            <span class="font-heading text-highlight-fg">03</span>
+            <span>
+              <span class="text-fg-bright">Generate.</span>
+              Each parsec is rolled for a star system and every system is generated in the background.
+              Progress appears live as systems are placed.
+            </span>
+          </li>
+          <li class="flex gap-4">
+            <span class="font-heading text-highlight-fg">04</span>
+            <span>
+              <span class="text-fg-bright">Chart, edit and play.</span>
+              View the subsector map, adjust any world by hand, regenerate a subsector, and print sector posters
+              and system handouts for the table.
+            </span>
+          </li>
+        </ol>
+      </div>
+
+      <%= render 'shared/media_carousel',
+                 slides: [
+                   {
+                     image: '/images/marketing-generate.png',
+                     alt: 'Traveller subsector generator settings for density and settlement',
+                     title: 'Subsector generation',
+                     description: 'Start simple with the subsector density and who has settled it.'
+                   },
+                   {
+                     image: '/images/marketing-subsector-map.png',
+                     alt: 'Generated Traveller subsector map with UWPs and jump routes',
+                     title: 'Subsector map',
+                     description: 'Generated systems charted on the subsector map.'
+                   },
+                   {
+                     image: '/images/marketing-sector-map.png',
+                     alt: 'Generated Traveller sector map of sixteen subsectors',
+                     title: 'Sector map',
+                     description: 'Sixteen subsectors charted together as a full sector.'
+                   }
+                 ] %>
+    </div>
+  </section>
+
+  <%# ── Density ──────────────────────────────────────────────────────────── %>
+  <section class="-mx-8 px-8 py-20 bg-panel border-b border-outline">
+    <div class="mx-auto max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+      <div class="space-y-4">
+        <h2 class="font-heading text-2xl sm:text-3xl text-fg-bright">
+          Star density, from dense clusters to deep rifts
+        </h2>
+
+        <p class="text-fg leading-relaxed">
+          Density sets the chance that each parsec holds a star system. Standard (50%) is the usual Traveller
+          density. Choose a lower density for frontier regions, or one of the rift options for sparsely charted
+          voids between the stars.
+        </p>
+      </div>
+
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-fg-muted text-left">
+            <th class="py-2 font-normal">Density</th>
+            <th class="py-2 font-normal text-right">Chance of a system per parsec</th>
+          </tr>
+        </thead>
+        <tbody class="text-fg">
+          <% [['Dense', 60], ['Standard', 50], ['Moderate', 40], ['Low', 30], ['Sparse', 20],
+              ['Minimal', 10], ['Rift', 3], ['Rift fade', 2], ['Deep rift', 1], ['Empty', 0]].each do |name, chance| %>
+            <tr class="border-t border-outline">
+              <td class="py-2 text-fg-bright"><%= name %></td>
+              <td class="py-2 text-right"><%= chance %>%</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <%# ── Build configuration ──────────────────────────────────────────────── %>
+  <section class="-mx-8 px-8 py-20 bg-bg border-b border-outline">
+    <div class="mx-auto max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+      <div class="space-y-4">
+        <h2 class="font-heading text-2xl sm:text-3xl text-fg-bright">
+          Full control when you want it
+        </h2>
+
+        <p class="text-fg leading-relaxed">
+          Behind the simple settings is a YAML build configuration. Use it to fix which hexes hold systems,
+          keep hexes empty, set a system&rsquo;s primary star, add rogue planets and comets, cap tech and law levels,
+          and decide which systems are populated. Anything you leave out is generated.
+        </p>
+
+        <p class="text-fg leading-relaxed">
+          You can also derive a build from an existing survey to regenerate a subsector while keeping its layout,
+          or load a starting build from
+          <%= link_to 'TravellerMap',
+                      'https://travellermap.com/',
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                      class: 't-link' %>
+          or a T5 sector file.
+        </p>
+
+        <p class="text-fg leading-relaxed">
+          The
+          <%= link_to 'subsector build specification', help_page_path('subsector_build_specification'), class: 't-link' %>
+          and
+          <%= link_to 'star system build specification', help_page_path('star_system_build_specification'), class: 't-link' %>
+          describe every option.
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-outline bg-panel p-6">
+        <p class="text-sm text-fg-muted mb-3">
+          A Standard subsector with only four systems. The system in hex 0310 has a K4 V primary.
+        </p>
+        <pre class="font-mono text-sm text-fg-bright"><code>type: STANDARD
+systems:
+  - x: 1
+    y: 6
+  - x: 1
+    y: 8
+  - x: 3
+    y: 10
+    name: Waypoint Echo
+    primary:
+      type: K4
+      class: V
+  - x: 7
+    y: 4</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <%# ── FAQ ──────────────────────────────────────────────────────────────── %>
+  <section class="-mx-8 px-8 py-20 bg-panel border-b border-outline">
+    <div class="mx-auto max-w-4xl space-y-8">
+      <h2 class="font-heading text-2xl sm:text-3xl text-fg-bright">
+        Questions
+      </h2>
+
+      <dl class="space-y-6">
+        <div>
+          <dt class="font-heading text-fg-bright">Which edition of Traveller does the generator use?</dt>
+          <dd class="mt-2 text-fg leading-relaxed">
+            Systems are generated with the Mongoose Traveller 2nd Edition rules in the World Builder&rsquo;s Handbook,
+            which go beyond the core rulebook&rsquo;s main world roll to build every star and orbiting body in a system.
+          </dd>
+        </div>
+
+        <div>
+          <dt class="font-heading text-fg-bright">Can I generate a whole sector at once?</dt>
+          <dd class="mt-2 text-fg leading-relaxed">
+            Yes. When you register a sector you can apply the same density and settings to all sixteen subsectors,
+            or configure each subsector separately, and generate them together.
+          </dd>
+        </div>
+
+        <div>
+          <dt class="font-heading text-fg-bright">Can I edit the generated worlds?</dt>
+          <dd class="mt-2 text-fg leading-relaxed">
+            Yes. Every system is a survey record you can change by hand: UWP, trade codes, population, government,
+            law and tech levels, bases, and more. You can also regenerate a single subsector without touching the
+            rest of the sector.
+          </dd>
+        </div>
+
+        <div>
+          <dt class="font-heading text-fg-bright">Does it work for exploration campaigns?</dt>
+          <dd class="mt-2 text-fg leading-relaxed">
+            Yes. Generate unsettled space with a low survey index, so systems appear on the player starmap without
+            their details, and reveal them as the crew explores. Predefined build configurations for the
+            Deepnight Revelation campaign are included.
+          </dd>
+        </div>
+
+        <div>
+          <dt class="font-heading text-fg-bright">Can I use the results in other tools?</dt>
+          <dd class="mt-2 text-fg leading-relaxed">
+            Maps export as SVG, PNG, WebP, or PDF. Campaign data exports as Markdown for Obsidian and imports into
+            Foundry VTT through the My Traveller Universe module.
+          </dd>
+        </div>
+      </dl>
+
+      <% unless authenticated? %>
+        <div class="form-actions">
+          <%= link_to 'Sign up and generate a subsector', new_registration_path, class: 'btn btn-primary' %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+</div>
