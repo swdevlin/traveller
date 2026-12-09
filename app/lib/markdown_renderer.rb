@@ -11,6 +11,7 @@ class MarkdownRenderer
     },
     extension: {
       autolink: true,
+      shortcodes: true,
       strikethrough: true,
       table: true,
       tagfilter: true,
