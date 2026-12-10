@@ -56,6 +56,21 @@
         <%= form.text_field :name, class: 'edit-base w-80' %>
       <% end %>
 
+      <%= render 'application/edit_field', form: form, attribute: :scout_service_name, field_label: 'Scout Service' do %>
+        <%= form.text_field :scout_service_name,
+                            value: @campaign.scout_service_name_or_default,
+                            maxlength: Campaign::SCOUT_SERVICE_NAME_MAX_LENGTH,
+                            class: 'edit-base w-80' %>
+      <% end %>
+
+      <%= render 'application/edit_field', form: form, attribute: :scout_service_abbreviation,
+                                           field_label: 'Scout Service Abbreviation' do %>
+        <%= form.text_field :scout_service_abbreviation,
+                            value: @campaign.scout_service_abbreviation_or_default,
+                            maxlength: Campaign::SCOUT_SERVICE_ABBREVIATION_MAX_LENGTH,
+                            class: 'edit-base w-32' %>
+      <% end %>
+
       <%= render 'application/edit_field', form: form, attribute: :campaign_type do %>
         <div data-controller='hint-select' class='hint-select'>
           <%= form.hidden_field :campaign_type,

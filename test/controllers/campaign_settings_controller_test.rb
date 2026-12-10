@@ -90,4 +90,22 @@ class CampaignSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'large', @campaign.hex_size
     assert_equal 50, @campaign.hex_size_value
   end
+
+  test 'update stores the scout service' do
+    sign_in_as users(:one)
+
+    patch campaign_settings_url, params: {
+      campaign: {
+        name: @campaign.name,
+        scout_service_name: 'Aslan Hierate Survey',
+        scout_service_abbreviation: 'AHS'
+      }
+    }
+
+    assert_redirected_to campaign_settings_url
+    @campaign.reload
+
+    assert_equal 'Aslan Hierate Survey', @campaign.scout_service_name
+    assert_equal 'AHS', @campaign.scout_service_abbreviation
+  end
 end

@@ -1,5 +1,5 @@
 <% content_for :title, "Sector #{@sector.name}" %>
-<% content_for :page_kicker, 'IISS Class 0 Sector Survey' %>
+<% content_for :page_kicker, "#{scout_service_abbreviation} Class 0 Sector Survey" %>
 <% content_for :page_title do %>
   <%= @sector.name %><% if @sector.abbreviation.present? %><span class='text-fg-muted'>, <%= @sector.abbreviation %></span><% end %>
 <% end %>

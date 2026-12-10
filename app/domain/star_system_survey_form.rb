@@ -12,7 +12,7 @@
 class StarSystemSurveyForm
   include SurveyFormLayout
 
-  TITLE = 'IISS CLASS 0/I SURVEY'
+  TITLE_SUFFIX = 'CLASS 0/I SURVEY'
   FORM_NUMBER = 'FORM 0421B-0I'
   # The form is printed with these two filled in as in the Handbook's own example.
   PLANETARY_DETECTIONS = 'n/a'
@@ -46,7 +46,6 @@ class StarSystemSurveyForm
   private
 
   # What differs between the forms: the title block, the headline figures, and the star table's columns and rows.
-  def title = TITLE
   def form_number = FORM_NUMBER
   def columns = COLUMNS
   def star_rows = SurveyStarRows.new(@system)

@@ -13,7 +13,7 @@
 class StarSystemClassIiSurveyForm < StarSystemSurveyForm
   include SurveyFormSchematic
 
-  TITLE = 'IISS CLASS II/III SURVEY'
+  TITLE_SUFFIX = 'CLASS II/III SURVEY'
   FORM_NUMBER = 'FORM 0421D-II.III'
   CLASS_III_STATUS = 'No'
 
@@ -50,7 +50,6 @@ class StarSystemClassIiSurveyForm < StarSystemSurveyForm
 
   private
 
-  def title = TITLE
   def form_number = FORM_NUMBER
   def columns = COLUMNS
   def star_rows = SurveyStarRows.new(@system, pair_zone_on_composite: true)

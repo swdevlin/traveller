@@ -5,7 +5,8 @@
 # in: a title block, a strip of headline figures, then sections under accent headings in the viewer's theme.
 #
 # The page and its title block are HandoutLayout's, as on the system overview. A form includes this and supplies:
-#   title, form_number  the form's name and number, for the title block and the footer
+#   TITLE_SUFFIX        the form's name, after the campaign's scout service abbreviation, for the title block
+#   form_number         the form's number, for the footer
 #   heading_name        the large name under them
 #   location_line       the muted line under that
 #   fields              [[label, value]] for the headline strip; a blank value is a space to write in
@@ -69,6 +70,9 @@ module SurveyFormLayout
   def bottom = @height - MARGIN - FOOTER_HEIGHT
 
   def compose_header(top) = compose_title_block(top) + HEADER_GAP
+
+  # The form's name, under the campaign's scout service: 'IISS CLASS IV SURVEY'.
+  def title = "#{scout_service_abbreviation} #{self.class::TITLE_SUFFIX}"
 
   def eyebrow_title = title
 

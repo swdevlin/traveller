@@ -261,6 +261,36 @@ class CampaignTest < ActiveSupport::TestCase
     assert campaign.valid?
   end
 
+  # scout service
+
+  test 'the scout service defaults to the IISS when not set' do
+    campaign = campaigns(:one)
+    campaign.scout_service_name = nil
+    campaign.scout_service_abbreviation = ''
+
+    assert_equal 'Imperial Interstellar Scout Service', campaign.scout_service_name_or_default
+    assert_equal 'IISS', campaign.scout_service_abbreviation_or_default
+  end
+
+  test 'the scout service is the one the referee names' do
+    campaign = campaigns(:one)
+    campaign.scout_service_name = 'Aslan Hierate Survey'
+    campaign.scout_service_abbreviation = 'AHS'
+
+    assert_equal 'Aslan Hierate Survey', campaign.scout_service_name_or_default
+    assert_equal 'AHS', campaign.scout_service_abbreviation_or_default
+  end
+
+  test 'the scout service name and abbreviation have a maximum length' do
+    campaign = campaigns(:one)
+    campaign.scout_service_name = 'x' * (Campaign::SCOUT_SERVICE_NAME_MAX_LENGTH + 1)
+    campaign.scout_service_abbreviation = 'x' * (Campaign::SCOUT_SERVICE_ABBREVIATION_MAX_LENGTH + 1)
+
+    assert_not campaign.valid?
+    assert campaign.errors.of_kind?(:scout_service_name, :too_long)
+    assert campaign.errors.of_kind?(:scout_service_abbreviation, :too_long)
+  end
+
   # hex_size
 
   test 'hex_size defaults to medium on create' do

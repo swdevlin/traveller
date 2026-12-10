@@ -10,7 +10,7 @@
 <%= render 'stellar_objects/object_context', hierarchy: hierarchy %>
 
 <%= content_for :title, @star_system.name.presence || "#{sector.name}/#{parsec.hex_code}" %>
-<%= content_for :page_kicker, 'IISS Class III Survey' %>
+<%= content_for :page_kicker, "#{scout_service_abbreviation} Class III Survey" %>
 <%= content_for :page_title, @star_system.name.presence || "#{sector.name}/#{parsec.hex_code}" %>
 <%= content_for :iiss_form, '0421D' %>
 <%= content_for :page_actions do %>

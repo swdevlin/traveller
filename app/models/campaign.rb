@@ -23,6 +23,12 @@ class Campaign < ApplicationRecord
   HEX_SIZES = { 'small' => 30, 'medium' => 40, 'large' => 50 }.freeze
   HANDOUT_PAPER_SIZES = %w[letter a4].freeze
 
+  # The scout service whose name the page headings and handouts carry, unless the referee names their own.
+  DEFAULT_SCOUT_SERVICE_NAME = 'Imperial Interstellar Scout Service'
+  DEFAULT_SCOUT_SERVICE_ABBREVIATION = 'IISS'
+  SCOUT_SERVICE_NAME_MAX_LENGTH = 60
+  SCOUT_SERVICE_ABBREVIATION_MAX_LENGTH = 10
+
   JUMP_LOG_DISPLAYS = %w[fill line both none].freeze
   JUMP_LOG_DEFAULTS = {
     display: 'fill',
@@ -44,6 +50,7 @@ class Campaign < ApplicationRecord
                             :initial_sector_name, :bilateral_trade_number,
                             :jump_log_display, :jump_log_fill_colour, :jump_log_line_colour,
                             :jump_log_line_style, :jump_log_line_width,
+                            :scout_service_name, :scout_service_abbreviation,
                             *PASSENGER_DM_SETTINGS, *FREIGHT_DM_SETTINGS, *MAIL_DM_SETTINGS
 
   def exploration?
@@ -65,6 +72,14 @@ class Campaign < ApplicationRecord
 
   def handout_paper_size_or_default
     handout_paper_size.presence || 'letter'
+  end
+
+  def scout_service_name_or_default
+    scout_service_name.presence || DEFAULT_SCOUT_SERVICE_NAME
+  end
+
+  def scout_service_abbreviation_or_default
+    scout_service_abbreviation.presence || DEFAULT_SCOUT_SERVICE_ABBREVIATION
   end
 
   def traveller_date_format?
@@ -150,6 +165,8 @@ class Campaign < ApplicationRecord
   validates_hex_colour :sector_capital_colour, :subsector_capital_colour, allow_blank: true
   validates :hex_size, inclusion: { in: HEX_SIZES.keys }, allow_blank: true
   validates :handout_paper_size, inclusion: { in: HANDOUT_PAPER_SIZES }, allow_blank: true
+  validates :scout_service_name, length: { maximum: SCOUT_SERVICE_NAME_MAX_LENGTH }, allow_blank: true
+  validates :scout_service_abbreviation, length: { maximum: SCOUT_SERVICE_ABBREVIATION_MAX_LENGTH }, allow_blank: true
   validates_hex_colour :jump_log_fill_colour, :jump_log_line_colour, allow_blank: true
   validates :jump_log_display, inclusion: { in: JUMP_LOG_DISPLAYS }, allow_blank: true
   validates :jump_log_line_style, inclusion: { in: JumpRoute::LINE_STYLES }, allow_blank: true

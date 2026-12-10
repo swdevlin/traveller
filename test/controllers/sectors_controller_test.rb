@@ -10,6 +10,16 @@ class SectorsControllerTest < AuthenticatedIntegrationTest
     assert_response :success
   end
 
+  test "index heads the page with the campaign's scout service" do
+    get sectors_url
+    assert_select '.page-kicker', text: /IISS Sector Registry/
+
+    campaign = campaigns(:one)
+    campaign.update!(scout_service_abbreviation: 'AHS')
+    get sectors_url
+    assert_select '.page-kicker', text: /AHS Sector Registry/
+  end
+
   test 'index listens for sector_created and subsector_populated so the list live-reloads' do
     get sectors_url
     assert_response :success

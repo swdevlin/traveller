@@ -1,5 +1,5 @@
 <%= content_for :title, @stellar_object.name.presence || @stellar_object.type.underscore.humanize %>
-<%= content_for :page_kicker, "IISS Class IV Survey" %>
+<%= content_for :page_kicker, "#{scout_service_abbreviation} Class IV Survey" %>
 <%= content_for :page_title, @stellar_object.name.presence || @stellar_object.type.underscore.humanize %>
 <%= content_for :iiss_form, '0421D-II.III' %>
 

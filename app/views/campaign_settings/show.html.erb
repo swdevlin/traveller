@@ -56,6 +56,10 @@
       <%= render 'application/data_block',
                  label: 'Exploration Campaign',
                  value: @campaign.exploration? ? 'Yes' : 'No' %>
+
+      <%= render 'application/data_block',
+                 label: 'Scout Service',
+                 value: "#{@campaign.scout_service_name_or_default} (#{@campaign.scout_service_abbreviation_or_default})" %>
     </div>
 
     <%= render 'application/subsection', title: 'System Generation' %>

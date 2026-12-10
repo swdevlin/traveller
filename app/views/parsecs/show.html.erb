@@ -2,7 +2,7 @@
 <% sector = @parsec.sector %>
 <% subsector = @parsec&.subsector %>
 
-<% content_for :page_kicker, 'IISS Hex Survey' %>
+<% content_for :page_kicker, "#{scout_service_abbreviation} Hex Survey" %>
 <% content_for :page_title do %>
   <%= @parsec.display_name %><span class='text-fg-muted'>, <%= sector.name %></span>
 <% end %>

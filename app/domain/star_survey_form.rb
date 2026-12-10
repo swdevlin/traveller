@@ -14,7 +14,7 @@
 # some of them, the last row counts the rest. A star with nothing in orbit has neither. Like the other handouts it is
 # for the players, so the port briefing holds the star's player notes, never its referee notes.
 class StarSurveyForm < WorldSurveyForm
-  TITLE = 'IISS CLASS IV SURVEY · STAR'
+  TITLE_SUFFIX = 'CLASS IV SURVEY · STAR'
   FORM_NUMBER = 'FORM 0407F-IV PART S'
 
   # The object and its UWP/SAH first, as in the moons table on the world survey and the planetoids table on the belt's.
@@ -39,7 +39,6 @@ class StarSurveyForm < WorldSurveyForm
 
   private
 
-  def title = TITLE
   def form_number = FORM_NUMBER
 
   # The star's name, or its class if it has no name.
