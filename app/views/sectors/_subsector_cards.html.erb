@@ -3,13 +3,13 @@
 <% subsectors_by_coord = sector.subsectors.index_by { |s| [s.x, s.y] } %>
 <%
   # Align the card grid with the subsector boundaries drawn on the sector map
-  svg_w, svg_h = hex_map_svg_dimensions(32, 40)
   hex_size   = effective_hex_size
+  svg_w, svg_h = hex_map_svg_dimensions(32, 40, hex_size)
   hex_height = hex_size * Math.sqrt(3)
-  x_left   = hex_center(1, 1).first - hex_size
-  x_right  = hex_center(32, 1).first + hex_size
-  y_top    = hex_center(1, 1).last - hex_height * 0.75
-  y_bottom = hex_center(1, 40).last + hex_height * 0.75
+  x_left   = hex_center(1, 1, hex_size).first - hex_size
+  x_right  = hex_center(32, 1, hex_size).first + hex_size
+  y_top    = hex_center(1, 1, hex_size).last - hex_height * 0.75
+  y_bottom = hex_center(1, 40, hex_size).last + hex_height * 0.75
   pct = ->(value, total) { "#{(value / total.to_f * 100).round(3)}%" }
   overlay_vars = {
     '--ar' => "#{svg_w} / #{svg_h}",

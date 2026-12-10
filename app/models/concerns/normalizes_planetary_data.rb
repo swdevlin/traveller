@@ -49,16 +49,23 @@ module NormalizesPlanetaryData
 
   private
 
+  # This runs on every load (after_initialize), so call a setter only when the value
+  # needs casting: data written through these casts is already normal, and the
+  # store_accessor setters are slow enough to dominate loading a sector's worlds.
   def cast_fields(fields, method_name)
     fields.each do |field|
-      public_send(:"#{field}=", public_send(field).presence&.public_send(method_name))
+      value = public_send(field)
+      cast = value.presence&.public_send(method_name)
+      public_send(:"#{field}=", cast) unless cast.eql?(value)
     end
   end
 
   def cast_boolean_fields(fields)
     fields.each do |field|
-      value = BOOLEAN_TYPE.cast(public_send(field))
-      public_send(:"#{field}=", value.nil? ? false : value)
+      value = public_send(field)
+      cast = BOOLEAN_TYPE.cast(value)
+      cast = false if cast.nil?
+      public_send(:"#{field}=", cast) unless cast.eql?(value)
     end
   end
 end

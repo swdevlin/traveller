@@ -1,5 +1,6 @@
 <%
-  map_w, map_h = hex_map_svg_dimensions(32, 40)
+  hex_size     = effective_hex_size
+  map_w, map_h = hex_map_svg_dimensions(32, 40, hex_size)
   hex_content = @hex_map_svg.sub(/\A.*?<svg[^>]*>/m, '').sub(/<\/svg>\s*\z/m, '')
 
   map_x    = 15.0
@@ -21,7 +22,7 @@
   ss_col_centers = (1..4).map do |ss_x|
     col_a = (ss_x - 1) * 8 + 4
     col_b = col_a + 1
-    avg_cx = (hex_center(col_a, 1).first + hex_center(col_b, 1).first) / 2.0
+    avg_cx = (hex_center(col_a, 1, hex_size).first + hex_center(col_b, 1, hex_size).first) / 2.0
     (map_x + avg_cx * map_scale).round(1)
   end
 
@@ -29,7 +30,7 @@
   ss_row_centers = (1..4).map do |ss_y|
     row_a = (ss_y - 1) * 10 + 5
     row_b = row_a + 1
-    avg_cy = (hex_center(1, row_a).last + hex_center(1, row_b).last) / 2.0
+    avg_cy = (hex_center(1, row_a, hex_size).last + hex_center(1, row_b, hex_size).last) / 2.0
     (map_y + avg_cy * map_scale).round(1)
   end
 
