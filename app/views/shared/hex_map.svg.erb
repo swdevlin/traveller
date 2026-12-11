@@ -1,8 +1,8 @@
 <%
   cols = @cols
   rows = @rows
-  svg_width, svg_height = hex_map_svg_dimensions(cols, rows)
   hex_size   = effective_hex_size
+  svg_width, svg_height = hex_map_svg_dimensions(cols, rows, hex_size)
   hex_height = hex_size * Math.sqrt(3)
   system_name_font_size = hex_size <= Campaign::HEX_SIZES['small'] ? SubsectorsHelper::FONT_SYSTEM_NAME - 3 : SubsectorsHelper::FONT_SYSTEM_NAME
 
@@ -50,8 +50,8 @@
   fade_colours << '#14532d' if @linked_positions&.any?
 
   if valid_positions&.any?
-    all_centers = valid_positions.map { |c, r| hex_center(c, r) }
-    all_centers << hex_center(*highlight_pos) if highlight_pos
+    all_centers = valid_positions.map { |c, r| hex_center(c, r, hex_size) }
+    all_centers << hex_center(*highlight_pos, hex_size) if highlight_pos
     min_cx = all_centers.map(&:first).min
     max_cx = all_centers.map(&:first).max
     min_cy = all_centers.map(&:last).min
@@ -171,22 +171,22 @@
         <%
           next if valid_positions && !valid_positions.include?([col, row])
           next if highlight_pos == [col, row]
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           sys = systems_by_pos[[col, row]]
           parsec_data = parsecs_by_pos[[col, row]]
           parsec_id = parsec_data&.fetch(:id)
           empty = sys.nil?
         %>
         <% if empty && parsec_id && @show_map_links && @hex_click_map.nil? %>
-          <a href="<%= parsec_path(parsec_id) %>" target="_top" class="clickable">
-            <polygon class="hex" points="<%= hex_polygon_points(cx, cy) %>"/>
+          <a href="<%= map_member_path(:parsec_path, parsec_id) %>" target="_top" class="clickable">
+            <polygon class="hex" points="<%= hex_polygon_points(cx, cy, hex_size) %>"/>
           </a>
         <% elsif !empty && @show_map_links && (@map_mode == :strategic || @map_mode == :resource || @map_mode == :heat || @map_mode == :habitability) && @hex_click_map.nil? %>
-          <a href="<%= star_system_path(sys) %>" target="_top" class="clickable">
-            <polygon class="hex" points="<%= hex_polygon_points(cx, cy) %>"/>
+          <a href="<%= map_member_path(:star_system_path, sys) %>" target="_top" class="clickable">
+            <polygon class="hex" points="<%= hex_polygon_points(cx, cy, hex_size) %>"/>
           </a>
         <% else %>
-          <polygon class="hex" points="<%= hex_polygon_points(cx, cy) %>"/>
+          <polygon class="hex" points="<%= hex_polygon_points(cx, cy, hex_size) %>"/>
         <% end %>
       <% end %>
     <% end %>
@@ -198,8 +198,8 @@
   <% if region_fills_by_pos.any? %>
     <g opacity="0.35">
       <% region_fills_by_pos.each do |(col, row), entries| %>
-        <% cx, cy = hex_center(col, row) %>
-        <polygon class="region-fill" points="<%= hex_polygon_points(cx, cy) %>" style="fill:<%= entries.first[:colour] %>"/>
+        <% cx, cy = hex_center(col, row, hex_size) %>
+        <polygon class="region-fill" points="<%= hex_polygon_points(cx, cy, hex_size) %>" style="fill:<%= entries.first[:colour] %>"/>
       <% end %>
     </g>
   <% end %>
@@ -210,8 +210,8 @@
   <% if bg_by_pos.any? %>
     <g pointer-events="none">
       <% bg_by_pos.each do |(col, row), bg| %>
-        <% cx, cy = hex_center(col, row) %>
-        <polygon points="<%= hex_polygon_points(cx, cy) %>" style="fill:url(#<%= hex_fade_gradient_id(bg) %>)"/>
+        <% cx, cy = hex_center(col, row, hex_size) %>
+        <polygon points="<%= hex_polygon_points(cx, cy, hex_size) %>" style="fill:url(#<%= hex_fade_gradient_id(bg) %>)"/>
       <% end %>
     </g>
   <% end %>
@@ -220,8 +220,8 @@
   <% if jump_fill && jump_highlight_positions.any? %>
     <g>
       <% jump_highlight_positions.each do |col, row| %>
-        <% cx, cy = hex_center(col, row) %>
-        <polygon points="<%= hex_polygon_points(cx, cy) %>" style="fill:url(#<%= hex_fade_gradient_id(jump_fill_colour) %>);stroke:#f97316;stroke-width:1.5;pointer-events:none" opacity="0.75"/>
+        <% cx, cy = hex_center(col, row, hex_size) %>
+        <polygon points="<%= hex_polygon_points(cx, cy, hex_size) %>" style="fill:url(#<%= hex_fade_gradient_id(jump_fill_colour) %>);stroke:#f97316;stroke-width:1.5;pointer-events:none" opacity="0.75"/>
       <% end %>
     </g>
   <% end %>
@@ -233,10 +233,10 @@
         <%
           next if valid_positions && !valid_positions.include?([col, row])
           next if highlight_pos == [col, row]
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           bd = systems_by_pos[[col, row]]&.allegiance&.border_colour
         %>
-        <polygon class="hex-border" points="<%= hex_polygon_points(cx, cy) %>"<% if bd.present? %> style="stroke:<%= bd %>;stroke-width:2"<% end %>/>
+        <polygon class="hex-border" points="<%= hex_polygon_points(cx, cy, hex_size) %>"<% if bd.present? %> style="stroke:<%= bd %>;stroke-width:2"<% end %>/>
       <% end %>
     <% end %>
   </g>
@@ -251,7 +251,7 @@
             col = ux - ul.x + 1
             row = ul.y - uy + 1
             next unless (1..cols).cover?(col) && (1..rows).cover?(row)
-            edges = border_outer_edges(col, row, ux, uy, rb[:region_set])
+            edges = border_outer_edges(col, row, ux, uy, rb[:region_set], hex_size)
           %>
           <% edges.each do |(x1, y1), (x2, y2)| %>
             <line x1="<%= x1.round(2) %>" y1="<%= y1.round(2) %>" x2="<%= x2.round(2) %>" y2="<%= y2.round(2) %>"/>
@@ -263,16 +263,16 @@
 
   <%# Layer 2: Highlighted hex %>
   <% if highlight_pos %>
-    <% h_cx, h_cy = hex_center(*highlight_pos) %>
-    <polygon class="hex-highlight" points="<%= hex_polygon_points(h_cx, h_cy) %>" style="fill:url(#<%= hex_fade_gradient_id('#fef3c7') %>)"/>
+    <% h_cx, h_cy = hex_center(*highlight_pos, hex_size) %>
+    <polygon class="hex-highlight" points="<%= hex_polygon_points(h_cx, h_cy, hex_size) %>" style="fill:url(#<%= hex_fade_gradient_id('#fef3c7') %>)"/>
   <% end %>
 
   <%# Layer 2b: Linked positions (e.g. already-linked systems in network link modal) %>
   <% if @linked_positions&.any? %>
     <g>
       <% @linked_positions.each do |col, row| %>
-        <% cx, cy = hex_center(col, row) %>
-        <polygon points="<%= hex_polygon_points(cx, cy) %>"
+        <% cx, cy = hex_center(col, row, hex_size) %>
+        <polygon points="<%= hex_polygon_points(cx, cy, hex_size) %>"
                  style="fill:url(#<%= hex_fade_gradient_id('#14532d') %>);stroke:#22c55e;stroke-width:1.5;pointer-events:none" opacity="0.7"/>
       <% end %>
     </g>
@@ -286,7 +286,7 @@
           next if valid_positions && !valid_positions.include?([col, row])
           sys = systems_by_pos[[col, row]]
           next unless sys&.travel_zone
-            cx, cy = hex_center(col, row)
+            cx, cy = hex_center(col, row, hex_size)
             r  = (hex_size * 0.78).round(2)
             sx = (cx - r * 0.7071).round(2)
             sy = (cy + r * 0.7071).round(2)
@@ -317,8 +317,8 @@
       to_col   = to_p.x - ul.x + 1
       to_row   = ul.y - to_p.y + 1
 
-      from_cx, from_cy = hex_center(from_col, from_row)
-      to_cx,   to_cy   = hex_center(to_col, to_row)
+      from_cx, from_cy = hex_center(from_col, from_row, hex_size)
+      to_cx,   to_cy   = hex_center(to_col, to_row, hex_size)
       dasharray = route.stroke_dasharray
     %>
     <line x1="<%= from_cx.round(2) %>" y1="<%= from_cy.round(2) %>"
@@ -337,8 +337,8 @@
     <g clip-path="url(#map-viewport-clip)">
     <% @jump_segments.each do |from_col, from_row, to_col, to_row| %>
       <%
-        from_cx, from_cy = hex_center(from_col, from_row)
-        to_cx,   to_cy   = hex_center(to_col, to_row)
+        from_cx, from_cy = hex_center(from_col, from_row, hex_size)
+        to_cx,   to_cy   = hex_center(to_col, to_row, hex_size)
       %>
       <line x1="<%= from_cx.round(2) %>" y1="<%= from_cy.round(2) %>"
             x2="<%= to_cx.round(2) %>"   y2="<%= to_cy.round(2) %>"
@@ -358,7 +358,7 @@
       <% (1..rows).each do |row| %>
         <%
           next if valid_positions && !valid_positions.include?([col, row])
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           star_system = systems_by_pos[[col, row]]
           next if (@map_mode == :strategic || @map_mode == :resource || @map_mode == :heat) && star_system
         %>
@@ -386,7 +386,7 @@
           <% if click_url %>
             <a href="<%= click_url %>" data-turbo-stream class="clickable">
           <% elsif @show_map_links %>
-            <a href="<%= star_system_path(star_system) %>" target="_top" class="clickable">
+            <a href="<%= map_member_path(:star_system_path, star_system) %>" target="_top" class="clickable">
           <% end %>
             <circle class="star-circle" cx="<%= cx.round(2) %>" cy="<%= star_cy.round(2) %>"
                     r="<%= primary_r.round(2) %>" fill="<%= star_fill_colour(primary&.colour || 'Yellow') %>"/>
@@ -421,7 +421,7 @@
         <%
           renderable = codes.first(3).select { |c| @facility_icons.key?(c) }
           next if renderable.empty?
-          cx, cy   = hex_center(col, row)
+          cx, cy   = hex_center(col, row, hex_size)
           center_y = cy - hex_size * 0.38
           anchor   = cx - hex_size * 0.35
           icon_hw  = 4
@@ -450,7 +450,7 @@
       <% rogues_by_pos.each do |(col, row), rogue_types| %>
         <% next if systems_by_pos[[col, row]] %>
         <%
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           orbit_distance = hex_size * 0.38
           rogue_positions = [
             [cx, cy],
@@ -480,7 +480,7 @@
       <% rogue_object_positions.each do |col, row| %>
         <% next if systems_by_pos[[col, row]] %>
         <%
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           icon_size = 18
           half = icon_size / 2.0
         %>
@@ -499,11 +499,11 @@
     <g>
       <% [8, 16, 24].each do |boundary_col| %>
         <%
-          cx_left,  _ = hex_center(boundary_col, 1)
-          cx_right, _ = hex_center(boundary_col + 1, 1)
+          cx_left,  _ = hex_center(boundary_col, 1, hex_size)
+          cx_right, _ = hex_center(boundary_col + 1, 1, hex_size)
           line_x = ((cx_left + cx_right) / 2.0).round(2)
-          _, cy_top    = hex_center(1, 1)
-          _, cy_bottom = hex_center(1, rows)
+          _, cy_top    = hex_center(1, 1, hex_size)
+          _, cy_bottom = hex_center(1, rows, hex_size)
           y_top    = (cy_top    - hex_height * 0.75).round(2)
           y_bottom = (cy_bottom + hex_height * 0.75).round(2)
         %>
@@ -511,11 +511,11 @@
       <% end %>
       <% [10, 20, 30].each do |boundary_row| %>
         <%
-          _, cy_above = hex_center(1, boundary_row)
-          _, cy_below = hex_center(1, boundary_row + 1)
+          _, cy_above = hex_center(1, boundary_row, hex_size)
+          _, cy_below = hex_center(1, boundary_row + 1, hex_size)
           line_y = ((cy_above + cy_below) / 2.0).round(2)
-          cx_left,  _ = hex_center(1,    1)
-          cx_right, _ = hex_center(cols, 1)
+          cx_left,  _ = hex_center(1,    1, hex_size)
+          cx_right, _ = hex_center(cols, 1, hex_size)
           x_left  = (cx_left  - hex_size).round(2)
           x_right = (cx_right + hex_size).round(2)
         %>
@@ -528,11 +528,11 @@
         sy = idx / 4 + 1
         mid_col = (sx - 1) * 8 + 4
         mid_row = (sy - 1) * 10 + 5
-        cx1, _ = hex_center(mid_col,     mid_row)
-        cx2, _ = hex_center(mid_col + 1, mid_row)
+        cx1, _ = hex_center(mid_col,     mid_row, hex_size)
+        cx2, _ = hex_center(mid_col + 1, mid_row, hex_size)
         label_cx = ((cx1 + cx2) / 2.0).round(2)
-        _, cy1 = hex_center(mid_col, mid_row)
-        _, cy2 = hex_center(mid_col, mid_row + 1)
+        _, cy1 = hex_center(mid_col, mid_row, hex_size)
+        _, cy2 = hex_center(mid_col, mid_row + 1, hex_size)
         label_cy = ((cy1 + cy2) / 2.0).round(2)
       %>
       <text class="subsector-label" x="<%= label_cx %>" y="<%= label_cy %>"><%= letter %></text>
@@ -545,7 +545,7 @@
       <% (1..rows).each do |row| %>
         <%
           next if valid_positions && !valid_positions.include?([col, row])
-          cx, cy = hex_center(col, row)
+          cx, cy = hex_center(col, row, hex_size)
           parsec_data = parsecs_by_pos[[col, row]]
           star_system = systems_by_pos[[col, row]]
           hex_code = parsec_data ? parsec_data[:hex_code] : format('%02d%02d', col, row)
@@ -555,17 +555,17 @@
         </text>
         <% if star_system %>
           <% if @map_mode == :strategic && (analysis = @strategic_by_pos&.[]([col, row])) %>
-            <%= render 'strategic_map/hex_content', cx: cx, cy: cy, analysis: analysis, system: star_system, col: col, row: row %>
+            <%= render 'strategic_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, analysis: analysis, system: star_system, col: col, row: row %>
           <% elsif @map_mode == :resource && (analysis = @strategic_by_pos&.[]([col, row])) %>
-            <%= render 'resource_map/hex_content', cx: cx, cy: cy, analysis: analysis, system: star_system %>
+            <%= render 'resource_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, analysis: analysis, system: star_system %>
           <% elsif @map_mode == :heat && (analysis = @strategic_by_pos&.[]([col, row])) %>
-            <%= render 'heat_map/hex_content', cx: cx, cy: cy, analysis: analysis, system: star_system %>
+            <%= render 'heat_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, analysis: analysis, system: star_system %>
           <% elsif @map_mode == :tech_level %>
-            <%= render 'tech_level_map/hex_content', cx: cx, cy: cy, system: star_system %>
+            <%= render 'tech_level_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, system: star_system %>
           <% elsif @map_mode == :habitability %>
-            <%= render 'habitability_map/hex_content', cx: cx, cy: cy, system: star_system %>
+            <%= render 'habitability_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, system: star_system %>
           <% elsif @map_mode == :government %>
-            <%= render 'government_map/hex_content', cx: cx, cy: cy, system: star_system, referee_view: @show_map_links, governments_by_code: @governments_by_code %>
+            <%= render 'government_map/hex_content', cx: cx, cy: cy, hex_size: hex_size, system: star_system, referee_view: @show_map_links, governments_by_code: @governments_by_code %>
           <% else %>
             <text class="starport" x="<%= cx.round(2) %>" y="<%= (cy - hex_size * 0.30).round(2) %>" text-anchor="middle">
               <%= star_system.main_world_uwp&.first || '?' %>
@@ -600,7 +600,7 @@
 
   <%# Layer 6: Region labels %>
   <% (@region_labels ||= []).each do |entry| %>
-    <% cx, cy = hex_center(entry[:col], entry[:row]) %>
+    <% cx, cy = hex_center(entry[:col], entry[:row], hex_size) %>
     <text class="region-label" x="<%= cx.round(2) %>" y="<%= cy.round(2) %>" style="fill:<%= entry[:colour] %>">
       <%= entry[:text] %>
     </text>
@@ -612,7 +612,7 @@
       <% next if valid_positions && !valid_positions.include?([col, row]) %>
       <% next unless parsec_data[:label].present? %>
       <%
-        cx, cy = hex_center(col, row)
+        cx, cy = hex_center(col, row, hex_size)
         lines = parsec_data[:label].to_s.split("\n")
         icon = @map_label_icons&.dig(parsec_data[:icon_class])
         line_height = SubsectorsHelper::FONT_PARSEC_LABEL * 1.15
@@ -639,9 +639,9 @@
   <% if @hex_move_urls&.any? %>
     <g>
       <% @hex_move_urls.each do |(col, row), target| %>
-        <% cx, cy = hex_center(col, row) %>
+        <% cx, cy = hex_center(col, row, hex_size) %>
         <a href="<%= target[:url] %>" data-hex-move data-hex-move-confirm="<%= target[:confirm] %>">
-          <polygon class="move-target" points="<%= hex_polygon_points(cx, cy) %>"/>
+          <polygon class="move-target" points="<%= hex_polygon_points(cx, cy, hex_size) %>"/>
         </a>
       <% end %>
     </g>

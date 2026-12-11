@@ -11,7 +11,7 @@
 %>
 <% content_for :help_path, help_page_path(help_template) %>
 <%= content_for :title, @stellar_object.class.model_name.human %>
-<%= content_for :page_kicker, "IISS Class IV Survey" %>
+<%= content_for :page_kicker, "#{scout_service_abbreviation} Class IV Survey" %>
 <%= content_for :page_title, @stellar_object.display_name %>
 <%= content_for :iiss_form, '0407F-IV PART P' %>
 <%= content_for :page_actions do %>

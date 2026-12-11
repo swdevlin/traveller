@@ -227,8 +227,6 @@ class SectorsController < ApplicationController
 
     @ul = @sector.upper_left
 
-    @star_systems = sector_map_star_systems
-
     map_version = SectorMapVersion.new(@sector, current_campaign)
     auth_variant = owns_campaign? ? 'auth' : 'public'
     cache_key = "sector_map/#{current_campaign.id}/#{@sector.id}/#{map_version.digest}/#{auth_variant}/#{@compact}/#{@transparent}"
@@ -236,16 +234,9 @@ class SectorsController < ApplicationController
     fresh_when etag: cache_key, last_modified: map_version.last_modified
     return if performed?
 
-    build_sector_map_data
-
     respond_to do |format|
-      format.svg do
-        svg = Rails.cache.fetch(cache_key) { render_to_string('shared/hex_map', formats: [:svg], layout: false) }
-        enqueue_rasterise(map_version.digest, cache_key) if @compact && @transparent
-        send_data svg, type: 'image/svg+xml', disposition: 'inline'
-      end
-      format.html do
-        svg = Rails.cache.fetch(cache_key) { render_to_string('shared/hex_map', formats: [:svg], layout: false) }
+      format.any(:svg, :html) do
+        svg = Rails.cache.fetch(cache_key) { render_sector_map_svg }
         enqueue_rasterise(map_version.digest, cache_key) if @compact && @transparent
         send_data svg, type: 'image/svg+xml', disposition: 'inline'
       end
@@ -417,6 +408,13 @@ class SectorsController < ApplicationController
   end
 
   private
+    # Loading a full sector's systems takes seconds, so it is done only on a cache miss.
+    def render_sector_map_svg
+      @star_systems = sector_map_star_systems
+      build_sector_map_data
+      render_to_string('shared/hex_map', formats: [:svg], layout: false)
+    end
+
     def enqueue_rasterise(version, svg_cache_key)
       return if SectorMapImage.new(@sector, version).exist?
       return unless Rails.cache.write("sector_map_raster/#{@sector.id}/#{version}", true, unless_exist: true, expires_in: 10.minutes)

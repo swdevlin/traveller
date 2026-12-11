@@ -45,6 +45,15 @@ module ApplicationHelper
     current_campaign&.show_orbit_number? == true
   end
 
+  # The campaign's scout service, for page headings: the IISS unless the referee has named their own.
+  def scout_service_name
+    current_campaign&.scout_service_name_or_default || Campaign::DEFAULT_SCOUT_SERVICE_NAME
+  end
+
+  def scout_service_abbreviation
+    current_campaign&.scout_service_abbreviation_or_default || Campaign::DEFAULT_SCOUT_SERVICE_ABBREVIATION
+  end
+
   def show_population_count?
     current_campaign&.homebrew? || current_campaign&.deepnight_revelation?
   end

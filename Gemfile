@@ -78,6 +78,14 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem 'web-console'
+
+  # Per-request timing badge in the browser; add ?pp=help to a URL for its options
+  gem 'rack-mini-profiler'
+  # Sampling profiler behind rack-mini-profiler's ?pp=flamegraph, also usable from benchmarks/
+  gem 'stackprof'
+
+  # Iterations-per-second micro-benchmarks for scripts in benchmarks/
+  gem 'benchmark-ips', require: false
 end
 
 group :test do

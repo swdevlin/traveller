@@ -12,7 +12,7 @@
 # the rest. Like the other handouts it is for the players, so the port briefing holds the gas giant's player notes,
 # never its referee notes.
 class GasGiantSurveyForm < WorldSurveyForm
-  TITLE = 'IISS CLASS IV SURVEY · GAS GIANT'
+  TITLE_SUFFIX = 'CLASS IV SURVEY · GAS GIANT'
   FORM_NUMBER = 'FORM 0407F-IV PART G'
 
   def filename
@@ -21,7 +21,6 @@ class GasGiantSurveyForm < WorldSurveyForm
 
   private
 
-  def title = TITLE
   def form_number = FORM_NUMBER
 
   COLUMN_SECTIONS = [['Size', :giant_size_cells], ['Orbit', :orbit_cells], ['Rotation', :rotation_cells],

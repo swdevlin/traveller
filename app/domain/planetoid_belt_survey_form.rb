@@ -14,7 +14,7 @@
 # rest. A belt has no map. Like the other handouts it is for the players, so ratings are given in words, and the port
 # briefing holds the belt's player notes, never its referee notes.
 class PlanetoidBeltSurveyForm < WorldSurveyForm
-  TITLE = 'IISS CLASS IV SURVEY'
+  TITLE_SUFFIX = 'CLASS IV SURVEY'
   FORM_NUMBER = 'FORM 0407K-IV PART P.B'
 
   # In the same order, and with the same units, as the moons table on the world survey. No orbit number: the AU says

@@ -7,7 +7,7 @@
 %>
 <%= render 'stellar_objects/object_context', hierarchy: hierarchy %>
 
-<% content_for :page_kicker, 'IISS Class I Subsector Survey' %>
+<% content_for :page_kicker, "#{scout_service_abbreviation} Class I Subsector Survey" %>
 <% content_for :page_title do %>
   <%= @subsector.name %><span class='text-fg-muted'>, <%= sector.name %></span>
 <% end %>

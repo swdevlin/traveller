@@ -1033,6 +1033,7 @@
 
   .edit-base {
     @apply block shadow-sm rounded-md px-3 py-2 bg-panel-muted border-control-outline text-fg
+    placeholder:text-fg-muted placeholder:italic
     disabled:opacity-50 disabled:cursor-not-allowed;
   }
 

@@ -35,23 +35,31 @@ module SubsectorsHelper
     'Brown' => '#8B4513'
   }.freeze
 
+  # The hex size a map is drawn at. It goes through the controller to the current campaign, so a
+  # template reads it once and passes it to the geometry helpers below rather than having them
+  # look it up for every hex.
   def effective_hex_size
     @hex_size || current_campaign&.hex_size_value || HEX_SIZE
   end
 
-  def hex_map_svg_dimensions(cols, rows)
-    hs = effective_hex_size
-    hh = hs * Math.sqrt(3)
-    hw = hs * 2
+  # [cos, sin] of each hex vertex's angle, from 0° going clockwise in SVG space: a vertex lies at
+  # the centre plus size times these.
+  HEX_VERTEX_DIRECTIONS = (0..5).map do |i|
+    angle = Math::PI / 180 * (60 * i)
+    [Math.cos(angle), Math.sin(angle)].freeze
+  end.freeze
+
+  def hex_map_svg_dimensions(cols, rows, size)
+    hh = size * Math.sqrt(3)
+    hw = size * 2
     width  = SVG_PADDING * 2 + cols * hw * 0.75 + hw * 0.25
     height = SVG_PADDING * 2 + rows * hh + hh * 0.5
     [width.round, height.round]
   end
 
-  def hex_center(col, row)
-    hs = effective_hex_size
-    hh = hs * Math.sqrt(3)
-    hw = hs * 2
+  def hex_center(col, row, size)
+    hh = size * Math.sqrt(3)
+    hw = size * 2
     c = col - 1
     r = row - 1
     y_offset = col.even? ? hh * 0.5 : 0
@@ -61,14 +69,18 @@ module SubsectorsHelper
     [cx, cy]
   end
 
-  def hex_polygon_points(cx, cy, size = nil)
-    size ||= effective_hex_size
-    (0..5).map do |i|
-      angle = Math::PI / 180 * (60 * i)
-      x = cx + size * Math.cos(angle)
-      y = cy + size * Math.sin(angle)
-      "#{x.round(2)},#{y.round(2)}"
-    end.join(' ')
+  def hex_polygon_points(cx, cy, size)
+    HEX_VERTEX_DIRECTIONS.map { |cos, sin| "#{(cx + size * cos).round(2)},#{(cy + size * sin).round(2)}" }.join(' ')
+  end
+
+  PATH_ID_PLACEHOLDER = '__id__'
+
+  # A member path such as star_system_path(system), built from a prefix generated once per
+  # render: each route helper call costs ~50µs, and a sector map links over a thousand hexes.
+  def map_member_path(route_helper, record_or_id)
+    prefix = (@map_member_path_prefixes ||= {})[route_helper] ||=
+      public_send(route_helper, PATH_ID_PLACEHOLDER).delete_suffix(PATH_ID_PLACEHOLDER)
+    "#{prefix}#{record_or_id.to_param}"
   end
 
   # Returns the 6 neighbouring [ux, uy] pairs for each hex edge (edge 0 = lower-right, clockwise)
@@ -81,13 +93,9 @@ module SubsectorsHelper
   end
 
   # Returns [[x1,y1],[x2,y2]] pairs for each outer edge of this hex not shared with the border set
-  def border_outer_edges(col, row, ux, uy, border_set)
-    hs = effective_hex_size
-    cx, cy = hex_center(col, row)
-    verts = (0..5).map do |i|
-      angle = Math::PI / 180 * (60 * i)
-      [cx + hs * Math.cos(angle), cy + hs * Math.sin(angle)]
-    end
+  def border_outer_edges(col, row, ux, uy, border_set, size)
+    cx, cy = hex_center(col, row, size)
+    verts = HEX_VERTEX_DIRECTIONS.map { |cos, sin| [cx + size * cos, cy + size * sin] }
     hex_edge_neighbours(ux, uy).each_with_index.filter_map do |neighbour, i|
       next if border_set.include?(neighbour)
       [verts[i], verts[(i + 1) % 6]]

@@ -22,7 +22,7 @@ class WorldSurveyForm
   include SurveyFormatting
   include JumpShadowMath
 
-  TITLE = 'IISS CLASS IV SURVEY'
+  TITLE_SUFFIX = 'CLASS IV SURVEY'
   FORM_NUMBER = 'FORM 0407F-IV PART P'
 
   # The orbit is in kilometres only, not also in planetary diameters.
@@ -79,7 +79,6 @@ class WorldSurveyForm
 
   private
 
-  def title = TITLE
   def form_number = FORM_NUMBER
   def heading_name = world_name
   def comments_text = @world.player_notes

@@ -9,8 +9,8 @@
 # of it. At the right, the header profile (such as the main world's UWP) over the allegiance, which is on the location
 # line's baseline.
 #
-# The footer, under a rule, is the same on every handout, as on a set of the service's forms: the service's name at the
-# left, then the survey dates, left blank to be written in, and the form's number at the right.
+# The footer, under a rule, is the same on every handout, as on a set of the service's forms: the campaign's scout
+# service's name at the left, then the survey dates, left blank to be written in, and the form's number at the right.
 #
 # A handout including this defines MARGIN, sets @campaign, @width, @height and @colours (see paper_size and
 # colours_for), and supplies:
@@ -48,7 +48,6 @@ module HandoutLayout
 
   # The room the footer takes above the bottom margin; the page's content stays above it.
   FOOTER_HEIGHT = 7.0
-  FOOTER_LEFT = 'IMPERIAL INTERSTELLAR SCOUT SERVICE'
   FOOTER_DATES = ['INITIAL SURVEY', 'LAST UPDATED'].freeze
   FOOTER_SIZE = 1.6
   FOOTER_SPACING = 0.25
@@ -70,6 +69,10 @@ module HandoutLayout
   def paper_size(campaign)
     PAPER_SIZES.fetch(campaign.handout_paper_size_or_default) { PAPER_SIZES.fetch('letter') }
   end
+
+  # The campaign's scout service, as printed on its forms.
+  def scout_service_name = @campaign.scout_service_name_or_default.upcase
+  def scout_service_abbreviation = @campaign.scout_service_abbreviation_or_default.upcase
 
   def colours_for(theme)
     BASE_COLOURS.merge(HandoutPalette.for(theme))
@@ -128,8 +131,8 @@ module HandoutLayout
     base = @height - margin - FOOTER_RULE_DROP - ROW_RULE_WIDTH
     rule = base - FOOTER_RULE_RISE
     @items << rect(margin, rule, content_width, RULE_WIDTH, fill: :rule)
-    @items << text(margin, base, FOOTER_LEFT, size: FOOTER_SIZE, fill: :muted, spacing: FOOTER_SPACING)
-    x = margin + footer_text_width(FOOTER_LEFT) + FOOTER_SECTION_GAP
+    @items << text(margin, base, scout_service_name, size: FOOTER_SIZE, fill: :muted, spacing: FOOTER_SPACING)
+    x = margin + footer_text_width(scout_service_name) + FOOTER_SECTION_GAP
     FOOTER_DATES.each do |label|
       @items << text(x, base, label, size: FOOTER_SIZE, fill: :muted, spacing: FOOTER_SPACING)
       x += footer_text_width(label) + FOOTER_GAP
