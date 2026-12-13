@@ -67,8 +67,13 @@ module HasUwp
     validates :starport_code, :atmosphere_code, :hydrographics_code, :population_code, :government_code,
               :law_level_code, :tech_level_code, presence: true, on: :manual
     validate :starport_capacity_figures_non_negative
+    validates :census_population, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
     before_validation :normalize_uwp_attributes
     before_validation :sync_uwp, if: :uwp_inputs_changed?
+    before_validation :recalculate_total_urban_population, if: -> { !skip_import_callbacks && urban_population_inputs_changed? }
+    after_save :scale_cities_to_urban_population, if: :scale_city_populations?
+
+    attr_reader :scale_city_populations
 
     CULTURE_TRAIT_DATA.each do |trait|
       validates trait[:getter],
@@ -229,6 +234,31 @@ module HasUwp
 
   def census_population
     population&.dig('censusPopulation')
+  end
+
+  def census_population=(val)
+    self.population = (population || {}).merge('censusPopulation' => val.present? ? val.to_i : nil)
+  end
+
+  # Whether the referee asked, on the edit form, for the cities to follow a change in the urban population.
+  def scale_city_populations=(val)
+    @scale_city_populations = ActiveModel::Type::Boolean.new.cast(val)
+  end
+
+  def scale_city_populations? = @scale_city_populations == true
+
+  def persisted_population = data_in_database&.dig('population') || {}
+
+  # The urban population as it stands in the database, before any unsaved edit recalculates it.
+  def saved_total_urban_population
+    persisted_population['totalUrbanPopulation'] || data_in_database&.dig('total_urban_population')
+  end
+
+  # The share of the census that lives in towns and cities. Nil unless both figures are known.
+  def self.urban_population_from(census, urbanization_percentage)
+    return nil if census.nil? || urbanization_percentage.nil?
+
+    (census * urbanization_percentage / 100.0).round
   end
 
   def government_code
@@ -505,7 +535,8 @@ module HasUwp
         :atmosphere_taint_code, :atmosphere_taint_severity, :atmosphere_taint_persistence,
         :atmosphere_hazard_code,
         :hydrographics_code, :hydrographics_liquid, :hydrographics_distribution,
-        :population_code, :population_concentration_rating, :population_urbanization_percentage, :population_major_cities,
+        :population_code, :census_population, :population_concentration_rating, :population_urbanization_percentage,
+        :population_major_cities, :scale_city_populations,
         *CULTURE_TRAIT_DATA.map { |trait| trait[:getter] },
         :government_code, :government_authority, :government_centralisation,
         :government_judicial, :government_executive, :government_legislative,
@@ -718,5 +749,38 @@ module HasUwp
 
   def uwp_inputs_changed?
     will_save_change_to_size_code? || will_save_change_to_data?
+  end
+
+  def urban_population_inputs_changed?
+    census_population != persisted_population['censusPopulation'] ||
+      population_urbanization_percentage != persisted_population['urbanizationPercentage']
+  end
+
+  # Urban population follows the census and the urbanisation percentage. The figure saved before the change is kept
+  # so the cities can be scaled by the same proportion once the world is saved.
+  def recalculate_total_urban_population
+    @previous_total_urban_population = saved_total_urban_population
+    self.population = (population || {}).merge(
+      'totalUrbanPopulation' => HasUwp.urban_population_from(census_population, population_urbanization_percentage)
+    )
+    self.data = data.except('total_urban_population')
+  end
+
+  # How much every city grows or shrinks to follow the urban population. Nil when there is nothing to scale from or to.
+  def city_scale_ratio
+    previous = @previous_total_urban_population.to_i
+    current = total_urban_population
+    return nil if previous <= 0 || current.nil? || current == previous
+
+    current.to_f / previous
+  end
+
+  # A single statement, so the cities trigger brings the major city totals back in step once.
+  def scale_cities_to_urban_population
+    ratio = city_scale_ratio
+    cities.update_all(['population = ROUND(population * ?)', ratio]) if ratio
+  ensure
+    @scale_city_populations = false
+    @previous_total_urban_population = nil
   end
 end

@@ -315,6 +315,7 @@ class MarkdownPresenterBase
       rows << ['Concentration', "#{cr} — #{CONCENTRATION_RATING_DESCRIPTIONS[cr]}"]
     end
     rows << ['Urbanisation', "#{@obj.population_urbanization_percentage}%"] if @obj.population_urbanization_percentage.present?
+    rows << ['Urban Population', number_with_delimiter(@obj.total_urban_population)] if @obj.total_urban_population.present?
     has_city_list = @obj.respond_to?(:cities) && @obj.cities.any?
     rows << ['Major Cities', @obj.population_major_cities] if @obj.population_major_cities.present? && !has_city_list
     if @obj.population_major_city_population.present?

@@ -179,4 +179,69 @@ class HasUwpTest < ActiveSupport::TestCase
     planet.valid?
     assert_not_empty planet.errors[:downport_capacity]
   end
+
+  test 'urban population is recalculated from the census and urbanisation percentage' do
+    planet = stellar_objects(:two)
+    planet.update!(census_population: 2_000_000, population_urbanization_percentage: 40)
+    assert_equal 800_000, planet.total_urban_population
+
+    planet.update!(population_urbanization_percentage: 50)
+    assert_equal 1_000_000, planet.total_urban_population
+
+    planet.update!(census_population: 3_000_000)
+    assert_equal 1_500_000, planet.reload.total_urban_population
+  end
+
+  test 'urban population is cleared when the census or urbanisation is blanked' do
+    planet = stellar_objects(:two)
+    planet.update!(census_population: 2_000_000, population_urbanization_percentage: 40)
+    planet.update!(census_population: '')
+
+    assert_nil planet.reload.total_urban_population
+  end
+
+  test 'a recalculated urban population replaces the generator figure' do
+    planet = stellar_objects(:two)
+    planet.update_column(:data, { 'total_urban_population' => 123, 'population' => { 'censusPopulation' => 1_000 } })
+    planet.reload.update!(population_urbanization_percentage: 10)
+
+    assert_equal 100, planet.reload.total_urban_population
+    assert_nil planet.data['total_urban_population']
+  end
+
+  test 'census population must not be negative' do
+    planet = TerrestrialPlanet.new(census_population: -1)
+    planet.valid?
+    assert_not_empty planet.errors[:census_population]
+  end
+
+  test 'cities are scaled in proportion to the urban population when asked' do
+    planet = stellar_objects(:two)
+    planet.update!(census_population: 2_000_000, population_urbanization_percentage: 50)
+    populations = planet.cities.order(:id).pluck(:population)
+
+    planet.update!(population_urbanization_percentage: 60, scale_city_populations: 'true')
+
+    assert_equal populations.map { |p| (p * 1.2).round }, planet.cities.order(:id).pluck(:population)
+    assert_equal populations.sum { |p| (p * 1.2).round }, planet.reload.population_major_city_population
+  end
+
+  test 'cities are left alone when scaling is not asked for' do
+    planet = stellar_objects(:two)
+    planet.update!(census_population: 2_000_000, population_urbanization_percentage: 50)
+    populations = planet.cities.order(:id).pluck(:population)
+
+    planet.update!(population_urbanization_percentage: 60, scale_city_populations: 'false')
+
+    assert_equal populations, planet.cities.order(:id).pluck(:population)
+  end
+
+  test 'cities are left alone when there was no urban population to scale from' do
+    planet = stellar_objects(:two)
+    populations = planet.cities.order(:id).pluck(:population)
+
+    planet.update!(census_population: 2_000_000, population_urbanization_percentage: 50, scale_city_populations: 'true')
+
+    assert_equal populations, planet.cities.order(:id).pluck(:population)
+  end
 end

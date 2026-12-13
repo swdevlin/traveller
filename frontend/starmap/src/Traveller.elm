@@ -10862,6 +10862,7 @@ update msg ( time, model ) =
                                                     withCode 4 .population populationDescription
                                         , concentrationRating = pdata.population |> Maybe.andThen .concentrationRating
                                         , urbanizationPercentage = pdata.population |> Maybe.andThen .urbanizationPercentage
+                                        , urbanPopulation = pdata.population |> Maybe.andThen .urbanPopulation
                                         , majorCities = pdata.population |> Maybe.andThen .majorCities
                                         , government =
                                             if noGovernment then
@@ -11224,6 +11225,7 @@ update msg ( time, model ) =
                                             withCode 4 .population populationDescription
                                 , concentrationRating = pdata.population |> Maybe.andThen .concentrationRating
                                 , urbanizationPercentage = pdata.population |> Maybe.andThen .urbanizationPercentage
+                                , urbanPopulation = pdata.population |> Maybe.andThen .urbanPopulation
                                 , majorCities = pdata.population |> Maybe.andThen .majorCities
                                 , government =
                                     if noGovernment then

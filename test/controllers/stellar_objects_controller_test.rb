@@ -875,4 +875,18 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     stub_request(:post, "#{base}/uwp")
       .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: body.to_json)
   end
+
+  test 'update scales the cities to a new urban population when asked' do
+    planet = stellar_objects(:two)
+    planet.update!(census_population: 1_000_000, population_urbanization_percentage: 50)
+    city = cities(:one)
+
+    patch stellar_object_url(planet), params: {
+      stellar_object: { census_population: '2000000', scale_city_populations: 'true' }
+    }
+
+    assert_redirected_to stellar_object_url(planet)
+    assert_equal 1_000_000, planet.reload.total_urban_population
+    assert_equal 1_040_000, city.reload.population
+  end
 end

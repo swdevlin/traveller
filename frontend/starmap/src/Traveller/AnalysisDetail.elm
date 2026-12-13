@@ -218,6 +218,7 @@ type alias AnalyisDetailPlanetoidData =
         { population : String
         , concentrationRating : Maybe Int
         , urbanizationPercentage : Maybe Int
+        , urbanPopulation : Maybe Int
         , majorCities : Maybe Int
         , government : String
         , lawLevel : String
@@ -481,6 +482,13 @@ narrowDisplayGrid children =
         , HtmlAttrs.style "align-items" "start"
         ]
         children
+
+
+{-| A head count with spaced thousands, as the census population is shown.
+-}
+formatPopulation : Int -> String
+formatPopulation =
+    toFloat >> format { usLocale | decimals = Exact 0, thousandSeparator = " " }
 
 
 starportCapacityRows : Maybe StarportCapacity -> List ( String, String )
@@ -1722,6 +1730,21 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                                  else
                                     s
                                 )
+                            , textDisplay "Urban Population"
+                                (let
+                                    s =
+                                        show 36 (data.social.urbanPopulation |> Maybe.map formatPopulation |> Maybe.withDefault "")
+                                 in
+                                 if s == "" then
+                                    if data.social.urbanPopulation == Nothing then
+                                        "—"
+
+                                    else
+                                        ""
+
+                                 else
+                                    s
+                                )
                             , textDisplay "Major Cities"
                                 (let
                                     s =
@@ -2699,6 +2722,21 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                                  in
                                  if s == "" then
                                     if pd.social.urbanizationPercentage == Nothing then
+                                        "—"
+
+                                    else
+                                        ""
+
+                                 else
+                                    s
+                                )
+                            , textDisplay "Urban Population"
+                                (let
+                                    s =
+                                        show 33 (pd.social.urbanPopulation |> Maybe.map formatPopulation |> Maybe.withDefault "")
+                                 in
+                                 if s == "" then
+                                    if pd.social.urbanPopulation == Nothing then
                                         "—"
 
                                     else

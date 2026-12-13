@@ -114,12 +114,24 @@
           <dd class='mt-1 text-fg'>Population code, 0&ndash;12.</dd>
         </div>
         <div>
+          <dt class='font-semibold text-fg-bright'>Census Population</dt>
+          <dd class='mt-1 text-fg'>The exact head count, where one is recorded. Leave blank to show the range the population code stands for.</dd>
+        </div>
+        <div>
           <dt class='font-semibold text-fg-bright'>Concentration Rating</dt>
           <dd class='mt-1 text-fg'>0&ndash;9: 0 is extremely dispersed, 9 extremely concentrated.</dd>
         </div>
         <div>
           <dt class='font-semibold text-fg-bright'>Urbanisation %</dt>
           <dd class='mt-1 text-fg'>0&ndash;100.</dd>
+        </div>
+        <div>
+          <dt class='font-semibold text-fg-bright'>Urban Population</dt>
+          <dd class='mt-1 text-fg'>
+            Calculated: census population &times; urbanisation %, recalculated whenever either changes. When the figure
+            changes on a world with major cities, a switch offers to scale every city by the same proportion
+            (for example, a 25% rise in urban population raises each city by 25%). Leave it off to keep the cities as they are.
+          </dd>
         </div>
         <div>
           <dt class='font-semibold text-fg-bright'>Culture Traits</dt>

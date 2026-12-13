@@ -1,0 +1,58 @@
+<%# locals: form, stellar_object %>
+<%# Census, concentration and urbanisation, with the urban population they give. When the urban population changes on a
+    world with cities, the referee is offered the chance to scale the cities to match. %>
+<%
+  city_count = stellar_object.persisted? ? stellar_object.cities.size : 0
+  saved_urban_population = stellar_object.saved_total_urban_population
+%>
+<div class='space-y-2'
+     data-controller='urban-population'
+     data-urban-population-original-urban-value='<%= saved_urban_population.to_i %>'
+     data-urban-population-city-count-value='<%= city_count %>'>
+  <%= render 'application/edit_field', form: form, attribute: :census_population, field_label: 'Census Population' do %>
+    <%= form.number_field :census_population,
+                          value: stellar_object.census_population,
+                          class: 'edit-base sm:w-48 w-40',
+                          step: 1,
+                          min: 0,
+                          data: { urban_population_target: 'census', action: 'input->urban-population#recalculate' } %>
+  <% end %>
+
+  <%= render 'application/edit_field', form: form, attribute: :population_concentration_rating, field_label: 'Concentration Rating' do %>
+    <%= form.number_field :population_concentration_rating,
+                          value: stellar_object.population_concentration_rating,
+                          class: 'edit-base sm:w-28 w-24',
+                          step: 1,
+                          min: 0,
+                          max: 9 %>
+  <% end %>
+
+  <%= render 'application/edit_field', form: form, attribute: :population_urbanization_percentage, field_label: 'Urbanisation %' do %>
+    <%= form.number_field :population_urbanization_percentage,
+                          value: stellar_object.population_urbanization_percentage,
+                          class: 'edit-base sm:w-28 w-24',
+                          step: 1,
+                          min: 0,
+                          max: 100,
+                          data: { urban_population_target: 'percentage', action: 'input->urban-population#recalculate' } %>
+  <% end %>
+
+  <%= render 'application/edit_field', form: form, attribute: :total_urban_population, field_label: 'Urban Population', calculated: true do %>
+    <span class='text-fg' data-urban-population-target='readout'>
+      <%= stellar_object.total_urban_population ? number_with_delimiter(stellar_object.total_urban_population) : '—' %>
+    </span>
+  <% end %>
+
+  <% if city_count.positive? %>
+    <div class='edit-row hidden' data-urban-population-target='prompt'>
+      <div class='edit-label'></div>
+      <div class='edit-field'>
+        <%= render 'application/boolean_toggle', form: form, attribute: :scale_city_populations,
+              checked: stellar_object.scale_city_populations?, checked_value: 'true', unchecked_value: 'false',
+              label: "Scale #{pluralize(city_count, 'city')} to match",
+              checkbox_data: { urban_population_target: 'scaleCheckbox' } %>
+        <p class='text-xs text-fg-muted' data-urban-population-target='ratio'></p>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -570,6 +570,7 @@ codecPlanetoidBeltData =
                     , urbanizationPercentage = Nothing
                     , majorCities = Nothing
                     , censusPopulation = Nothing
+                    , urbanPopulation = Nothing
                     , cultureTrait = []
                     }
                 ]
@@ -896,6 +897,7 @@ codecSharedPData =
                     , urbanizationPercentage = Nothing
                     , majorCities = Nothing
                     , censusPopulation = Nothing
+                    , urbanPopulation = Nothing
                     , cultureTrait = []
                     }
                 ]

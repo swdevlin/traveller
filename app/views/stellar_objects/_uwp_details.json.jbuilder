@@ -129,6 +129,12 @@ json.population do
       json.value stellar_object.population_urbanization_percentage
     end
   end
+  if stellar_object.total_urban_population.present?
+    json.urban_population do
+      json.label 'Urban Population'
+      json.value stellar_object.total_urban_population
+    end
+  end
   if stellar_object.population_major_cities.present?
     json.major_cities do
       json.label 'Major Cities'
