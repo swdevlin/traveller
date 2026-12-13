@@ -42,8 +42,9 @@ else
   json.companion nil
 end
 
+# Ties (equal or missing orbits) fall back to id, so the order doesn't depend on the order rows were read in.
 all_objects = (star.stellar_objects.reject { |o| o.is_a?(Moon) } + star.secondary_stars)
-              .sort_by { |o| o.orbit.to_f }
+              .sort_by { |o| [o.orbit.to_f, o.id] }
 
 json.stellar_objects all_objects do |obj|
   if obj.is_a?(Star)
@@ -56,11 +57,11 @@ json.stellar_objects all_objects do |obj|
       json.merge! StellarObjectSummary.from_record(obj, campaign: current_campaign, render_context: render_context)
     else
       json.partial! 'stellar_objects/stellar_object', stellar_object: obj, render_context: render_context
-      json.moons obj.moons do |m|
+      json.moons obj.moons.sort_by { |m| [m.orbit.to_f, m.id] } do |m|
         json.partial! 'stellar_objects/stellar_object', stellar_object: m, render_context: render_context
       end
     end
-    json.rings obj.rings.sort_by { |r| r.orbit.to_f } do |ring|
+    json.rings obj.rings.sort_by { |r| [r.orbit.to_f, r.id] } do |ring|
       json.extract! ring, :id, :name, :orbit
       json.span ring.span
     end

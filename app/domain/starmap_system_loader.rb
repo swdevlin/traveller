@@ -8,7 +8,7 @@
 #   StarmapSystemLoader.new(parsec.star_systems, referee: true).load
 class StarmapSystemLoader
   STAR = [{ stellar_objects: %i[rings orbiting] }, :companion].freeze
-  INCLUDES = [{ parsec: { sector: :subsectors } }, :allegiance, :facilities,
+  INCLUDES = [{ parsec: :sector }, :allegiance, :facilities,
               { stars: [*STAR, { stars: STAR }] }, { main_world: :trade_codes }].freeze
 
   def initialize(scope, referee:)

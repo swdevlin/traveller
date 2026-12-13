@@ -202,7 +202,7 @@ class HasUwpTest < ActiveSupport::TestCase
 
   test 'a recalculated urban population replaces the generator figure' do
     planet = stellar_objects(:two)
-    planet.update_column(:data, { 'total_urban_population' => 123, 'population' => { 'censusPopulation' => 1_000 } })
+    planet.update_column(:data, planet.data.merge('total_urban_population' => 123, 'population' => { 'censusPopulation' => 1_000 }))
     planet.reload.update!(population_urbanization_percentage: 10)
 
     assert_equal 100, planet.reload.total_urban_population

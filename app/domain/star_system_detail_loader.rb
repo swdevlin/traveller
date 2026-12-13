@@ -14,7 +14,7 @@
 class StarSystemDetailLoader
   BODY = [{ moons: %i[allegiance orbiting] }, :allegiance, :orbiting, :rings].freeze
   STAR = [{ stellar_objects: BODY }, :companion].freeze
-  INCLUDES = [{ parsec: { sector: :subsectors } }, :allegiance, :facilities,
+  INCLUDES = [{ parsec: :sector }, :allegiance, :facilities,
               { stars: [*STAR, { stars: STAR }] }, { main_world: :trade_codes }].freeze
 
   def initialize(scope, referee:)

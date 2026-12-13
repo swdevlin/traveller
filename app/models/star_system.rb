@@ -10,10 +10,9 @@ class StarSystem < ApplicationRecord
     (tag_names + Tag.names_for('StellarObject', StellarObject.where(star_system_id: id).select(:id))).uniq.sort_by { [it.downcase, it] }
   end
 
+  # The system's own and contained tags, then those of its subsector, sector and regions (one query for all three).
   def filter_tags
-    region_ids = Region.joins(:region_parsecs).where(region_parsecs: { parsec_id: parsec_id }).select(:id)
-    (contained_tags + Array(parsec&.subsector&.tag_names) + Array(parsec&.sector&.tag_names) +
-      Tag.names_for('Region', region_ids)).uniq
+    (contained_tags + surrounding_tag_names).uniq
   end
 
   attr_accessor :build
@@ -93,12 +92,15 @@ class StarSystem < ApplicationRecord
     trade_codes.any? { |tc| tc.code == 'Cp' }
   end
 
+  # Use the preloaded codes when the loaders have them (StarSystemDetailLoader, StarmapSystemLoader).
   def trade_codes_string
-    trade_codes.order(:code).pluck(:code).join(' ')
+    codes = trade_codes.loaded? ? trade_codes.map(&:code).sort : trade_codes.order(:code).pluck(:code)
+    codes.join(' ')
   end
 
   def facilities_string
-    facilities.order(:code).pluck(:code).join(' ')
+    codes = facilities.loaded? ? facilities.map(&:code).sort : facilities.order(:code).pluck(:code)
+    codes.join(' ')
   end
 
   # Days the system's orbits have been advanced since it was generated (see OrbitAdvancer).
@@ -259,6 +261,21 @@ class StarSystem < ApplicationRecord
     return nil unless sector
 
     "https://wiki.travellerrpg.com/#{name.tr(' ', '_')}_(world)?sector=#{ERB::Util.url_encode(sector.name)}&hex=#{parsec.hex_code}"
+  end
+
+  SURROUNDING_TAG_ORDER = %w[Subsector Sector Region].freeze
+
+  # Tags on the subsector, then the sector, then the regions around the system, each group sorted.
+  def surrounding_tag_names
+    return [] unless parsec
+
+    region_ids = Region.joins(:region_parsecs).where(region_parsecs: { parsec_id: parsec_id }).select(:id)
+    taggings = Tagging.where(taggable_type: 'Sector', taggable_id: parsec.sector_id)
+                      .or(Tagging.where(taggable_type: 'Region', taggable_id: region_ids))
+    taggings = taggings.or(Tagging.where(taggable_type: 'Subsector', taggable_id: parsec.subsector.id)) if parsec.subsector
+    Tag.joins(:taggings).merge(taggings).distinct.pluck('taggings.taggable_type', :name)
+       .sort_by { |type, name| [SURROUNDING_TAG_ORDER.index(type), name.downcase, name] }
+       .map(&:last)
   end
 
   def main_world_cannot_be_ring

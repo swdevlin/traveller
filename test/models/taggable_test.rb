@@ -11,6 +11,18 @@ class TaggableTest < ActiveSupport::TestCase
     assert_equal system.contained_tags.uniq, system.contained_tags
   end
 
+  test 'filter tags add the tags of the surrounding subsector, sector and regions' do
+    system = star_systems(:in_one)
+    system.update!(tag_list: 'Research')
+    subsectors(:subsector_1_1).update!(tag_list: 'Frontier')
+    sectors(:one).update!(tag_list: 'Core, Research')
+    regions(:one).update!(tag_list: 'Patrol')
+    regions(:two).update!(tag_list: 'Elsewhere')
+
+    assert_equal subsectors(:subsector_1_1), system.parsec.subsector
+    assert_equal %w[Research Frontier Core Patrol], system.reload.filter_tags
+  end
+
   test 'all map objects normalize and persist multiple tags and allow clearing them' do
     [sectors(:one), subsectors(:subsector_1_1), star_systems(:in_one), StellarObject.first, regions(:one)].each do |record|
       record.tag_list = ' Research, Frontier, Research, , <script> '

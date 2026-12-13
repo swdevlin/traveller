@@ -389,7 +389,7 @@ class MarkdownPresenterBase
     return message_section('Law Level', NO_POPULATION_LAW_LEVEL_MESSAGE) if @obj.no_law_level?
     return [] unless @obj.law_level
 
-    law_by_code = LawLevel.all.index_by(&:code)
+    law_by_code = UwpReferenceTables.current.law_levels_by_code
     rows = [['Law Level', HexDigit.hex_digit(@obj.law_level.code)]]
     [
       ['Weapons & Armour', @obj.law_level_weapons_and_armour, :weapons],

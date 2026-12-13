@@ -87,14 +87,17 @@ class ObjectTagsControllerTest < AuthenticatedIntegrationTest
     assert_equal ['Frontier'], record.reload.tag_names
   end
 
-  test 'system starmap editor includes individually removable body tags' do
+  # The starmap sidebar shows the system's tags and the main world's in separate editors, under its own headings.
+  test 'system starmap editor edits only the system tags, without a heading' do
     record = star_systems(:in_one)
     gas_giants(:small).update!(star_system: record)
     frame = "starmap_tags_StarSystem_#{record.id}_map"
     get object_tags_url, params: tag_params(record, tag_context: 'map'), headers: { 'Turbo-Frame' => frame }
     assert_response :success
     assert_select 'turbo-frame[id=?]', frame
-    assert_select 'input[name=record_id][value=?]', gas_giants(:small).id.to_s
+    assert_select 'input[name=record_id][value=?]', record.id.to_s
+    assert_select 'input[name=record_id][value=?]', gas_giants(:small).id.to_s, count: 0
+    assert_select 'section[aria-label="Object tags"] > div', text: 'Tags', count: 0
   end
 
   test 'another campaign owner cannot load starmap tag editors' do

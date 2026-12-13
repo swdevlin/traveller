@@ -1,6 +1,8 @@
 class LawLevel < ApplicationRecord
   include TouchesStarSystems
 
+  after_commit { UwpReferenceTables.expire }
+
   validates :code,
             presence: true,
             uniqueness: true,

@@ -102,6 +102,24 @@ class StarSystemTest < ActiveSupport::TestCase
     assert_equal 'T1 T2', star_system.trade_codes_string
   end
 
+  test 'trade_codes_string sorts preloaded trade codes without a query' do
+    star_system = StarSystem.create!(name: 'Preloaded', parsec: parsecs(:one))
+    star = Star.create!(
+      star_system: star_system,
+      colour: 'Yellow', stellar_type: 'G', stellar_subtype: 2, luminosity: 'V'
+    )
+    main_world = TerrestrialPlanet.create!(
+      orbiting: star, orbit: 1.0,
+      size_code: '5', atmosphere_code: 6, hydrographics_code: 5
+    )
+    StellarObjectTradeCode.create!(stellar_object: main_world, trade_code: trade_codes(:tc2))
+    StellarObjectTradeCode.create!(stellar_object: main_world, trade_code: trade_codes(:tc1))
+    star_system.update!(main_world: main_world)
+
+    loaded = StarSystem.includes(main_world: :trade_codes).find(star_system.id)
+    assert_no_queries { assert_equal 'T1 T2', loaded.trade_codes_string }
+  end
+
   test 'trade_codes returns empty when no main_world is set' do
     star_system = StarSystem.create!(name: 'No Main World', parsec: parsecs(:one))
 

@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class StarmapData::HexesControllerTest < ActionDispatch::IntegrationTest
+  include JsonSnapshotAssertions
+
   setup do
     @slug = campaigns(:one).slug
     @gas_giant = stellar_objects(:moons_test_gas_giant)
@@ -41,6 +43,27 @@ class StarmapData::HexesControllerTest < ActionDispatch::IntegrationTest
     giant = find_object(response.parsed_body['star_system'], @gas_giant.id)
     assert_equal 2, giant['moons'].size
     assert giant.key?('created_at')
+  end
+
+  # The whole response for a referee, with every part of the system the side panel shows filled in: the main
+  # world with its trade codes and tags, bases, and tags on the system, subsector, sector and region.
+  test 'the response matches its snapshot' do
+    system = @gas_giant.star_system
+    main_world = stellar_objects(:cities_test_planet)
+    main_world.trade_codes = [trade_codes(:tc2), trade_codes(:tc1)]
+    main_world.tag_names = %w[Knight Baron]
+    system.update!(main_world: main_world, facilities: [facilities(:two), facilities(:one)])
+    system.tag_names = %w[Research]
+    @gas_giant.tag_names = %w[Fuel]
+    @parsec.subsector.tag_names = %w[Frontier]
+    @parsec.sector.tag_names = %w[Core]
+    regions(:one).tag_names = %w[Patrol]
+
+    get hex_url(@parsec), as: :json
+
+    assert_response :success
+    assert_equal system.id, response.parsed_body.dig('star_system', 'id')
+    assert_json_snapshot 'starmap_hex', response.parsed_body
   end
 
   test 'a hex with no parsec is a 404' do

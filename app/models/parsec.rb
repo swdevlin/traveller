@@ -29,17 +29,25 @@ class Parsec < ApplicationRecord
     "#{subsector.name} (#{subsector_hex_code})"
   end
 
+  # Memoised: a parsec never changes subsector, and views ask for it several times per render.
   def subsector
+    return @subsector if defined?(@subsector)
+
     ul = sector.upper_left
     hx = (x - ul.x)
     hy = (ul.y - y)
     sx, sy = subsector_xy_for_parsec(hx, hy)
 
-    if sector.association(:subsectors).loaded?
+    @subsector = if sector.association(:subsectors).loaded?
       sector.subsectors.find { |s| s.x == sx && s.y == sy }
     else
       sector.subsectors.find_by(x: sx, y: sy)
     end
+  end
+
+  def reload(*)
+    remove_instance_variable(:@subsector) if defined?(@subsector)
+    super
   end
 
   def subsector_xy_for_parsec(x, y)

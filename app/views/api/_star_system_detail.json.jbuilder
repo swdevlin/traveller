@@ -57,14 +57,15 @@ end
 
 if primary
   parsec = star_system.parsec
+  reference_tables = UwpReferenceTables.current
   render_context = {
     star_system: star_system,
     parsec: parsec,
     subsector: parsec&.subsector,
     sector: parsec&.sector,
-    governments_by_code: Government.all.index_by(&:code),
-    law_levels_by_code: LawLevel.all.index_by(&:code),
-    tech_levels_by_code: TechLevel.all.index_by(&:code),
+    governments_by_code: reference_tables.governments_by_code,
+    law_levels_by_code: reference_tables.law_levels_by_code,
+    tech_levels_by_code: reference_tables.tech_levels_by_code,
     city_counts_by_stellar_object_id: star_system.city_counts_by_stellar_object_id,
     planetoid_counts_by_belt_id: star_system.planetoid_counts_by_belt_id
   }

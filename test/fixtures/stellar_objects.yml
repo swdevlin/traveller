@@ -22,7 +22,13 @@ two:
   orbit: 1.5
   effective_hzco_deviation: 1.5
   type: 'TerrestrialPlanet'
-  data: {}
+  # The codes a terrestrial planet must have to save.
+  size_code: '5'
+  data:
+    atmosphere:
+      code: 6
+    hydrographics:
+      code: 5
 
 rogue:
   parsec: two
