@@ -66,6 +66,13 @@ starToBodyGap =
     52
 
 
+{-| Space below the lowest drawn element, leaving room for a body's sublabel (e.g. its UWP).
+-}
+bottomMargin : Float
+bottomMargin =
+    20
+
+
 nestIndent : Float
 nestIndent =
     92
@@ -374,14 +381,21 @@ computeLayout showNames starSystemDetail =
                 |> List.maximum
                 |> Maybe.withDefault 280
 
+        -- Bottom of the lowest drawn element (body, or jump shadow marker), so the SVG ends just below
+        -- the last body rather than one spine step beyond it.
+        lowestY =
+            (List.map (\n -> n.y + n.radius) allNodes ++ List.map (\sh -> max sh.y1 sh.y2) allShadows)
+                |> List.maximum
+                |> Maybe.withDefault topY
+
         maxY =
-            max spineAcc.currentY (topY + 80)
+            max lowestY (topY + 30)
     in
     { nodes = allNodes
     , edges = allEdges
     , jumpShadows = allShadows
     , svgWidth = max 220 maxX
-    , svgHeight = maxY + 50
+    , svgHeight = maxY + bottomMargin
     }
 
 

@@ -7,12 +7,7 @@ class ObjectTagsController < ApplicationController
   before_action :set_record
 
   def show
-    if @record.is_a?(StarSystem)
-      @tagged_bodies = StellarObject.where(star_system_id: @record.id).where(id: Tagging.where(taggable_type: 'StellarObject').select(:taggable_id)).order(:id)
-      render partial: 'application/starmap_system_tags', locals: { record: @record, bodies: @tagged_bodies }
-    else
-      render_sidebar
-    end
+    render_sidebar
   end
 
   def create

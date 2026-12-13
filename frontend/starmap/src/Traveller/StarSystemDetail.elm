@@ -16,7 +16,8 @@ type alias BaseFacility =
 
 
 type alias MainWorldProfile =
-    { uwp : String
+    { id : Maybe Int
+    , uwp : String
     , gravity : Maybe Float
     , temperature : Maybe Float
     , nativeSophont : Bool
@@ -149,6 +150,7 @@ finalToRaw starSystemDetail =
 mainWorldProfileCodec : Codec.Codec MainWorldProfile
 mainWorldProfileCodec =
     Codec.object MainWorldProfile
+        |> Codec.optionalNullableField "id" .id Codec.int
         |> Codec.field "uwp" .uwp Codec.string
         |> Codec.field "gravity" .gravity (Codec.nullable Codec.float)
         |> Codec.field "temperature" .temperature (Codec.nullable Codec.float)

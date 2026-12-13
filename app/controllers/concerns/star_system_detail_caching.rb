@@ -9,8 +9,9 @@
 #   * the rendered JSON kept in Rails.cache, so another caller, or the same one
 #     with an empty browser cache, skips the load and the render too.
 #
-# The key includes the base URL because the JSON holds absolute URLs, and who is
-# asking, through the version, because a referee sees more than a player.
+# The key includes the base URL because the JSON holds absolute URLs, who is
+# asking, through the version, because a referee sees more than a player, and the
+# template's digest, so a change to the templates replaces the cached copies.
 module StarSystemDetailCaching
   extend ActiveSupport::Concern
 
@@ -36,7 +37,7 @@ module StarSystemDetailCaching
   # endpoints use it; the API returns full objects.
   def render_star_system_detail(star_system, template:, parsec: nil, summary: false, loader: StarSystemDetailLoader)
     version = StarSystemDetailVersion.new(star_system, viewer: star_system_detail_viewer, parsec: parsec).digest
-    key = ['star_system_detail', template, summary ? 'summary' : 'full', version, request.base_url]
+    key = ['star_system_detail', template, template_digest(template), summary ? 'summary' : 'full', version, request.base_url]
     return unless stale?(etag: key)
 
     json = Rails.cache.fetch(key, expires_in: CACHE_LIFETIME) do
@@ -45,5 +46,11 @@ module StarSystemDetailCaching
       render_to_string(template, formats: [:json])
     end
     render json: json
+  end
+
+  # Changes when the template or any partial it renders changes, so a deploy that changes the JSON's shape
+  # doesn't serve copies cached under the old one. The same digest Rails uses for fragment caching.
+  def template_digest(template)
+    ActionView::Digestor.digest(name: template, format: :json, finder: lookup_context)
   end
 end

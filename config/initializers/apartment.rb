@@ -27,5 +27,6 @@ Apartment.configure do |config|
   config.persistent_schemas = %w[shared_extensions]
 end
 
-# Tenant switching is handled in ApplicationController via params[:campaign_slug].
-# No middleware elevator is used.
+# Tenant switching is handled by CampaignElevator (app/middleware/campaign_elevator.rb), which reads the
+# campaign slug from the /c/:slug path. It sits after ActionDispatch::Executor so the connections it uses are
+# returned to the pool at the end of each request.

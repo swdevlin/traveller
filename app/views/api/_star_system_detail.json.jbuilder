@@ -19,6 +19,7 @@ mw = star_system.main_world
 
 if mw
   json.main_world do
+    json.id mw.id
     json.name mw.name
     json.uwp  mw.uwp
     json.partial! 'api/records', record: mw, visible: player_visible

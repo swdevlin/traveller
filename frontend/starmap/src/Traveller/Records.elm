@@ -109,5 +109,9 @@ viewEditor recordType recordId context =
     Html.node "turbo-frame"
         [ HtmlAttrs.id ("starmap_tags_" ++ recordType ++ "_" ++ String.fromInt recordId ++ "_" ++ context)
         , HtmlAttrs.attribute "src" ("object_tags?record_type=" ++ Url.percentEncode recordType ++ "&record_id=" ++ String.fromInt recordId ++ "&tag_context=" ++ context)
+
+        -- elm-ui's inherited `white-space: pre` would render the server template's newlines and indentation.
+        , HtmlAttrs.style "display" "block"
+        , HtmlAttrs.style "white-space" "normal"
         ]
         []

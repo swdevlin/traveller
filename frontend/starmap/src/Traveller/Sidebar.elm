@@ -701,6 +701,29 @@ isBlank maybeHtml =
     maybeHtml |> Maybe.map String.trim |> Maybe.withDefault "" |> String.isEmpty
 
 
+{-| A referee tag editor under a TAGS heading: a compact Turbo frame served by Rails (tag context `map`).
+Its position in the sidebar shows which record the tags belong to.
+-}
+viewTagEditor : String -> Int -> Html msg
+viewTagEditor recordType recordId =
+    column [ width fill, paddingXY 8 4, spacing 4 ]
+        [ row [ accentHeadingColour, fontSize 10, bold ] [ text "TAGS" ]
+        , Records.viewEditor recordType recordId "map"
+        ]
+
+
+{-| The main world's tags, shown above the safe jump distance table.
+-}
+viewMainWorldTags : Bool -> MainWorldProfile -> Html msg
+viewMainWorldTags isReferee profile =
+    case ( isReferee, profile.id ) of
+        ( True, Just id ) ->
+            viewTagEditor "StellarObject" id
+
+        _ ->
+            none
+
+
 {-| View the system details in the sidebar.
 -}
 viewSystemDetailsSidebar :
@@ -738,6 +761,7 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
                               else
                                 column [ width fill, paddingXY 8 4 ]
                                     [ profileFieldDisplay "Trade Codes" (String.join " " starSystemDetail.tradeCodes) ]
+                            , viewMainWorldTags opts.isReferee profile
                             , viewSidebarJumpTable profile.jumpShadow
                             ]
 
@@ -748,6 +772,11 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
           else
             none
         , viewStarSystemMap stellarObjectMsgs starSystemDetail opts.isReferee opts.mDrive
+        , if opts.isReferee then
+            viewTagEditor "StarSystem" starSystemDetail.id
+
+          else
+            none
         , row [ centerX, spacing 8, paddingXY 0 4 ]
             [ viewSidebarButton
                 { active = opts.showTravelTable
@@ -756,12 +785,6 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
                 , onClick = msgs.toggleTravelTable
                 }
             ]
-        , if opts.isReferee then
-            column [ width fill, paddingXY 8 12 ]
-                [ Records.viewEditor "StarSystem" starSystemDetail.id "map" ]
-
-          else
-            none
         ]
 
 

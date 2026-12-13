@@ -14,7 +14,7 @@ module Traveller
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
-    config.middleware.insert_before ActionDispatch::Executor, CampaignElevator
+    config.middleware.insert_after ActionDispatch::Executor, CampaignElevator
 
     # Please, add to the `ignore` list any other `lib` subdirectionaries that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
