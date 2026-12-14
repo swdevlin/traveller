@@ -72,22 +72,23 @@ json.hydrographics do
   json.code        hydro_code
   json.description StellarObjectsHelper::HYDROGRAPHICS_DESCRIPTIONS[hydro_code]
   json.percentage  stellar_object.hydrographics_percentage
+  # Each key is set even when empty, so the raw stored values (already written above, snake_cased) are replaced and a
+  # row converted by the backfill reads the same as one that isn't yet.
   hyd = stellar_object.hydrographics
-  if hyd&.wet? && hyd.liquid.present?
-    json.liquid do
-      json.label 'Liquid'
-      json.value hyd.liquid_label
-    end
-  end
-  json.geography hyd&.wet? ? hyd.geography : nil
-  json.previousLiquid hyd&.previous_liquid
+  wet = hyd&.wet?
+  json.liquid(wet && hyd.liquid.present? ? { label: 'Liquid', value: hyd.liquid_label } : nil)
+  json.previous_liquid hyd&.previous_liquid
+  json.geography wet ? hyd.geography : nil
   if hyd&.distribution.present?
     json.distribution do
       json.label       'Distribution'
       json.code        hyd.distribution_roll
+      json.roll        hyd.distribution_roll
       json.description hyd.distribution_description
       json.effect      hyd.distribution_effect
     end
+  else
+    json.distribution nil
   end
 end
 

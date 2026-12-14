@@ -52,8 +52,12 @@
         `composition`, `characteristic`), `description`,
         `survival_requirement` and, for tainted atmospheres, `taint_detail`
         with `severity` and `persistence`.
-      - `hydrographics`: `code`, `description`, `percentage`, and where known
-        `liquid` and `distribution`.
+      - `hydrographics`: `code`, `description`, `percentage`, `liquid`
+        (`label`, `value`; the value names a replaced liquid, e.g. "Molten
+        Sodium (was Water)"), `previous_liquid`, `geography` (`ocean` or
+        `land`) and `distribution` (`label`, `code`, `roll`, `description`,
+        `effect`). `liquid`, `geography` and `distribution` are null when the
+        code is 0.
       - `population`: `code`, `range`, and where known `census_population`,
         `concentration_rating`, `urbanization_percentage`, `major_cities`,
         `major_city_population` and `cities`. Moons, terrestrial planets and
