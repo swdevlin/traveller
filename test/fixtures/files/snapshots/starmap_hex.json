@@ -518,7 +518,11 @@
           "atmosphere": {},
           "hydrographics": {
             "code": null,
-            "percentage": null
+            "distribution": null,
+            "geography": null,
+            "liquid": null,
+            "percentage": null,
+            "previousLiquid": null
           },
           "city_count": 0,
           "planetoid_count": 2,
@@ -555,7 +559,11 @@
           "atmosphere": {},
           "hydrographics": {
             "code": null,
-            "percentage": null
+            "distribution": null,
+            "geography": null,
+            "liquid": null,
+            "percentage": null,
+            "previousLiquid": null
           },
           "city_count": 0,
           "rings": []
@@ -591,7 +599,11 @@
           "atmosphere": {},
           "hydrographics": {
             "code": null,
-            "percentage": null
+            "distribution": null,
+            "geography": null,
+            "liquid": null,
+            "percentage": null,
+            "previousLiquid": null
           },
           "city_count": 0,
           "rings": []

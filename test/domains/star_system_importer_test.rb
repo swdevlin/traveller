@@ -122,18 +122,25 @@ class StarSystemImporterTest < ActiveSupport::TestCase
   end
 
   test 'hydrographics are stored in the generator layout' do
-    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_complete.json')))
+    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_nested.json')))
     star_system = @importer.import!(@parsec, data)
 
-    world = star_system.stellar_objects.find_by!(orbit_sequence: 'Aa II')
+    world = StellarObject.where(star_system_id: star_system.id).find_by!(orbit_sequence: 'Aa VI')
     assert_equal({ 'roll' => 6, 'description' => 'Slightly Skewed',
                    'effect' => 'Roughly 60-70% of surface coverage is in major bodies' },
                  world.data.dig('hydrographics', 'distribution'))
     assert_equal 'ocean', world.data.dig('hydrographics', 'geography')
+  end
 
-    dry = star_system.stellar_objects.find_by!(orbit_sequence: 'Aa IV')
-    assert_nil dry.data.dig('hydrographics', 'distribution')
-    assert_nil dry.data.dig('hydrographics', 'geography')
+  test 'a dry world is stored with no distribution or geography' do
+    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_moon_main_world.json')))
+    star_system = @importer.import!(@parsec, data)
+
+    hydrographics = star_system.main_world.data['hydrographics']
+    assert_equal 0, hydrographics['code']
+    assert hydrographics.key?('distribution')
+    assert_nil hydrographics['distribution']
+    assert_nil hydrographics['geography']
   end
 
   test 'moon is set as main world when mainWorldOrbitSequence matches a moon' do

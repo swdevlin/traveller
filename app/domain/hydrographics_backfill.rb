@@ -21,7 +21,7 @@ class HydrographicsBackfill
     totals = { scanned: 0, converted: 0 }
     last_id = 0
     loop do
-      row = connection.select_one(batch_sql(last_id))
+      row = run_batch(last_id)
       break if row['last_id'].nil?
 
       last_id = row['last_id']
@@ -35,6 +35,14 @@ class HydrographicsBackfill
   private
 
   def connection = ActiveRecord::Base.connection
+
+  # The statement writes, so it must not be answered from the query cache (an identical batch would return the
+  # previous run's counts), and the cache is cleared after it so later reads see the converted rows.
+  def run_batch(last_id)
+    connection.uncached { connection.select_one(batch_sql(last_id)) }
+  ensure
+    connection.clear_query_cache
+  end
 
   # src: the next batch of rows with hydrographics. conv: each block in the new layout. upd: writes only the rows
   # that change, and skips any whose hydrographics were saved by the app since src read them (Postgres re-checks the
