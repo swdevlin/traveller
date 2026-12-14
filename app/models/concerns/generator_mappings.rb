@@ -228,6 +228,8 @@ module GeneratorMappings
     end
 
     mapped = self.class.mapped_data_from_generator(payload)
+    # Keep the stored hydrographics in the canonical generator layout (distribution is { roll, description, effect }).
+    mapped['hydrographics'] = Hydrographics.from_hash(mapped['hydrographics'])&.to_h if mapped.key?('hydrographics')
 
     self.diameter = payload['diameter']
     self.eccentricity = payload['eccentricity']

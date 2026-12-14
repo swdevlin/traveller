@@ -20,7 +20,9 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     @world.atmosphere = { 'code' => 6, 'bar' => 1.042, 'composition' => 'Nitrogen 71%, Oxygen 28%, others 1%',
                           'gases' => [{ 'gas' => 'Nitrogen', 'percentage' => 71 },
                                       { 'gas' => 'Oxygen', 'percentage' => 28 }], 'taint' => { 'code' => '' } }
-    @world.hydrographics = { 'code' => 6, 'liquid' => 'Water', 'percentage' => 62, 'distribution' => 5 }
+    @world.hydrographics = { 'code' => 6, 'liquid' => 'Water', 'percentage' => 62, 'geography' => 'ocean',
+                             'distribution' => { 'roll' => 5, 'description' => 'Mixed', 'effect' => 'Mix of major and minor bodies' },
+                             'previousLiquid' => nil }
     @world.save!(validate: false)
     OrbitSequenceAssigner.new(@system).assign!
   end

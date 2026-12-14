@@ -202,8 +202,10 @@
           "hydrographics": {
             "code": null,
             "distribution": null,
+            "geography": null,
             "liquid": null,
-            "percentage": null
+            "percentage": null,
+            "previousLiquid": null
           },
           "city_count": 0,
           "rings": []
@@ -291,8 +293,10 @@
               "hydrographics": {
                 "code": null,
                 "distribution": null,
+                "geography": null,
                 "liquid": null,
-                "percentage": null
+                "percentage": null,
+                "previousLiquid": null
               },
               "city_count": 0,
               "rings": []
@@ -380,8 +384,10 @@
                   "hydrographics": {
                     "code": null,
                     "distribution": null,
+                    "geography": null,
                     "liquid": null,
-                    "percentage": null
+                    "percentage": null,
+                    "previousLiquid": null
                   },
                   "city_count": 0,
                   "rings": []
@@ -474,8 +480,10 @@
           "hydrographics": {
             "code": null,
             "distribution": null,
+            "geography": null,
             "liquid": null,
-            "percentage": null
+            "percentage": null,
+            "previousLiquid": null
           },
           "city_count": 2,
           "rings": []

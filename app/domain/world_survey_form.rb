@@ -507,8 +507,8 @@ class WorldSurveyForm
     return [] if hydrographics&.code.nil?
 
     [['Coverage', helpers.hydrographics_coverage(hydrographics)],
-     ['Liquid', hydrographics.liquid],
-     ['Distribution', helpers.hydrographics_distribution_description(hydrographics.distribution), 2],
+     ['Liquid', hydrographics.wet? ? hydrographics.liquid_label : nil],
+     ['Distribution', hydrographics.distribution_description, 2],
      ['Ice caps', ice_cap_text, 2]]
   end
 

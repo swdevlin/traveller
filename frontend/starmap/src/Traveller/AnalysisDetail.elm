@@ -194,6 +194,7 @@ type alias AnalyisDetailPlanetoidData =
         { percentage : String
         , liquid : String
         , surfaceDistribution : String
+        , geography : String
         }
     , life :
         { biomass : String
@@ -1670,6 +1671,12 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                           else
                             none
                         , textDisplay "Surface Distribution" <| show 33 data.hydrographics.surfaceDistribution
+                        , if data.hydrographics.geography /= "" then
+                            -- shares the distribution's reveal slot so the later slot indices stay put
+                            textDisplay "Geography" <| show 33 data.hydrographics.geography
+
+                          else
+                            none
                         ]
 
                 "pop" ->
@@ -2670,6 +2677,12 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                           else
                             none
                         , textDisplay "Surface Distribution" <| show 30 pd.hydrographics.surfaceDistribution
+                        , if pd.hydrographics.geography /= "" then
+                            -- shares the distribution's reveal slot so the later slot indices stay put
+                            textDisplay "Geography" <| show 30 pd.hydrographics.geography
+
+                          else
+                            none
                         ]
 
                 "pop" ->

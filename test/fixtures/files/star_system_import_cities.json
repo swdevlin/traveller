@@ -46,7 +46,13 @@
         "effectiveHZCODeviation": 0,
         "buildLog": [],
         "atmosphere": { "code": 6 },
-        "hydrographics": { "code": 5 },
+        "hydrographics": {
+          "code": 5,
+          "distribution": null,
+          "geography": "ocean",
+          "liquid": "",
+          "previousLiquid": null
+        },
         "population": {
           "code": 8,
           "concentrationRating": 6,
@@ -72,7 +78,13 @@
             "effectiveHZCODeviation": 0,
             "buildLog": [],
             "atmosphere": { "code": 0 },
-            "hydrographics": { "code": 0 },
+            "hydrographics": {
+              "code": 0,
+              "distribution": null,
+              "geography": null,
+              "liquid": "",
+              "previousLiquid": null
+            },
             "population": {
               "code": 4,
               "majorCityPopulations": [40000, 10000]

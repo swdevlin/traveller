@@ -465,24 +465,15 @@ module StellarObjectsHelper
     end
   end
 
-  HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS = {
-    0 => 'Extremely Dispersed',
-    1 => 'Very Dispersed',
-    2 => 'Dispersed',
-    3 => 'Scattered',
-    4 => 'Slightly Scattered',
-    5 => 'Mixed',
-    6 => 'Slightly Skewed',
-    7 => 'Skewed',
-    8 => 'Concentrated',
-    9 => 'Very Concentrated',
-    10 => 'Extremely Concentrated'
-  }.freeze
+  HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS = Hydrographics::DISTRIBUTIONS.transform_values { |entry| entry[:description] }.freeze
 
-  def hydrographics_distribution_description(code)
-    return if code.blank?
+  # The generator's geography: the liquid surrounds the land (World Ocean) or the land surrounds the liquid (World Continent).
+  HYDROGRAPHICS_GEOGRAPHY_LABELS = { 'ocean' => 'World Ocean', 'land' => 'World Continent' }.freeze
 
-    HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS[code]
+  def hydrographics_geography_label(geography)
+    return if geography.blank?
+
+    HYDROGRAPHICS_GEOGRAPHY_LABELS.fetch(geography, geography.capitalize)
   end
 
   TAINT_SEVERITY_DESCRIPTIONS = {

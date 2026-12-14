@@ -1010,6 +1010,7 @@ type alias Hydrographics =
     , distribution : Maybe Int
     , liquid : Maybe String
     , percentage : Maybe Float
+    , geography : Maybe String
     }
 
 
@@ -1028,6 +1029,7 @@ codecHydrographics =
                 )
             )
         |> Codec.optionalNullableField "percentage" .percentage Codec.float
+        |> Codec.optionalNullableField "geography" .geography Codec.string
         |> Codec.buildObject
 
 
@@ -1046,6 +1048,7 @@ codecDistribution =
             (JsDecode.oneOf
                 [ JsDecode.int
                 , JsDecode.field "code" JsDecode.int
+                , JsDecode.field "roll" JsDecode.int
                 ]
             )
         )

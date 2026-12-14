@@ -7,15 +7,21 @@
                label: 'Hydrographics',
                value: safe_join([tag.span(HexDigit.hex_digit(hydro_code), class: 'identifier-sm'), hydrographics_coverage(hydrographics)], ' '),
                value_wrap_class: 'flex flex-wrap items-center gap-2' %>
-    <%= render 'application/data_block',
-               label: 'Liquid',
-               value: hydrographics.liquid,
-               value_wrap_class: 'flex flex-wrap items-center gap-2' %>
+    <% if hydrographics.wet? %>
+      <%= render 'application/data_block',
+                 label: 'Liquid',
+                 value: hydrographics.liquid_label,
+                 value_wrap_class: 'flex flex-wrap items-center gap-2' %>
+    <% end %>
+    <% if hydrographics.geography.present? %>
+      <%= render 'application/data_block', label: 'Geography', value: hydrographics_geography_label(hydrographics.geography) %>
+    <% end %>
     <% if hydrographics.distribution.present? %>
       <%= render 'application/data_block',
                  label: 'Distribution',
-                 value: safe_join([tag.span(HexDigit.hex_digit(hydrographics.distribution), class: 'identifier-sm'), hydrographics_distribution_description(hydrographics.distribution)], ' '),
+                 value: safe_join([tag.span(HexDigit.hex_digit(hydrographics.distribution_roll), class: 'identifier-sm'), hydrographics.distribution_description], ' '),
                  value_wrap_class: 'flex flex-wrap items-center gap-2' %>
+      <%= render 'application/data_block', label: 'Distribution Effect', value: hydrographics.distribution_effect %>
     <% end %>
   <% else %>
     <div class="text-fg-muted text-sm col-span-full">No hydrographic data recorded.</div>

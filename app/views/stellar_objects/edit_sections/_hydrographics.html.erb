@@ -15,6 +15,22 @@
                       class: 'edit-base w-full sm:max-w-xl' %>
 <% end %>
 
+<%= render 'application/edit_field', form: form, attribute: :hydrographics_previous_liquid, field_label: 'Previous Liquid' do %>
+  <%= form.text_field :hydrographics_previous_liquid,
+                      value: stellar_object.hydrographics_previous_liquid,
+                      class: 'edit-base w-full sm:max-w-xl' %>
+<% end %>
+
+<%= render 'application/edit_field', form: form, attribute: :hydrographics_geography, field_label: 'Geography' do %>
+  <%= form.select :hydrographics_geography,
+                  options_for_select(
+                    Hydrographics::GEOGRAPHIES.map { |g| [hydrographics_geography_label(g), g] },
+                    stellar_object.hydrographics_geography
+                  ),
+                  { include_blank: 'Select geography' },
+                  class: 'edit-base' %>
+<% end %>
+
 <%= render 'application/edit_field', form: form, attribute: :hydrographics_distribution, field_label: 'Distribution' do %>
   <%= form.select :hydrographics_distribution,
                   options_for_select(

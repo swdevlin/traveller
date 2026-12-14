@@ -87,7 +87,7 @@ import Traveller.HexGeometry
         )
 import Traveller.HighlightRule as HighlightRule
 import Traveller.HighlightRuleEditor as HighlightRuleEditor
-import Traveller.Hydrographics exposing (hydrographicsCoverageDescription, surfaceDistributionDescription)
+import Traveller.Hydrographics exposing (geographyDescription, hydrographicsCoverageDescription, surfaceDistributionDescription)
 import Traveller.JumpRouteLayer as JumpRouteLayer
 import Traveller.JumpLogDisplay as JumpLogDisplay
 import Traveller.JumpLogPanel as JumpLogPanel
@@ -10834,6 +10834,10 @@ update msg ( time, model ) =
                                             pdata.hydrographics
                                                 |> Maybe.map (.distribution >> surfaceDistributionDescription)
                                                 |> Maybe.withDefault "N/A"
+                                        , geography =
+                                            pdata.hydrographics
+                                                |> Maybe.andThen .geography
+                                                |> geographyDescription
                                         }
                                     , life =
                                         { biomass = biomassDescription pdata.biomassRating
@@ -11185,6 +11189,10 @@ update msg ( time, model ) =
                                     pdata.hydrographics
                                         |> Maybe.map (.distribution >> surfaceDistributionDescription)
                                         |> Maybe.withDefault "N/A"
+                                , geography =
+                                    pdata.hydrographics
+                                        |> Maybe.andThen .geography
+                                        |> geographyDescription
                                 }
                             , life =
                                 { biomass = biomassDescription pdata.biomassRating

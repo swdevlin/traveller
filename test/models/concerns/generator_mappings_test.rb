@@ -28,4 +28,27 @@ class GeneratorMappingsTest < ActiveSupport::TestCase
     assert_equal 2, tl['air']
     assert_equal 3, tl['energy']
   end
+
+  test 'generator hydrographics are stored in the generator layout' do
+    planet = TerrestrialPlanet.new
+    block = { 'code' => 7, 'percentage' => 73, 'geography' => 'ocean', 'liquid' => 'Water', 'previousLiquid' => nil,
+              'distribution' => { 'roll' => 6, 'description' => 'Slightly Skewed',
+                                  'effect' => 'Roughly 60-70% of surface coverage is in major bodies' } }
+
+    planet.assign_data_from_generator({ 'orbit' => 2.0, 'au' => 1.0, 'hydrographics' => block })
+
+    assert_equal block, planet.data['hydrographics']
+    assert_equal 6, planet.hydrographics_distribution
+  end
+
+  test 'generator hydrographics on a dry world store no distribution' do
+    planet = TerrestrialPlanet.new
+    block = { 'code' => 0, 'percentage' => 0, 'distribution' => nil, 'geography' => nil,
+              'liquid' => 'Water', 'previousLiquid' => nil }
+
+    planet.assign_data_from_generator({ 'orbit' => 2.0, 'au' => 1.0, 'hydrographics' => block })
+
+    assert_equal block, planet.data['hydrographics']
+    assert_nil planet.hydrographics_distribution
+  end
 end

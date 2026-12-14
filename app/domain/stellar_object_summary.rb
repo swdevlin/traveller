@@ -19,7 +19,7 @@ class StellarObjectSummary
   ].freeze
 
   ATMOSPHERE_KEYS = %w[code taint bar density].freeze
-  HYDROGRAPHICS_KEYS = %w[code distribution liquid percentage].freeze
+  HYDROGRAPHICS_KEYS = %w[code distribution geography liquid percentage previousLiquid].freeze
 
   # `render_context` carries the system's city and planetoid counts, worked out once for all bodies.
   def self.from_record(body, campaign:, render_context:)
@@ -44,15 +44,15 @@ class StellarObjectSummary
     atmosphere = data['atmosphere'].is_a?(Hash) ? data['atmosphere'] : {}
     summary['atmosphere'] = atmosphere.merge(body.atmosphere&.to_h || {}).slice(*ATMOSPHERE_KEYS)
 
-    hydrographics = data['hydrographics'].is_a?(Hash) ? data['hydrographics'] : {}
-    hydrographics = hydrographics.merge('code' => body.hydrographics_code, 'percentage' => body.hydrographics_percentage)
-    liquid = body.hydrographics_liquid
-    hydrographics['liquid'] = { 'label' => 'Liquid', 'value' => liquid } if liquid.present?
-    distribution = body.hydrographics_distribution
-    if distribution.present?
-      hydrographics['distribution'] = { 'label' => 'Distribution', 'code' => distribution,
-                                        'description' => StellarObjectsHelper::HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS[distribution] }
-    end
+    # Every key is always present: the starmap's decoder requires `code` and `distribution`.
+    hyd = body.hydrographics || Hydrographics.new
+    stored = hyd.to_h
+    hydrographics = stored.merge(
+      'liquid' => hyd.wet? && hyd.liquid.present? ? { 'label' => 'Liquid', 'value' => hyd.liquid_label } : nil,
+      'distribution' => stored['distribution'] && { 'label' => 'Distribution', 'code' => hyd.distribution_roll,
+                                                   'description' => hyd.distribution_description,
+                                                   'effect' => hyd.distribution_effect }
+    )
     summary['hydrographics'] = hydrographics.slice(*HYDROGRAPHICS_KEYS)
   end
 

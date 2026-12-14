@@ -1,4 +1,4 @@
-module Traveller.Hydrographics exposing (StellarHydrographics, codec, hydrographicsCoverageDescription, hydrographicsPercentageDescription, surfaceDistributionDescription)
+module Traveller.Hydrographics exposing (StellarHydrographics, codec, geographyDescription, hydrographicsCoverageDescription, hydrographicsPercentageDescription, surfaceDistributionDescription)
 
 import Codec exposing (Codec)
 import Json.Decode as JsDecode
@@ -28,6 +28,7 @@ codec =
                     (JsDecode.oneOf
                         [ JsDecode.int
                         , JsDecode.field "code" JsDecode.int
+                        , JsDecode.field "roll" JsDecode.int
                         ]
                     )
                 )
@@ -91,3 +92,21 @@ surfaceDistributionDescription code =
 
         Just _ ->
             "Unknown surface distribution code"
+
+
+{-| "ocean": the liquid surrounds the land (World Ocean); "land": the land surrounds the liquid (World Continent).
+-}
+geographyDescription : Maybe String -> String
+geographyDescription geography =
+    case geography of
+        Just "ocean" ->
+            "World Ocean"
+
+        Just "land" ->
+            "World Continent"
+
+        Just other ->
+            other
+
+        Nothing ->
+            ""

@@ -283,9 +283,11 @@ class MarkdownPresenterBase
     coverage = HYDROGRAPHICS_DESCRIPTIONS[hyd.code]
     coverage = "#{hyd.percentage.round(1).to_s.delete_suffix('.0')}%" if hyd.percentage.present?
     rows = [['Hydrographics', "#{hyd.code} — #{coverage}"]]
-    rows << ['Liquid', hyd.liquid] if hyd.liquid.present?
+    rows << ['Liquid', hyd.liquid_label] if hyd.wet? && hyd.liquid.present?
+    rows << ['Geography', StellarObjectsHelper::HYDROGRAPHICS_GEOGRAPHY_LABELS.fetch(hyd.geography, hyd.geography.capitalize)] if hyd.geography.present?
     if hyd.distribution
-      rows << ['Distribution', "#{hyd.distribution} — #{HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS[hyd.distribution]}"]
+      rows << ['Distribution', "#{hyd.distribution_roll} — #{hyd.distribution_description}"]
+      rows << ['Distribution Effect', hyd.distribution_effect] if hyd.distribution_effect.present?
     end
     rows.concat(ice_cap_rows)
     table_section('Hydrographics', rows)

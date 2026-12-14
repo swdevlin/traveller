@@ -121,6 +121,21 @@ class StarSystemImporterTest < ActiveSupport::TestCase
     assert_equal primary.companion.orbiting, primary
   end
 
+  test 'hydrographics are stored in the generator layout' do
+    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_complete.json')))
+    star_system = @importer.import!(@parsec, data)
+
+    world = star_system.stellar_objects.find_by!(orbit_sequence: 'Aa II')
+    assert_equal({ 'roll' => 6, 'description' => 'Slightly Skewed',
+                   'effect' => 'Roughly 60-70% of surface coverage is in major bodies' },
+                 world.data.dig('hydrographics', 'distribution'))
+    assert_equal 'ocean', world.data.dig('hydrographics', 'geography')
+
+    dry = star_system.stellar_objects.find_by!(orbit_sequence: 'Aa IV')
+    assert_nil dry.data.dig('hydrographics', 'distribution')
+    assert_nil dry.data.dig('hydrographics', 'geography')
+  end
+
   test 'moon is set as main world when mainWorldOrbitSequence matches a moon' do
     data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_moon_main_world.json')))
     star_system = @importer.import!(@parsec, data)

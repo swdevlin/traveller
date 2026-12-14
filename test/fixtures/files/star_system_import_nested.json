@@ -94,7 +94,10 @@
         },
         "hydrographics": {
           "code": 5,
-          "distribution": 6
+          "distribution": {"roll": 6, "description": "Slightly Skewed", "effect": "Roughly 60-70% of surface coverage is in major bodies"},
+          "geography": "ocean",
+          "liquid": "",
+          "previousLiquid": null
         },
         "population": {
           "code": 0,
@@ -197,7 +200,10 @@
             },
             "hydrographics": {
               "code": 5,
-              "distribution": 10
+              "distribution": {"roll": 10, "description": "Extremely Concentrated", "effect": "Single very large major body: 95% or more of body coverage is in one body"},
+              "geography": "ocean",
+              "liquid": "",
+              "previousLiquid": null
             },
             "population": {
               "code": 0,
@@ -312,7 +318,10 @@
     },
     "hydrographics": {
       "code": 1,
-      "distribution": 6
+      "distribution": {"roll": 6, "description": "Slightly Skewed", "effect": "Roughly 60-70% of surface coverage is in major bodies"},
+      "geography": "ocean",
+      "liquid": "",
+      "previousLiquid": null
     },
     "population": {
       "code": 0,

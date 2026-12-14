@@ -72,18 +72,21 @@ json.hydrographics do
   json.code        hydro_code
   json.description StellarObjectsHelper::HYDROGRAPHICS_DESCRIPTIONS[hydro_code]
   json.percentage  stellar_object.hydrographics_percentage
-  if stellar_object.hydrographics_liquid.present?
+  hyd = stellar_object.hydrographics
+  if hyd&.wet? && hyd.liquid.present?
     json.liquid do
       json.label 'Liquid'
-      json.value stellar_object.hydrographics_liquid
+      json.value hyd.liquid_label
     end
   end
-  dist = stellar_object.hydrographics_distribution
-  if dist.present?
+  json.geography hyd&.wet? ? hyd.geography : nil
+  json.previousLiquid hyd&.previous_liquid
+  if hyd&.distribution.present?
     json.distribution do
       json.label       'Distribution'
-      json.code        dist
-      json.description StellarObjectsHelper::HYDROGRAPHICS_DISTRIBUTION_DESCRIPTIONS[dist]
+      json.code        hyd.distribution_roll
+      json.description hyd.distribution_description
+      json.effect      hyd.distribution_effect
     end
   end
 end

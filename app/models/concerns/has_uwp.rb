@@ -129,8 +129,10 @@ module HasUwp
 
   def hydrographics_code          = hydrographics&.code
   def hydrographics_liquid        = hydrographics&.liquid
-  def hydrographics_distribution  = hydrographics&.distribution
+  def hydrographics_distribution  = hydrographics&.distribution_roll
   def hydrographics_percentage    = hydrographics&.percentage
+  def hydrographics_geography     = hydrographics&.geography
+  def hydrographics_previous_liquid = hydrographics&.previous_liquid
 
   def hydrographics_code=(val)
     hyd = hydrographics || Hydrographics.new
@@ -149,7 +151,19 @@ module HasUwp
 
   def hydrographics_distribution=(val)
     hyd = hydrographics || Hydrographics.new
-    hyd.distribution = val.present? ? val.to_i : nil
+    hyd.distribution_roll = val.present? ? val.to_i : nil
+    self.hydrographics = hyd
+  end
+
+  def hydrographics_geography=(val)
+    hyd = hydrographics || Hydrographics.new
+    hyd.geography = val.presence
+    self.hydrographics = hyd
+  end
+
+  def hydrographics_previous_liquid=(val)
+    hyd = hydrographics || Hydrographics.new
+    hyd.previous_liquid = val.presence
     self.hydrographics = hyd
   end
 
@@ -535,6 +549,7 @@ module HasUwp
         :atmosphere_taint_code, :atmosphere_taint_severity, :atmosphere_taint_persistence,
         :atmosphere_hazard_code,
         :hydrographics_code, :hydrographics_liquid, :hydrographics_distribution,
+        :hydrographics_geography, :hydrographics_previous_liquid,
         :population_code, :census_population, :population_concentration_rating, :population_urbanization_percentage,
         :population_major_cities, :scale_city_populations,
         *CULTURE_TRAIT_DATA.map { |trait| trait[:getter] },
