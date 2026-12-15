@@ -403,7 +403,7 @@ GEM
     regexp_parser (2.13.4)
     reline (0.7.0)
       io-console (~> 0.5)
-    rexml (3.4.7)
+    rexml (3.4.8)
     ros-apartment (3.4.4)
       activerecord (>= 7.0.0, < 8.2)
       activesupport (>= 7.0.0, < 8.2)
@@ -413,7 +413,7 @@ GEM
     ros-apartment-activejob (1.0.1)
       activesupport
       ros-apartment
-    rss (0.3.3)
+    rss (0.3.4)
       rexml
     rubocop (1.91.0)
       json (>= 2.3)
@@ -767,10 +767,10 @@ CHECKSUMS
   refract (1.1.0) sha256=ee3b9627e39f7692831101e2fedd73e0d09a592ff5d5c05f171d14211fc7a9c7
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
   reline (0.7.0) sha256=5b012d8e55dbf9d450f12bde2cf7d15ff546ae80b3f8f3b30e570d431815583d
-  rexml (3.4.7) sha256=b54f660eccf6bde386725e01292b2e9552d522a14750021034656444b8f31618
+  rexml (3.4.8) sha256=bea035564803d2b68ec88d389c0adfc04f425ce1367b10e50b6eda70622ad5ee
   ros-apartment (3.4.4) sha256=fd4d62cb771d80cb690662c229898b658c9fbb2ce5418f314e37e1f16b2aeeff
   ros-apartment-activejob (1.0.1) sha256=3d21b280093eecb9e089c85927cf6a48d66d3ea702dd62816c2ff0be202210db
-  rss (0.3.3) sha256=37ef1ec4d691d67edbe92159079a4e89a0965e6a6b32246009ae3d734d12d1ab
+  rss (0.3.4) sha256=8fdd8622eda0a133c9f5cce9023d6c768c15c2800ac78d418979d18abe650fac
   rubocop (1.91.0) sha256=9c82b7bf391c5d7e3798c5b9996e22a1fe3bd7468e351dfdeb96140c058296d0
   rubocop-ast (1.51.0) sha256=0ec311e36b191b3872d909078a35274e962ae97dbce64be6812d145ca59acfcb
   rubocop-performance (1.26.1) sha256=cd19b936ff196df85829d264b522fd4f98b6c89ad271fa52744a8c11b8f71834
