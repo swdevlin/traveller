@@ -118,4 +118,4 @@ gem 'faultline', git: 'https://github.com/dlt/faultline.git', ref: '711362c44b14
 
 gem 'rss'
 
-gem 'openapi_first', '~> 4.5', group: :test
+gem 'openapi_first', '~> 4.6', group: :test
