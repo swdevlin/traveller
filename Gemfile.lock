@@ -296,7 +296,7 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
-    openapi_first (4.5.1)
+    openapi_first (4.6.0)
       drb (~> 2.0)
       hana (~> 1.3)
       json_schemer (>= 2.1, < 3.0)
@@ -581,7 +581,7 @@ DEPENDENCIES
   jbuilder
   kamal
   mission_control-jobs
-  openapi_first (~> 4.5)
+  openapi_first (~> 4.6)
   overcommit
   pagy
   pg
@@ -726,7 +726,7 @@ CHECKSUMS
   nokogiri (1.19.7-x64-mingw-ucrt) sha256=9ab6ea96ab479a5ff391196de73b5abf660926ea7e4c57cb1f35adf754f1d066
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
-  openapi_first (4.5.1) sha256=f63dad286a868d9dfbb78412d62e2da001bae7461020e1409a7c9ee367455221
+  openapi_first (4.6.0) sha256=1d51b36875b336f00afb256fa93fecafad6a2f4f2c6328bfa776c413abd0abaf
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   overcommit (0.76.0) sha256=199e992e54c9b5447f2a2f0737e6b1af2a381c4261767249aa88a6e076c27c60
   pagy (43.8.9) sha256=fe8545b54417d6e344b02bf1ef62cee7597987b551f724e547fa465a96394457
