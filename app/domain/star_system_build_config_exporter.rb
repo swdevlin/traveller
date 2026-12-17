@@ -17,6 +17,7 @@ class StarSystemBuildConfigExporter
     config['name']        = @star_system.name            if @star_system.name.present?
     config['allegiance']  = @star_system.allegiance.code if @star_system.allegiance
     config['surveyIndex'] = @star_system.survey_index    if @star_system.survey_index.present?
+    config[StellarTidalLocking::YAML_KEY] = tidal_locking
 
     bases = @star_system.facilities.map(&:code)
     config['bases'] = bases if bases.any?
@@ -35,6 +36,11 @@ class StarSystemBuildConfigExporter
   end
 
   private
+
+  # The containing sector's effective directive, so the export carries the policy with it.
+  def tidal_locking
+    @star_system.parsec&.sector&.effective_stellar_tidal_locking || StellarTidalLocking::GENERATOR_DEFAULT
+  end
 
   def build_rogues
     @star_system.parsec.rogues.filter_map { |rogue| export_rogue(rogue) }

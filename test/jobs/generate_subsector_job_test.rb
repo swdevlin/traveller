@@ -380,4 +380,67 @@ class GenerateSubsectorJobTest < ActiveJob::TestCase
       GenerateSubsectorJob.perform_now(@subsector.id, definition)
     end
   end
+
+  # stellarTidalLocking
+
+  def generate_with_tidal_locking(definition)
+    system_parsec = create_parsec(5, 2)
+    system = JSON.parse(file_fixture('star_system_import_minimal.json').read).merge('x' => 5, 'y' => 2)
+    posted = nil
+    stub_subsector_generator([system]) { |req| posted = JSON.parse(req.body) }
+    # TravellerMap sectors import jump routes after generation; there are none to import here.
+    stub_request(:get, %r{\Ahttps://travellermap\.com/api/metadata}).to_return(status: 200, body: '{}')
+
+    GenerateSubsectorJob.perform_now(@subsector.id, definition)
+
+    assert_not_nil system_parsec.star_systems.sole
+    posted
+  end
+
+  test 'injects the TravellerMap sector default for stellarTidalLocking when the config omits it' do
+    @subsector.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+    definition = "type: STANDARD\nsystems:\n  - x: 5\n    y: 2\n"
+
+    posted = generate_with_tidal_locking(definition)
+
+    assert_equal 'excludeMainWorldAndOuterWorlds', posted['stellarTidalLocking']
+    assert_not posted['systems'].first.key?('stellarTidalLocking')
+    @subsector.reload
+    assert_equal definition, @subsector.build_log['build']
+    assert_equal 'excludeMainWorldAndOuterWorlds', @subsector.build_log['defaults']['stellarTidalLocking']
+  end
+
+  test 'injects unrestricted for a manual sector' do
+    @subsector.sector.update_columns(source: 'manual', stellar_tidal_locking: nil)
+
+    posted = generate_with_tidal_locking("type: STANDARD\nsystems:\n  - x: 5\n    y: 2\n")
+
+    assert_equal 'unrestricted', posted['stellarTidalLocking']
+  end
+
+  test 'injects the sector override rather than the source default' do
+    @subsector.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: 'disabled')
+
+    posted = generate_with_tidal_locking("type: STANDARD\nsystems:\n  - x: 5\n    y: 2\n")
+
+    assert_equal 'disabled', posted['stellarTidalLocking']
+  end
+
+  test 'an explicit unrestricted subsector value beats a restrictive sector and nested overrides are kept' do
+    @subsector.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+    definition = <<~YAML
+      type: STANDARD
+      stellarTidalLocking: unrestricted
+      systems:
+        - x: 5
+          y: 2
+          stellarTidalLocking: excludeMainWorld
+    YAML
+
+    posted = generate_with_tidal_locking(definition)
+
+    assert_equal 'unrestricted', posted['stellarTidalLocking']
+    assert_equal 'excludeMainWorld', posted['systems'].first['stellarTidalLocking']
+    assert_not @subsector.reload.build_log['defaults'].key?('stellarTidalLocking')
+  end
 end

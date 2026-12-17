@@ -1432,7 +1432,8 @@ CREATE TABLE public.sectors (
     y integer,
     language character varying,
     reference_url character varying,
-    referee_notes text
+    referee_notes text,
+    stellar_tidal_locking character varying
 );
 
 
@@ -4046,6 +4047,7 @@ ALTER TABLE ONLY public.jump_routes
 SET search_path TO "public", "shared_extensions";
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261217100000'),
 ('20261214100000'),
 ('20261124110000'),
 ('20261124100000'),

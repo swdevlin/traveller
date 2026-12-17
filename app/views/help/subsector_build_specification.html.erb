@@ -35,6 +35,7 @@ maxTechLevel:
 nativeTechLevel:
 allowCaptiveGovernment:
 limitedMainWorldEccentricity:
+stellarTidalLocking:
 exclude:
 required:
 systems:
@@ -112,6 +113,41 @@ populated:</code></pre>
                   always wins. Applies to every system in the subsector; an individual entry in
                   <span class="yaml-tag">required</span> or <span class="yaml-tag">systems</span> can
                   override this per system.</dd>
+              </div>
+
+              <div>
+                <dt>stellarTidalLocking</dt>
+                <dd>
+                  <p>Controls whether generation may synchronously (1:1) lock planets to their stars. Established
+                    Charted Space UWPs and trade codes predate the <cite>World Builder's Handbook</cite> tidal locking
+                    rules, and applying them retrospectively can give worlds very different climates from those the
+                    source data implies. Applies to stars of every spectral class.</p>
+                  <ul class='list-disc list-inside mt-2'>
+                    <li><span class="yaml-tag">unrestricted</span> — standard WBH rules</li>
+                    <li><span class="yaml-tag">excludeMainWorld</span> — the main world is never locked to its star</li>
+                    <li><span class="yaml-tag">excludeMainWorldAndOuterWorlds</span> — no world at or beyond the main
+                      world's orbit, around the same star, is locked to its star</li>
+                    <li><span class="yaml-tag">disabled</span> — no world in the system is locked to its star</li>
+                  </ul>
+                  <p class='mt-2'>Ordinary tidal braking, 3:2 stellar resonance, and locking between planets and their
+                    moons are unaffected.</p>
+                  <p class='mt-2'>Precedence, highest first: an individual entry in <span class="yaml-tag">required</span>
+                    or <span class="yaml-tag">systems</span>, then this subsector value, then the sector's
+                    Stellar Tidal Locking setting, then <span class="yaml-tag">unrestricted</span>. Systems placed at
+                    random, and entries that omit the property, inherit the subsector value. An explicit
+                    <span class="yaml-tag">unrestricted</span> overrides an inherited restriction; to inherit, leave
+                    the property out (<span class="yaml-tag">null</span> is not accepted).</p>
+                  <p class='mt-2'>When the sector has no setting of its own, TravellerMap sectors default to
+                    <span class="yaml-tag">excludeMainWorldAndOuterWorlds</span>; all other sectors default to
+                    <span class="yaml-tag">unrestricted</span>.</p>
+                  <pre><code>type: STANDARD
+stellarTidalLocking: excludeMainWorldAndOuterWorlds
+systems:
+  - x: 3
+    y: 5
+    name: Terminus
+    stellarTidalLocking: unrestricted</code></pre>
+                </dd>
               </div>
 
               <div>

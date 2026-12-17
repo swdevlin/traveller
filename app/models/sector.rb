@@ -6,6 +6,8 @@ class Sector < ApplicationRecord
   include HasWorldStatistics
   validates :x, :y, presence: true
   validates :language, inclusion: { in: -> { WordGenerator.languages.map(&:to_s) }, allow_blank: true }
+  validates :stellar_tidal_locking, inclusion: { in: StellarTidalLocking::VALUES }, allow_nil: true
+  normalizes :stellar_tidal_locking, with: -> { it.presence }
   has_many :subsectors, dependent: :destroy
   has_many :parsecs, dependent: :destroy
 
@@ -49,6 +51,15 @@ class Sector < ApplicationRecord
 
   def effective_language(campaign)
     language.presence || campaign.default_language.presence
+  end
+
+  # The stellarTidalLocking directive this sector's source implies when the referee has not chosen one.
+  def default_stellar_tidal_locking
+    StellarTidalLocking.default_for_source(source)
+  end
+
+  def effective_stellar_tidal_locking
+    stellar_tidal_locking || default_stellar_tidal_locking
   end
 
   def traveller_map_url

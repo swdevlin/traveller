@@ -128,6 +128,19 @@
       <% end %>
     </div>
 
+    <div>
+      <%= render 'application/edit_field', form: form, attribute: :stellar_tidal_locking, field_label: 'Stellar Tidal Locking' do %>
+        <%= form.select :stellar_tidal_locking,
+                        StellarTidalLocking.options,
+                        { include_blank: "Source default (#{StellarTidalLocking.label(sector.default_stellar_tidal_locking)})" },
+                        class: 'edit-base' %>
+        <p class='text-xs text-fg-muted mt-1'>
+          Controls whether generation may synchronously lock planets to their stars. Restrictions help preserve
+          established world characteristics. Satellite tidal locking and ordinary tidal braking are unaffected.
+        </p>
+      <% end %>
+    </div>
+
     <%= render 'application/records_fields', form: form, record: sector, wrapper_class: 'edit-row-notes', tour_step: 'sector-observations' %>
 
     <div class='pt-2 flex flex-row gap-2'>

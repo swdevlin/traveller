@@ -49,6 +49,7 @@ mainWorld:
   orbit:
   name:
 limitedMainWorldEccentricity:
+stellarTidalLocking:
 populated:
   type:
   allegiance:
@@ -170,6 +171,25 @@ rogues:</code></pre>
               three lowest rolls of the Eccentricity table (<cite>World Builder's Handbook, pg. 27</cite>),
               i.e. an eccentricity of 0.09 or less — unless that world already has an explicit
               <span class="yaml-tag">eccentricity</span> value set, which always wins.</dd>
+          </div>
+
+          <div>
+            <dt>stellarTidalLocking</dt>
+            <dd>
+              <p>Controls whether generation may synchronously (1:1) lock planets to their stars. One of
+                <span class="yaml-tag">unrestricted</span> (standard <cite>World Builder's Handbook</cite> rules),
+                <span class="yaml-tag">excludeMainWorld</span> (the main world is never locked to its star),
+                <span class="yaml-tag">excludeMainWorldAndOuterWorlds</span> (no world at or beyond the main world's
+                orbit, around the same star, is locked to its star) or <span class="yaml-tag">disabled</span>
+                (no world in the system is locked to its star). Applies to stars of every spectral class.</p>
+              <p class='mt-2'>Ordinary tidal braking, 3:2 stellar resonance, and locking between planets and their moons
+                are unaffected.</p>
+              <p class='mt-2'>When omitted, the system inherits the Stellar Tidal Locking setting of the sector it is
+                generated in: TravellerMap sectors default to
+                <span class="yaml-tag">excludeMainWorldAndOuterWorlds</span>, all other sectors to
+                <span class="yaml-tag">unrestricted</span>. An explicit value always wins;
+                <span class="yaml-tag">null</span> is not accepted.</p>
+            </dd>
           </div>
 
           <div>

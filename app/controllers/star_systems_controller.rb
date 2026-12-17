@@ -412,7 +412,7 @@ class StarSystemsController < ApplicationController
       },
       'primary' => primary
     }.merge(sophont_check_options).merge(max_tech_level_options).merge(native_tech_level_options).merge(realistic_star_distribution_options)
-      .merge(limited_main_world_eccentricity_options)
+      .merge(limited_main_world_eccentricity_options).merge(stellar_tidal_locking_options)
     result = generator_service.generate_star_system(build_config)
 
     unless result.success?
@@ -455,6 +455,7 @@ class StarSystemsController < ApplicationController
     config.reverse_merge!(native_tech_level_options)
     config.reverse_merge!(realistic_star_distribution_options)
     config.reverse_merge!(limited_main_world_eccentricity_options)
+    config.reverse_merge!(stellar_tidal_locking_options)
     result = generator_service.generate_star_system(config)
 
     unless result.success?
@@ -498,7 +499,7 @@ class StarSystemsController < ApplicationController
     build_config = {
       'name' => params['name']
     }.merge(sophont_check_options).merge(max_tech_level_options).merge(native_tech_level_options).merge(realistic_star_distribution_options)
-      .merge(limited_main_world_eccentricity_options)
+      .merge(limited_main_world_eccentricity_options).merge(stellar_tidal_locking_options)
     result = generator_service.generate_star_system(build_config)
 
     unless result.success?
@@ -538,7 +539,7 @@ class StarSystemsController < ApplicationController
         'counts'  => { 'gasGiants' => 0, 'planetoidBelts' => 0, 'terrestrialPlanets' => 0 },
         'primary' => primary
       }.merge(sophont_check_options).merge(max_tech_level_options).merge(native_tech_level_options).merge(realistic_star_distribution_options)
-        .merge(limited_main_world_eccentricity_options)
+        .merge(limited_main_world_eccentricity_options).merge(stellar_tidal_locking_options)
       result = generator_service.generate_star_system(config)
       result.success? ? [result.value, nil] : [nil, result.errors.to_sentence]
 
@@ -547,6 +548,7 @@ class StarSystemsController < ApplicationController
       config['populated'] = true if create_params['populated'] == '1'
       config.merge!(sophont_check_options).merge!(max_tech_level_options).merge!(native_tech_level_options).merge!(realistic_star_distribution_options)
       config.merge!(limited_main_world_eccentricity_options)
+      config.merge!(stellar_tidal_locking_options)
       result = generator_service.generate_star_system(config)
       result.success? ? [result.value, nil] : [nil, result.errors.to_sentence]
 
@@ -569,6 +571,7 @@ class StarSystemsController < ApplicationController
       config.reverse_merge!(native_tech_level_options)
       config.reverse_merge!(realistic_star_distribution_options)
       config.reverse_merge!(limited_main_world_eccentricity_options)
+      config.reverse_merge!(stellar_tidal_locking_options)
       result = generator_service.generate_star_system(config)
       result.success? ? [result.value, nil, config_bases] : [nil, result.errors.to_sentence, config_bases]
 
@@ -613,6 +616,13 @@ class StarSystemsController < ApplicationController
 
   def limited_main_world_eccentricity_options
     { 'limitedMainWorldEccentricity' => current_campaign.limited_main_world_eccentricity? }
+  end
+
+  # Inherited from the sector being generated into; a parsec outside any sector uses the generator default.
+  def stellar_tidal_locking_options
+    parsec = @parsec || @star_system&.parsec || Parsec.find_by(id: star_system_params[:parsec_id])
+    value = parsec&.sector&.effective_stellar_tidal_locking || StellarTidalLocking::GENERATOR_DEFAULT
+    { StellarTidalLocking::YAML_KEY => value }
   end
 
   def new_star_system_params

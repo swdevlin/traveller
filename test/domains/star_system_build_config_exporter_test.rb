@@ -109,6 +109,17 @@ class StarSystemBuildConfigExporterTest < ActiveSupport::TestCase
     assert_equal 'small moon', body['moons'].first['uwp']
   end
 
+  # ── stellarTidalLocking ─────────────────────────────────────────────────────
+
+  test 'exports the sector effective stellarTidalLocking' do
+    @parsec.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+    system = StarSystem.create!(parsec: @parsec, meta: {})
+
+    config = StarSystemBuildConfigExporter.new(system).export
+
+    assert_equal 'excludeMainWorldAndOuterWorlds', config['stellarTidalLocking']
+  end
+
   private
 
   def build_primary_star(star_system, type: 'G', subtype: 5, klass: 'V')

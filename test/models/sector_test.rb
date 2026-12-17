@@ -195,6 +195,49 @@ class SectorTest < ActiveSupport::TestCase
     assert_equal sector.id, message['sector_id']
   end
 
+  # stellar_tidal_locking
+
+  test 'TravellerMap sectors default to excludeMainWorldAndOuterWorlds' do
+    sector = sectors(:one)
+    sector.source = 'traveller_map'
+    sector.stellar_tidal_locking = nil
+
+    assert_equal StellarTidalLocking::EXCLUDE_MAIN_WORLD_AND_OUTER_WORLDS, sector.effective_stellar_tidal_locking
+  end
+
+  test 'manual and Deepnight sectors default to unrestricted' do
+    sector = sectors(:one)
+    sector.stellar_tidal_locking = nil
+
+    %w[manual deepnight].each do |source|
+      sector.source = source
+      assert_equal StellarTidalLocking::UNRESTRICTED, sector.effective_stellar_tidal_locking, source
+    end
+  end
+
+  test 'an explicit stellar_tidal_locking overrides the source default' do
+    sector = sectors(:one)
+    sector.source = 'traveller_map'
+    sector.stellar_tidal_locking = StellarTidalLocking::UNRESTRICTED
+
+    assert_equal StellarTidalLocking::UNRESTRICTED, sector.effective_stellar_tidal_locking
+  end
+
+  test 'a blank stellar_tidal_locking is stored as nil' do
+    sector = sectors(:one)
+    sector.update!(stellar_tidal_locking: '')
+
+    assert_nil sector.reload.stellar_tidal_locking
+  end
+
+  test 'rejects an unknown stellar_tidal_locking value' do
+    sector = sectors(:one)
+    sector.stellar_tidal_locking = 'sometimes'
+
+    assert_not sector.valid?
+    assert sector.errors[:stellar_tidal_locking].any?
+  end
+
   private
 
   def create_world(star:, name:, population_code:, tech_level_code: nil)

@@ -498,4 +498,23 @@ class SectorsControllerTest < AuthenticatedIntegrationTest
     assert_response :success
     assert_equal 'application/pdf', response.media_type
   end
+
+  test 'update stores and clears the stellar tidal locking override' do
+    patch sector_url(@sector), params: { sector: { stellar_tidal_locking: 'excludeMainWorld' } }
+    assert_redirected_to sector_url(@sector)
+    assert_equal 'excludeMainWorld', @sector.reload.stellar_tidal_locking
+
+    patch sector_url(@sector), params: { sector: { stellar_tidal_locking: '' } }
+    assert_nil @sector.reload.stellar_tidal_locking
+  end
+
+  test 'loading defaults keeps the stellar tidal locking override' do
+    sector = Sector.create!(name: 'Deepnight Sector', x: -10, y: -1, abbreviation: 'DN', skip_subsector_creation: true,
+                            stellar_tidal_locking: 'disabled')
+    Subsector.create!(sector: sector, name: 'Sub A', x: 1, y: 1)
+
+    post load_defaults_sector_url(sector)
+
+    assert_equal 'disabled', sector.reload.stellar_tidal_locking
+  end
 end

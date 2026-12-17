@@ -125,6 +125,11 @@
       </div>
       <% end %>
       <%= render 'application/data_block', label: 'Maps', value: maps_links %>
+
+      <% tidal_locking = StellarTidalLocking.label(@sector.effective_stellar_tidal_locking) %>
+      <%= render 'application/data_block',
+                 label: 'Stellar Tidal Locking',
+                 value: @sector.stellar_tidal_locking ? tidal_locking : "#{tidal_locking} (source default)" %>
     </div>
 
     <div>

@@ -21,6 +21,28 @@
           <dt class='font-semibold text-fg-bright'>Imperial Coordinates</dt>
           <dd class='mt-1 text-fg'>The sector&rsquo;s position in the Imperial grid. X increases coreward; Y increases spinward. Each sector occupies a unique X/Y position.</dd>
         </div>
+        <div>
+          <dt class='font-semibold text-fg-bright'>Stellar Tidal Locking</dt>
+          <dd class='mt-1 text-fg'>
+            <div class='space-y-2'>
+              <p>Controls whether generation may synchronously lock planets to their stars. Established Charted
+                Space worlds predate the <cite>World Builder&rsquo;s Handbook</cite> tidal locking rules, so
+                restrictions help preserve their established characteristics. Satellite tidal locking and ordinary
+                tidal braking are unaffected.</p>
+              <ul class='list-disc list-inside space-y-1'>
+                <li><span class='font-semibold text-fg-bright'>Unrestricted</span> &mdash; standard WBH rules.</li>
+                <li><span class='font-semibold text-fg-bright'>Exclude Main World</span> &mdash; the main world is never locked to its star.</li>
+                <li><span class='font-semibold text-fg-bright'>Exclude Main World and Outer Worlds</span> &mdash; no world at or beyond the main world&rsquo;s orbit, around the same star, is locked to its star.</li>
+                <li><span class='font-semibold text-fg-bright'>Disabled</span> &mdash; no world is locked to its star.</li>
+              </ul>
+              <p><span class='font-semibold text-fg-bright'>Source default</span> follows where the sector came
+                from: TravellerMap sectors use Exclude Main World and Outer Worlds; all others use Unrestricted.
+                Subsector and individual system build plans can override the sector with
+                <span class='font-mono text-fg-bright'>stellarTidalLocking</span>. Changing the setting affects
+                future generation only; existing systems are not altered.</p>
+            </div>
+          </dd>
+        </div>
         <%= render 'help/observations' %>
       </dl>
     </div>

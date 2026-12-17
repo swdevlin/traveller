@@ -1782,4 +1782,57 @@ class BuildConfigValidatorTest < ActiveSupport::TestCase
       assert_includes validator.errors.join, "#{uwp} cannot have moons"
     end
   end
+
+  # stellarTidalLocking
+
+  test 'stellarTidalLocking accepts every mode at every level' do
+    StellarTidalLocking::VALUES.each do |mode|
+      subsector = BuildConfigValidator.new(<<~YAML)
+        type: standard
+        stellarTidalLocking: #{mode}
+        systems:
+          - x: 1
+            y: 1
+            stellarTidalLocking: #{mode}
+      YAML
+      assert subsector.valid?, "Expected #{mode} valid but got errors: #{subsector.errors.inspect}"
+
+      required = BuildConfigValidator.new(<<~YAML)
+        type: standard
+        required:
+          - x: 2
+            y: 2
+            stellarTidalLocking: #{mode}
+      YAML
+      assert required.valid?, "Expected #{mode} valid but got errors: #{required.errors.inspect}"
+
+      system = BuildConfigValidator.new("name: Test System\nstellarTidalLocking: #{mode}\n")
+      assert system.valid_for_star_system?, "Expected #{mode} valid but got errors: #{system.errors.inspect}"
+    end
+  end
+
+  test 'stellarTidalLocking rejects an unknown string' do
+    validator = BuildConfigValidator.new("type: standard\nstellarTidalLocking: sometimes\n")
+    assert_not validator.valid?
+    assert_includes validator.errors.join, 'stellarTidalLocking'
+  end
+
+  test 'stellarTidalLocking rejects a boolean' do
+    validator = BuildConfigValidator.new("name: Test System\nstellarTidalLocking: true\n")
+    assert_not validator.valid_for_star_system?
+    assert_includes validator.errors.join, 'stellarTidalLocking'
+  end
+
+  test 'stellarTidalLocking rejects an explicit null on a system entry' do
+    yaml = <<~YAML
+      type: standard
+      systems:
+        - x: 1
+          y: 1
+          stellarTidalLocking:
+    YAML
+    validator = BuildConfigValidator.new(yaml)
+    assert_not validator.valid?
+    assert_includes validator.errors.join, 'stellarTidalLocking'
+  end
 end
