@@ -161,7 +161,7 @@
       </div>
 
       <div>
-        <p class=' font-semibold text-highlight-fg mb-2'>Physical Data</p>
+        <p class=' font-semibold text-highlight-fg mb-2'>Size and Mass</p>
         <dl class='space-y-5 '>
           <div>
             <dt class='font-semibold text-fg-bright'>Diameter</dt>
@@ -183,15 +183,36 @@
       </div>
 
       <div>
-        <p class=' font-semibold text-highlight-fg mb-2'>Environmental Data</p>
+        <p class=' font-semibold text-highlight-fg mb-2'>Temperature</p>
         <dl class='space-y-5 '>
           <div>
-            <dt class='font-semibold text-fg-bright'>Temperature</dt>
-            <dd class='mt-1 text-fg'>Mean surface temperature in °C, with the current temperature
-              at the body's real position in its orbit shown above it, and periapsis and apoapsis
-              temperature shown underneath when known — these diverge from the mean on eccentric
-              orbits, and are omitted for bodies generated before this breakdown existed.</dd>
+            <dt class='font-semibold text-fg-bright'>Current</dt>
+            <dd class='mt-1 text-fg'>Surface temperature in °C at the body's real position in its orbit.</dd>
           </div>
+          <div>
+            <dt class='font-semibold text-fg-bright'>Mean</dt>
+            <dd class='mt-1 text-fg'>Mean surface temperature in °C across the orbit.</dd>
+          </div>
+          <div>
+            <dt class='font-semibold text-fg-bright'>Periapsis / Apoapsis</dt>
+            <dd class='mt-1 text-fg'>Surface temperature in °C at the closest and furthest points of the orbit. These diverge
+              from the mean on eccentric orbits. Current, periapsis and apoapsis are omitted for bodies generated before
+              this breakdown existed.</dd>
+          </div>
+          <div>
+            <dt class='font-semibold text-fg-bright'>Albedo</dt>
+            <dd class='mt-1 text-fg'>Fraction of incident solar radiation reflected by the surface and atmosphere (0–1).</dd>
+          </div>
+          <div>
+            <dt class='font-semibold text-fg-bright'>Greenhouse</dt>
+            <dd class='mt-1 text-fg'>Greenhouse effect factor; contributes to surface temperature above the baseline solar input.</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div>
+        <p class=' font-semibold text-highlight-fg mb-2'>Day and Season</p>
+        <dl class='space-y-5 '>
           <div>
             <dt class='font-semibold text-fg-bright'>Rotation (sidereal)</dt>
             <dd class='mt-1 text-fg'>Sidereal rotation period in hours.</dd>
@@ -213,14 +234,12 @@
             <dt class='font-semibold text-fg-bright'>Axial Tilt</dt>
             <dd class='mt-1 text-fg'>Axial tilt in degrees; drives seasonal variation.</dd>
           </div>
-          <div>
-            <dt class='font-semibold text-fg-bright'>Albedo</dt>
-            <dd class='mt-1 text-fg'>Fraction of incident solar radiation reflected by the surface and atmosphere (0–1).</dd>
-          </div>
-          <div>
-            <dt class='font-semibold text-fg-bright'>Greenhouse</dt>
-            <dd class='mt-1 text-fg'>Greenhouse effect factor; contributes to surface temperature above the baseline solar input.</dd>
-          </div>
+        </dl>
+      </div>
+
+      <div>
+        <p class=' font-semibold text-highlight-fg mb-2'>Atmosphere and Hydrographics</p>
+        <dl class='space-y-5 '>
           <div>
             <dt class='font-semibold text-fg-bright'>Atmosphere</dt>
             <dd class='mt-1 text-fg'>Atmosphere code with composition type. Tainted atmospheres include irritant, severity, and persistence sub-classifications.</dd>
