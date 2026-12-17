@@ -152,7 +152,8 @@ class StellarObjectsController < ApplicationController
     result = generator_service.generate_from_uwp(
       uwp: @stellar_object.uwp,
       orbit: @stellar_object.orbit,
-      star: { hzco: star.hzco, age: star.age, mass: star.mass, spread: star.spread }
+      star: { hzco: star.hzco, age: star.age, mass: star.mass, spread: star.spread },
+      system: star.star_system&.generator_summary
     )
 
     unless result.success?
