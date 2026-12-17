@@ -79,6 +79,8 @@ class PlanetaryBodyMarkdownPresenter < MarkdownPresenterBase
     elsif @obj.no_tech_level?
       rows << ['Tech Level', '—']
     end
+    trade_codes = @obj.trade_codes.sort_by(&:code)
+    rows << ['Trade Codes', trade_codes.map { |tc| "#{tc.code} (#{tc.definition})" }.join(', ')] if trade_codes.any?
     rows << ['Native Sophont', @obj.native_sophont ? (@obj.sophont&.name || 'Extant') : 'None']
     rows << ['Extinct Sophont', @obj.extinct_sophont_record&.name || 'Yes'] if @obj.extinct_sophont
 

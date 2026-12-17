@@ -87,4 +87,22 @@ class TerrestrialPlanetMarkdownPresenterTest < ActiveSupport::TestCase
 
     assert_not_includes markdown, 'Highport'
   end
+
+  test 'lists trade codes with their definitions after the tech level in the planetary profile' do
+    planet = stellar_objects(:two)
+    planet.trade_codes = [trade_codes(:tc2), trade_codes(:tc1)]
+
+    markdown = TerrestrialPlanetMarkdownPresenter.new(planet).render
+
+    assert_includes markdown, '| Trade Codes | T1 (Fixture trade code 1), T2 (Fixture trade code 2) |'
+  end
+
+  test 'omits the trade codes row when the world has none' do
+    planet = stellar_objects(:two)
+    planet.trade_codes = []
+
+    markdown = TerrestrialPlanetMarkdownPresenter.new(planet).render
+
+    assert_not_includes markdown, 'Trade Codes'
+  end
 end
