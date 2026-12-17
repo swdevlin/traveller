@@ -29,16 +29,35 @@ class SubsectorBuildConfigExporter
 
   private
 
+  def existing_build
+    @existing_build ||= begin
+      parsed = @subsector.build.present? ? YAML.safe_load(@subsector.build) : {}
+      parsed.is_a?(Hash) ? parsed : {}
+    end
+  end
+
+  # The tidal locking directive is always written at the root, falling back to the sector's
+  # effective value, so the export reproduces the same policy in a sector with a different default.
   def base_config
-    existing = @subsector.build.present? ? YAML.safe_load(@subsector.build) : {}
-    existing = {} unless existing.is_a?(Hash)
+    existing = existing_build
 
     {
       'type'          => existing.fetch('type', 'STANDARD'),
       'language'      => existing['language'],
       'unusualChance' => existing['unusualChance'],
-      'defaultSI'     => existing['defaultSI']
+      'defaultSI'     => existing['defaultSI'],
+      StellarTidalLocking::YAML_KEY => existing[StellarTidalLocking::YAML_KEY] || @subsector.sector.effective_stellar_tidal_locking
     }.compact
+  end
+
+  # Per-system tidal locking overrides from the existing build, keyed by subsector [x, y].
+  def system_tidal_locking_overrides
+    @system_tidal_locking_overrides ||=
+      (Array(existing_build['systems']) + Array(existing_build['required'])).each_with_object({}) do |entry, h|
+        next unless entry.is_a?(Hash) && entry.key?(StellarTidalLocking::YAML_KEY)
+
+        h[[entry['x'], entry['y']]] = entry[StellarTidalLocking::YAML_KEY]
+      end
   end
 
   def build_systems
@@ -67,6 +86,9 @@ class SubsectorBuildConfigExporter
     entry['allegiance']  = star_system.allegiance.code     if star_system.allegiance
     entry['travelZone']  = star_system.travel_zone.code    if star_system.travel_zone
     entry['surveyIndex'] = star_system.survey_index        if star_system.survey_index.present?
+
+    tidal_locking = system_tidal_locking_overrides[[x, y]]
+    entry[StellarTidalLocking::YAML_KEY] = tidal_locking if tidal_locking
 
     bases = star_system.facilities.map(&:code)
     entry['bases'] = bases if bases.any?

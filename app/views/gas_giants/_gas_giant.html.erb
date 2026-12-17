@@ -46,8 +46,9 @@
           <% target = gas_giant.tidal_lock_target %>
           <% target_path = target.is_a?(Star) ? star_path(target) : stellar_object_path(target) %>
           <%= render 'application/data_block',
-                     label: 'Tidally Locked',
-                     value: link_to(target.display_name, target_path, class: 'no-underline hover:underline hover:underline-offset-2') %>
+                     label: 'Tidal Effect',
+                     value: safe_join([gas_giant.tidal_effect, ' with ',
+                                       link_to(target.display_name, target_path, class: 'no-underline hover:underline hover:underline-offset-2')]) %>
         <% end %>
         <% if gas_giant.sidereal_day.present? %>
           <%= render 'application/data_block', label: 'Sidereal Day', value: number_with_precision(gas_giant.sidereal_day, precision: 2, strip_insignificant_zeros: true), suffix: 'hours' %>
@@ -82,16 +83,29 @@
   <% end %>
 
   <div class="space-y-2">
-    <%= render 'application/subsection', title: 'Physical Data' %>
+    <%= render 'application/subsection', title: 'Size and Mass' %>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
-      <%= render 'application/data_block', label: 'Diameter', value: number_with_delimiter(gas_giant.diameter), suffix: 'km' %>
-      <%= render 'application/data_block', label: 'Mass', value: number_with_precision(gas_giant.mass, precision: 2, strip_insignificant_zeros: true), suffix: '☉' %>
-      <%= render 'application/data_block', label: 'Rotation', value: number_with_precision(gas_giant.rotation, precision: 2, strip_insignificant_zeros: true), suffix: 'hours' %>
       <%= render 'application/data_block',
                  label: 'Size',
                  value: safe_join([tag.span(gas_giant.code, class: 'identifier-sm'), gas_giant_size_description(gas_giant.code)], ' '),
                  value_wrap_class: 'flex flex-wrap items-center gap-2' %>
+      <%= render 'application/data_block', label: 'Diameter', value: number_with_delimiter(gas_giant.diameter), suffix: 'km' %>
+      <%= render 'application/data_block', label: 'Mass', value: number_with_precision(gas_giant.mass, precision: 2, strip_insignificant_zeros: true), suffix: '☉' %>
+    </div>
+  </div>
+
+  <div class="space-y-2">
+    <%= render 'application/subsection', title: 'Day and Season' %>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
+      <%= render 'application/data_block', label: 'Rotation (sidereal)', value: number_with_precision(gas_giant.rotation, precision: 2, strip_insignificant_zeros: true), suffix: 'hours' %>
+      <% if (solar_day = gas_giant.solar_day_description) %>
+        <%= render 'application/data_block', label: 'Solar Day', value: solar_day %>
+      <% end %>
+      <% if gas_giant.axial_tilt.present? %>
+        <%= render 'application/data_block', label: 'Axial Tilt', value: number_with_precision(gas_giant.axial_tilt, precision: 2, strip_insignificant_zeros: true), suffix: '°' %>
+      <% end %>
     </div>
   </div>
 

@@ -67,8 +67,9 @@
         <% target = stellar_object.tidal_lock_target %>
         <% target_path = target.is_a?(Star) ? star_path(target) : stellar_object_path(target) %>
         <%= render 'application/data_block',
-                   label: 'Tidally Locked',
-                   value: link_to(target.display_name, target_path, class: 'no-underline hover:underline hover:underline-offset-2') %>
+                   label: 'Tidal Effect',
+                   value: safe_join([stellar_object.tidal_effect, ' with ',
+                                     link_to(target.display_name, target_path, class: 'no-underline hover:underline hover:underline-offset-2')]) %>
       <% end %>
 
       <% if stellar_object.respond_to?(:sidereal_day) && stellar_object.sidereal_day.present? %>

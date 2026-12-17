@@ -20,17 +20,25 @@
         checked: stellar_object.retrograde, checked_value: 'true', unchecked_value: 'false' %>
 <% end %>
 
-<%= render 'application/edit_field', form: form, attribute: :rotation, unit: 'hours' do %>
+<%= render 'application/edit_field', form: form, attribute: :rotation, field_label: 'Rotation (sidereal)', unit: 'hours' do %>
   <%= form.number_field :rotation,
                         value: format_precision(stellar_object.rotation, precision: 5),
                         class: 'edit-base sm:w-28 w-24',
                         step: 'any' %>
 <% end %>
 
-<%= render 'application/edit_field', form: form, attribute: :tidal_lock_target_id, field_label: 'Tidally locked to' do %>
+<%= render 'application/edit_field', form: form, attribute: :solar_day, unit: 'hours' do %>
+  <%= form.number_field :solar_day,
+                        value: format_precision(stellar_object.solar_day, precision: 5),
+                        placeholder: format_precision(stellar_object.effective_solar_day, precision: 2),
+                        class: 'edit-base sm:w-28 w-24',
+                        step: 'any' %>
+<% end %>
+
+<%= render 'application/edit_field', form: form, attribute: :tidal_lock_target_id, field_label: 'Tidal effect from' do %>
   <%= form.select :tidal_lock_target_id,
                   stellar_object.tidal_lock_target_candidates.map { |body| [body.display_name, body.id] },
-                  { include_blank: 'Not locked' },
+                  { include_blank: 'None' },
                   class: 'edit-base w-48' %>
 <% end %>
 

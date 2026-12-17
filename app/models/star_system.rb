@@ -37,6 +37,7 @@ class StarSystem < ApplicationRecord
   has_many :stellar_objects, through: :stars
 
   has_many :gas_giants, through: :stars, source: :stellar_objects, class_name: 'GasGiant'
+  has_many :planetoid_belts, through: :stars, source: :stellar_objects, class_name: 'PlanetoidBelt'
 
   validate :main_world_must_be_in_system
   validate :main_world_cannot_be_ring
@@ -101,6 +102,11 @@ class StarSystem < ApplicationRecord
   def facilities_string
     codes = facilities.loaded? ? facilities.map(&:code).sort : facilities.order(:code).pluck(:code)
     codes.join(' ')
+  end
+
+  # What the generator's /uwp endpoint needs to know about the rest of the system.
+  def generator_summary
+    { gasGiants: gas_giants.count, planetoidBelts: planetoid_belts.count, bases: facilities.order(:code).pluck(:code) }
   end
 
   # Days the system's orbits have been advanced since it was generated (see OrbitAdvancer).

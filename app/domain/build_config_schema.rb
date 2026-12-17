@@ -149,6 +149,7 @@ SystemSchema = Dry::Schema.Params do
   optional(:counts).hash(CountsSchema)
   optional(:rogues).value(:array).each { hash(RogueSchema) }
   optional(:limitedMainWorldEccentricity).filled(:bool)
+  optional(:stellarTidalLocking).filled(:string, included_in?: StellarTidalLocking::VALUES)
 end
 
 SOPHONT_CHECK_VALUES = %w[standard rareEarth veryRareEarth none].freeze
@@ -169,6 +170,7 @@ SingleSystemSchema = Dry::Schema.Params do
   optional(:nativeTechLevel).filled(:bool)
   optional(:rogues).value(:array).each { hash(RogueSchema) }
   optional(:limitedMainWorldEccentricity).filled(:bool)
+  optional(:stellarTidalLocking).filled(:string, included_in?: StellarTidalLocking::VALUES)
 end
 
 BuildConfigSchema = Dry::Schema.Params do
@@ -192,4 +194,5 @@ BuildConfigSchema = Dry::Schema.Params do
   optional(:nativeTechLevel).filled(:bool)
   optional(:allowCaptiveGovernment).filled(:bool)
   optional(:limitedMainWorldEccentricity).filled(:bool)
+  optional(:stellarTidalLocking).filled(:string, included_in?: StellarTidalLocking::VALUES)
 end

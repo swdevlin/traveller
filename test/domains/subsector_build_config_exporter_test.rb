@@ -270,6 +270,47 @@ class SubsectorBuildConfigExporterTest < ActiveSupport::TestCase
     assert validator.valid?, "Expected valid but got: #{validator.errors.inspect}"
   end
 
+  # ── stellarTidalLocking ──────────────────────────────────────────────────────
+
+  test 'keeps an explicit root stellarTidalLocking' do
+    @subsector.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+    @subsector.build = "---\ntype: DENSE\nstellarTidalLocking: unrestricted\n"
+
+    config = SubsectorBuildConfigExporter.new(@subsector).export
+
+    assert_equal 'unrestricted', config['stellarTidalLocking']
+  end
+
+  test 'writes the sector effective stellarTidalLocking when the build omits it' do
+    @subsector.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+    @subsector.build = "---\ntype: DENSE\n"
+
+    config = SubsectorBuildConfigExporter.new(@subsector).export
+
+    assert_equal 'excludeMainWorldAndOuterWorlds', config['stellarTidalLocking']
+  end
+
+  test 'keeps per-system stellarTidalLocking overrides matched by coordinates' do
+    @subsector.build = <<~YAML
+      type: STANDARD
+      systems:
+        - x: 2
+          y: 5
+          stellarTidalLocking: disabled
+        - x: 7
+          y: 7
+          stellarTidalLocking: excludeMainWorld
+    YAML
+    system = StarSystem.create!(parsec: @parsec, meta: {})
+    build_primary_star(system)
+
+    config = SubsectorBuildConfigExporter.new(@subsector).export
+
+    entry = config['systems'].sole
+    assert_equal [2, 5], [entry['x'], entry['y']]
+    assert_equal 'disabled', entry['stellarTidalLocking']
+  end
+
   private
 
   def build_primary_star(star_system, type: 'G', subtype: 5, klass: 'V')

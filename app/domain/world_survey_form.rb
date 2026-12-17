@@ -523,22 +523,14 @@ class WorldSurveyForm
   def rotation_cells
     [['Sidereal day (h)', decimal(sidereal_hours)], ['Solar day (h)', decimal(solar_day_hours)],
      ['Solar days/year', solar_days_per_year], ['Axial tilt', degrees(@world.axial_tilt)],
-     ['Tidal lock', @world.tidal_lock_target&.display_name || 'No'],
+     ['Tidal effect', @world.tidal_effect_description || 'No'],
      ['Twilight zone', @world.twilight_zone ? 'Yes' : nil]]
   end
 
   def sidereal_hours = @world.sidereal_day.presence || @world.rotation
 
-  # How long the sun takes to return to the same place in the sky, from the day and the year. A tidally locked world
-  # has no solar day.
-  def solar_day_hours
-    sidereal = sidereal_hours
-    year = @world.period.to_f * HOURS_PER_DAY
-    return if sidereal.nil? || !sidereal.positive? || !year.positive? || @world.tidal_lock_target
-
-    rate = (1.0 / sidereal) + ((@world.retrograde ? 1 : -1) * (1.0 / year))
-    rate.abs < Float::EPSILON ? nil : (1.0 / rate).abs
-  end
+  # The world works out its own solar day (from the generator, or from the rotation and the year).
+  def solar_day_hours = @world.effective_solar_day
 
   def solar_days_per_year
     solar = solar_day_hours

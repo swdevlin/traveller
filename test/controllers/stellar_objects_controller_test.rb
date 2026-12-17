@@ -352,6 +352,30 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
     assert_empty planet.moons
   end
 
+  test 'regenerating a terrestrial planet keeps its name' do
+    planet = stellar_objects(:planet_near_primary)
+    planet.update_columns(name: 'Kessandra')
+    stub_uwp_generator(**PLANET_PAYLOAD, 'moons' => [])
+
+    post regenerate_characteristics_stellar_object_url(planet)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_equal 'Kessandra', planet.reload.name
+  end
+
+  test 'regenerating a terrestrial planet sends the system summary to the generator' do
+    planet = stellar_objects(:planet_near_primary)
+    star_system = planet.orbiting.star_system
+    stub_uwp_generator(**PLANET_PAYLOAD, 'moons' => [])
+
+    post regenerate_characteristics_stellar_object_url(planet)
+
+    assert_requested(:post, "#{Rails.application.config.x.generator_service}/uwp") do |request|
+      JSON.parse(request.body)['system'] == star_system.generator_summary.deep_stringify_keys
+    end
+    assert_operator star_system.gas_giants.count, :>=, 1
+  end
+
   test 'eccentricity change triggers orbit mechanics recalculation' do
     @gas_giant.update_columns(star_system_id: @star_system.id, orbit_sequence: 'I')
     base = Rails.application.config.x.generator_service

@@ -170,6 +170,7 @@ type alias AnalyisDetailPlanetoidData =
         , greenhouse : String
         , sizeCode : String
         , rotation : String
+        , solarDay : String
         }
     , orbital :
         { orbit : String
@@ -1515,7 +1516,9 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                    , starportCredits data.starport.berthingCost
                    , starportFuelCostString data.starport.refinedFuelCost data.starport.unrefinedFuelCost
                    ]
-                -- starport capacity rows follow the starport tab, when the world has them
+                -- 90: physical tab (solar day), kept after the fixed slots so earlier indexes don't move
+                ++ [ data.physical.solarDay ]
+                -- starport capacity rows follow, when the world has them
                 ++ List.map Tuple.second (starportCapacityRows data.starport.starportCapacity)
 
         counts =
@@ -1591,7 +1594,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             (show 89 (starportFuelCostString data.starport.refinedFuelCost data.starport.unrefinedFuelCost))
                             [ HtmlAttrs.title (starportFuelCostTooltip data.starport.refinedFuelCost data.starport.unrefinedFuelCost), HtmlAttrs.style "cursor" "help" ]
                          ]
-                            ++ starportCapacityDisplay show 90 data.starport.starportCapacity
+                            ++ starportCapacityDisplay show 91 data.starport.starportCapacity
                         )
 
                 "physical" ->
@@ -1644,7 +1647,12 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
 
                                       else
                                         textDisplayNarrow "Apoapsis Temp" <| show 20 (data.physical.apoapsisTemperature |> Maybe.withDefault "")
-                                    , textDisplayNarrow "Rotation" <| show 21 data.physical.rotation
+                                    , textDisplayNarrow "Rotation (sidereal)" <| show 21 data.physical.rotation
+                                    , if data.physical.solarDay == "" then
+                                        []
+
+                                      else
+                                        textDisplayNarrow "Solar Day" <| show 90 data.physical.solarDay
                                     , textDisplayNarrow "Axial Tilt" <| show 22 data.physical.axialTilt
                                     , textDisplayNarrow "Albedo" <| show 23 data.physical.albedo
                                     , textDisplayNarrow "Greenhouse" <| show 24 data.physical.greenhouse
@@ -1818,7 +1826,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                                         []
 
                                       else
-                                        textDisplayNarrow "Tidally Locked" <| show 9 data.orbital.tidalLock
+                                        textDisplayNarrow "Tidal Effect" <| show 9 data.orbital.tidalLock
                                     , if data.orbital.siderealDay == "" then
                                         []
 

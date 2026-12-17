@@ -36,6 +36,8 @@ class GenerateSubsectorJob < ApplicationJob
     config[:allowCaptiveGovernment] = campaign.allow_captive_government? if config[:allowCaptiveGovernment].nil? && campaign
     config[:realisticStarDistribution] = campaign.realistic_star_distribution? if config[:realisticStarDistribution].nil? && campaign
     config[:limitedMainWorldEccentricity] = campaign.limited_main_world_eccentricity? if config[:limitedMainWorldEccentricity].nil? && campaign
+    # key? rather than nil?: an explicit null is invalid and must reach the generator rather than become a default.
+    config[:stellarTidalLocking] = subsector.sector.effective_stellar_tidal_locking unless config.key?(:stellarTidalLocking)
     # Record the defaults separately from the submitted build so the run can be
     # reconstructed even if the saved build is edited later.
     applied_defaults = config.slice(*(config.keys - submitted_keys)).deep_dup

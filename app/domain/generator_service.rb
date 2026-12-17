@@ -65,8 +65,8 @@ class GeneratorService
     get_service(klass.name.underscore, params)
   end
 
-  def generate_from_uwp(uwp:, orbit:, star:)
-    call_service('uwp', { uwp: uwp, orbit: orbit, star: star })
+  def generate_from_uwp(uwp:, orbit:, star:, system: nil)
+    call_service('uwp', { uwp: uwp, orbit: orbit, star: star, system: system }.compact)
   end
 
   def lookup_star(stellar_type:, stellar_subtype: nil, stellar_class: nil)

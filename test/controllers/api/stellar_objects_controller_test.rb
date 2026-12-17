@@ -213,6 +213,7 @@ class Api::StellarObjectsControllerTest < ActionDispatch::IntegrationTest
     get show_url, as: :json
     assert_equal 'GasGiant', response.parsed_body['tidal_lock_target_type']
     assert_equal @gas_giant.display_name, response.parsed_body['tidal_lock_target_name']
+    assert_equal '1:1 lock', response.parsed_body['tidal_effect']
   end
 
   test 'map url is null without a map and signed once one exists' do

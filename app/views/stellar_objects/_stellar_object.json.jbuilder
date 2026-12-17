@@ -14,6 +14,8 @@ json.partial! 'api/records', record: stellar_object
 json.reference_url stellar_object.effective_reference_url(current_campaign)
 json.tidal_lock_target_type stellar_object.tidal_lock_target&.type
 json.tidal_lock_target_name stellar_object.tidal_lock_target&.display_name
+json.tidal_effect stellar_object.tidal_effect
+json.solar_day_description stellar_object.solar_day_description if stellar_object.respond_to?(:solar_day_description)
 
 deep_snake = ->(val) {
   case val

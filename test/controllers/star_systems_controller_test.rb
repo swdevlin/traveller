@@ -695,4 +695,54 @@ class StarSystemsControllerTest < AuthenticatedIntegrationTest
     assert_select 'button[disabled][title*="already have maps"]', text: /Generate maps/
     assert_select 'button', text: /Delete/
   end
+
+  # stellarTidalLocking
+
+  def post_build_configuration(build)
+    base = Rails.application.config.x.generator_service
+    body = file_fixture('star_system_import_minimal.json').read
+    posted = nil
+    stub_request(:post, "#{base}/star_system")
+      .with { |req| posted = JSON.parse(req.body) }
+      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: body)
+
+    post subsector_star_systems_url(@subsector), params: {
+      star_system: { parsec_id: @parsec.id, create_mode: 'build_configuration', build: build }
+    }
+
+    assert_redirected_to star_system_url(StarSystem.order(:created_at).last)
+    posted
+  end
+
+  test 'build configuration create inherits stellarTidalLocking from the sector' do
+    @parsec.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+
+    posted = post_build_configuration('name: Halvor')
+
+    assert_equal 'excludeMainWorldAndOuterWorlds', posted['stellarTidalLocking']
+  end
+
+  test 'build configuration create keeps an explicit stellarTidalLocking' do
+    @parsec.sector.update_columns(source: 'traveller_map', stellar_tidal_locking: nil)
+
+    posted = post_build_configuration("name: Halvor\nstellarTidalLocking: unrestricted\n")
+
+    assert_equal 'unrestricted', posted['stellarTidalLocking']
+  end
+
+  test 'random create inherits stellarTidalLocking from the sector' do
+    @parsec.sector.update_columns(source: 'manual', stellar_tidal_locking: 'disabled')
+    base = Rails.application.config.x.generator_service
+    body = file_fixture('star_system_import_minimal.json').read
+    posted = nil
+    stub_request(:post, "#{base}/star_system")
+      .with { |req| posted = JSON.parse(req.body) }
+      .to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: body)
+
+    post subsector_star_systems_url(@subsector), params: {
+      star_system: { parsec_id: @parsec.id, create_mode: 'random', name: 'Halvor' }
+    }
+
+    assert_equal 'disabled', posted['stellarTidalLocking']
+  end
 end

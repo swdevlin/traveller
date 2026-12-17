@@ -4,6 +4,7 @@ module HasPlanetaryBodyAttributes
   extend ActiveSupport::Concern
   include GeneratorMappings
   include HasSophont
+  include HasSolarDay
 
   included do
     generator_data_map(
@@ -33,6 +34,7 @@ module HasPlanetaryBodyAttributes
       tidal_lock_note: 'tidalLockNote',
       twilight_zone: 'twilightZone',
       sidereal_day: 'siderealDay',
+      solar_day: 'solarDay',
       economics: 'economics',
       starport_capacity: 'starportCapacity'
     )
@@ -59,7 +61,7 @@ module HasPlanetaryBodyAttributes
       [
         :name, :player_notes, :referee_notes, :tag_list, :reference_url, :orbit, :inclination, :eccentricity, :diameter, :mass, :size_code,
         :period, :rotation, :retrograde, :density, :gravity,
-        :tidal_lock_target_id, :sidereal_day, :twilight_zone, :tidal_lock_note,
+        :tidal_lock_target_id, :sidereal_day, :solar_day, :twilight_zone, :tidal_lock_note,
         :temperature, :axial_tilt, :albedo, :greenhouse,
         :native_sophont, :sophont_id, :new_sophont_name, :extinct_sophont, :extinct_sophont_id, :new_extinct_sophont_name, :habitability_rating, :biomass_rating,
         :biodiversity_rating, :biocomplexity_rating, :compatibility_rating, :resource_rating,

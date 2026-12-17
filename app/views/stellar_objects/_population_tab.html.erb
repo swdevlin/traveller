@@ -5,8 +5,6 @@
   show_sophont = stellar_object.respond_to?(:native_sophont)
 %>
 <div class="space-y-4">
-  <%= render 'application/subsection', title: 'Population' %>
-
   <% if population_code.present? || show_sophont %>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <% if population_code.present? %>

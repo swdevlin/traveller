@@ -78,6 +78,10 @@
                                rows: 20,
                                aria: { label: 'Build plan YAML', invalid: @subsector.errors[:build].any? },
                                class: 'font-mono edit-base w-full resize-y' %>
+            <p class='mt-1 text-xs text-fg-muted'>
+              If the plan omits <span class='font-mono'>stellarTidalLocking</span>, the sector&rsquo;s setting applies:
+              <span class='text-fg-bright'><%= StellarTidalLocking.label(sector.effective_stellar_tidal_locking) %></span>.
+            </p>
           </div>
 
           <%= render 'derive_build_button', subsector: @subsector %>
