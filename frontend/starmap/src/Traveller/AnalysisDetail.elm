@@ -17,7 +17,6 @@ module Traveller.AnalysisDetail exposing
 {-| Analysis detail views for stellar objects, with UWP-driven tab navigation.
 -}
 
-import Array
 import FormatNumber exposing (format)
 import FormatNumber.Locales exposing (Decimals(..), usLocale)
 import Html exposing (Html)
@@ -37,6 +36,7 @@ import Traveller.StarOrbitMap as StarOrbitMap
 import Traveller.StarportCapacity as StarportCapacity exposing (StarportCapacity)
 import Traveller.StellarObject exposing (MoonRow, MoonsPage, PlanetoidRow, PlanetoidsPage, RingData, StarData, StellarObject(..))
 import Traveller.TravelCalculations as TravelCalc
+import Traveller.Typewriter as Typewriter exposing (Reveal)
 
 
 type alias AnalysisDetailHeader =
@@ -441,7 +441,7 @@ groupAttrs =
 
 {-| Used by `textDisplay`/`textDisplayAttrs`, whose 150px-wide label column
 is generous enough for nearly all labels but not every one (e.g.
-"Econometric Infractions Admin."). Deliberately *not* `nowrap` — a fixed
+"Econometric Infractions Admin."). Deliberately _not_ `nowrap` — a fixed
 width plus `nowrap` means an over-long label overflows and overlaps the
 value instead of wrapping, which is worse.
 -}
@@ -499,13 +499,146 @@ starportCapacityRows maybeCapacity =
 
 
 {-| The capacity section of the starport tab: nothing at all for worlds that
-have no capacity data yet. `firstIndex` is where these values start in the
-reveal strings list.
+have no capacity data yet. Each row reveals under its label as key; see
+`starportFields`.
 -}
-starportCapacityDisplay : (Int -> String -> String) -> Int -> Maybe StarportCapacity -> List (Html msg)
-starportCapacityDisplay show firstIndex maybeCapacity =
+starportCapacityDisplay : Reveal -> Maybe StarportCapacity -> List (Html msg)
+starportCapacityDisplay show maybeCapacity =
     starportCapacityRows maybeCapacity
-        |> List.indexedMap (\i ( lbl, raw ) -> textDisplay lbl (show (firstIndex + i) raw))
+        |> List.map (\( lbl, _ ) -> textDisplay lbl (show lbl))
+
+
+{-| Typewriter fields for the tabs that planets and planetoid belts share, in
+the order they type out. Keys match the `show` calls in the tab views.
+-}
+orbitalFields : AnalyisDetailPlanetoidData -> List ( String, String )
+orbitalFields data =
+    [ ( "orbit", data.orbital.orbit )
+    , ( "au", data.physical.au )
+    , ( "effectiveHZCODeviation", data.orbital.effectiveHZCODeviation )
+    , ( "period", data.physical.period )
+    , ( "retrograde", data.orbital.retrograde )
+    , ( "inclination", data.physical.inclination )
+    , ( "eccentricity", data.physical.eccentricity )
+    , ( "periapsis", data.physical.periapsis )
+    , ( "apoapsis", data.physical.apoapsis )
+    , ( "tidalLock", data.orbital.tidalLock )
+    , ( "siderealDay", data.orbital.siderealDay )
+    , ( "twilightZone", data.orbital.twilightZone )
+    ]
+
+
+{-| Starport rows, then any capacity rows keyed by their label.
+-}
+starportFields : AnalyisDetailPlanetoidData -> List ( String, String )
+starportFields data =
+    [ ( "code", data.starport.code )
+    , ( "quality", data.starport.quality )
+    , ( "facilities", data.starport.facilities )
+    , ( "berthingCost", starportCredits data.starport.berthingCost )
+    , ( "refinedFuelCost", starportFuelCostString data.starport.refinedFuelCost data.starport.unrefinedFuelCost )
+    ]
+        ++ starportCapacityRows data.starport.starportCapacity
+
+
+atmosphereFields : AnalyisDetailPlanetoidData -> List ( String, String )
+atmosphereFields data =
+    [ ( "type_", data.atmosphere.type_ )
+    , ( "bar", data.atmosphere.bar )
+    , ( "hazardCode", data.atmosphere.hazardCode )
+    , ( "subtype", data.atmosphere.taint.subtype )
+    , ( "severity", data.atmosphere.taint.severity )
+    , ( "persistence", data.atmosphere.taint.persistence )
+    ]
+
+
+hydrographicsFields : AnalyisDetailPlanetoidData -> List ( String, String )
+hydrographicsFields data =
+    [ ( "percentage", data.hydrographics.percentage )
+    , ( "liquid", data.hydrographics.liquid )
+    , ( "surfaceDistribution", data.hydrographics.surfaceDistribution )
+    , ( "geography", data.hydrographics.geography )
+    ]
+
+
+populationFields : AnalyisDetailPlanetoidData -> List ( String, String )
+populationFields data =
+    [ ( "population", data.social.population )
+    , ( "concentrationRating", data.social.concentrationRating |> Maybe.map String.fromInt |> Maybe.withDefault "" )
+    , ( "urbanizationPercentage", data.social.urbanizationPercentage |> Maybe.map String.fromInt |> Maybe.withDefault "" )
+    , ( "urbanPopulation", data.social.urbanPopulation |> Maybe.map formatPopulation |> Maybe.withDefault "" )
+    , ( "majorCities", data.social.majorCities |> Maybe.map String.fromInt |> Maybe.withDefault "" )
+    , ( "biomass", data.life.biomass )
+    , ( "biocomplexity", data.life.biocomplexity )
+    , ( "biodiversity", data.life.biodiversity )
+    , ( "compatibility", data.life.compatibility )
+    , ( "habitability", data.life.habitability )
+    , ( "sophonts", data.life.sophonts )
+    ]
+        ++ List.indexedMap (\i ct -> ( cultureKey i, ct.label )) data.cultureTrait
+
+
+cultureKey : Int -> String
+cultureKey i =
+    "culture" ++ String.fromInt i
+
+
+governmentFields : AnalyisDetailPlanetoidData -> List ( String, String )
+governmentFields data =
+    [ ( "government", data.social.government )
+    , ( "description", data.government.description )
+    , ( "judicial", data.government.judicial )
+    , ( "executive", data.government.executive )
+    , ( "legislative", data.government.legislative )
+    , ( "authority", data.government.authority )
+    , ( "centralisation", data.government.centralisation )
+    ]
+
+
+lawFields : AnalyisDetailPlanetoidData -> List ( String, String )
+lawFields data =
+    [ ( "lawLevel", data.social.lawLevel )
+    , ( "weaponsAndArmour", data.lawSubClassifications.weaponsAndArmour )
+    , ( "criminalLaw", data.lawSubClassifications.criminalLaw )
+    , ( "economicLaw", data.lawSubClassifications.economicLaw )
+    , ( "privateLaw", data.lawSubClassifications.privateLaw )
+    , ( "personalRights", data.lawSubClassifications.personalRights )
+    , ( "uniformity", data.lawCharacteristics.uniformity )
+    , ( "judicialSystem", data.lawCharacteristics.judicialSystem )
+    , ( "deathPenalty", data.lawCharacteristics.deathPenalty )
+    , ( "presumedInnocence", data.lawCharacteristics.presumedInnocence )
+    , ( "econometricInfractionsAdministrative", data.lawCharacteristics.econometricInfractionsAdministrative )
+    ]
+
+
+{-| Tech level and descriptor, then the capabilities keyed by their label.
+-}
+techFields : AnalyisDetailPlanetoidData -> List ( String, String )
+techFields data =
+    [ ( "techLevel", data.social.techLevel )
+    , ( "descriptor", data.techDetail.descriptor )
+    ]
+        ++ techCapabilities data
+
+
+techCapabilities : AnalyisDetailPlanetoidData -> List ( String, String )
+techCapabilities data =
+    let
+        td =
+            data.techDetail
+    in
+    [ ( "Energy", td.energy )
+    , ( "Electronics", td.electronics )
+    , ( "Manufacturing", td.manufacturing )
+    , ( "Medical", td.medical )
+    , ( "Environmental", td.environmental )
+    , ( "Land Transport", td.land )
+    , ( "Water Transport", td.sea )
+    , ( "Air Transport", td.air )
+    , ( "Space Transport", td.space )
+    , ( "Personal Military", td.personalMilitary )
+    , ( "Heavy Military", td.heavyMilitary )
+    ]
 
 
 starportCredits : Maybe Int -> String
@@ -578,7 +711,8 @@ textDisplayAttrs lbl val extraAttrs =
 
 {-| Returns the label and value as a pair of grid items — pass a
 `List.concat` of these to `narrowDisplayGrid` rather than using this on
-its own. -}
+its own.
+-}
 taintTextDisplay : String -> String -> List (Html msg)
 taintTextDisplay lbl val =
     [ el headerAttrsNarrow (text lbl)
@@ -1151,8 +1285,12 @@ viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab 
         ]
 
 
-viewGovernmentDetail : (Int -> String -> String) -> AnalyisDetailPlanetoidData -> Html msg
-viewGovernmentDetail show data =
+viewGovernmentDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
+viewGovernmentDetail timeChars data =
+    let
+        show =
+            Typewriter.reveal timeChars (governmentFields data)
+    in
     if data.noGovernment then
         column [ width fill ] [ textDisplay "Government" "No government (population 0)." ]
 
@@ -1163,9 +1301,9 @@ viewGovernmentDetail show data =
         in
         column [ width fill ]
             [ column groupAttrs
-                [ textDisplay "Government" <| show 49 data.social.government
+                [ textDisplay "Government" <| show "government"
                 , if g.description /= "" then
-                    textDisplay "Description" <| show 51 g.description
+                    textDisplay "Description" <| show "description"
 
                   else
                     none
@@ -1175,17 +1313,17 @@ viewGovernmentDetail show data =
                     [ viewSectionHeader "Structure"
                     , column groupAttrs
                         [ if g.judicial /= "" then
-                            textDisplay "Judicial" <| show 52 g.judicial
+                            textDisplay "Judicial" <| show "judicial"
 
                           else
                             none
                         , if g.executive /= "" then
-                            textDisplay "Executive" <| show 53 g.executive
+                            textDisplay "Executive" <| show "executive"
 
                           else
                             none
                         , if g.legislative /= "" then
-                            textDisplay "Legislative" <| show 54 g.legislative
+                            textDisplay "Legislative" <| show "legislative"
 
                           else
                             none
@@ -1199,12 +1337,12 @@ viewGovernmentDetail show data =
                     [ viewSectionHeader "Characteristics"
                     , column groupAttrs
                         [ if g.authority /= "" then
-                            textDisplay "Authority" <| show 55 g.authority
+                            textDisplay "Authority" <| show "authority"
 
                           else
                             none
                         , if g.centralisation /= "" then
-                            textDisplay "Centralisation" <| show 56 g.centralisation
+                            textDisplay "Centralisation" <| show "centralisation"
 
                           else
                             none
@@ -1216,8 +1354,12 @@ viewGovernmentDetail show data =
             ]
 
 
-viewLawLevelDetail : (Int -> String -> String) -> AnalyisDetailPlanetoidData -> Html msg
-viewLawLevelDetail show data =
+viewLawLevelDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
+viewLawLevelDetail timeChars data =
+    let
+        show =
+            Typewriter.reveal timeChars (lawFields data)
+    in
     if data.noLawLevel then
         column [ width fill ] [ textDisplay "Law Level" "No law level (population 0)." ]
 
@@ -1231,34 +1373,34 @@ viewLawLevelDetail show data =
         in
         column [ width fill ]
             [ column groupAttrs
-                [ textDisplay "Law Level" <| show 57 data.social.lawLevel
+                [ textDisplay "Law Level" <| show "lawLevel"
                 ]
             , if sc.weaponsAndArmour /= "" || sc.criminalLaw /= "" || sc.economicLaw /= "" || sc.privateLaw /= "" || sc.personalRights /= "" then
                 column [ width fill ]
                     [ viewSectionHeader "Sub-Classifications"
                     , column groupAttrs
                         [ if sc.weaponsAndArmour /= "" then
-                            textDisplay "Weapons & Armour" <| show 58 sc.weaponsAndArmour
+                            textDisplay "Weapons & Armour" <| show "weaponsAndArmour"
 
                           else
                             none
                         , if sc.criminalLaw /= "" then
-                            textDisplay "Criminal Law" <| show 59 sc.criminalLaw
+                            textDisplay "Criminal Law" <| show "criminalLaw"
 
                           else
                             none
                         , if sc.economicLaw /= "" then
-                            textDisplay "Economic Law" <| show 60 sc.economicLaw
+                            textDisplay "Economic Law" <| show "economicLaw"
 
                           else
                             none
                         , if sc.privateLaw /= "" then
-                            textDisplay "Private Law" <| show 61 sc.privateLaw
+                            textDisplay "Private Law" <| show "privateLaw"
 
                           else
                             none
                         , if sc.personalRights /= "" then
-                            textDisplay "Personal Rights" <| show 62 sc.personalRights
+                            textDisplay "Personal Rights" <| show "personalRights"
 
                           else
                             none
@@ -1272,27 +1414,27 @@ viewLawLevelDetail show data =
                     [ viewSectionHeader "Characteristics"
                     , column groupAttrs
                         [ if ch.uniformity /= "" then
-                            textDisplay "Law Uniformity" <| show 63 ch.uniformity
+                            textDisplay "Law Uniformity" <| show "uniformity"
 
                           else
                             none
                         , if ch.judicialSystem /= "" then
-                            textDisplay "Judicial System" <| show 64 ch.judicialSystem
+                            textDisplay "Judicial System" <| show "judicialSystem"
 
                           else
                             none
                         , if ch.deathPenalty /= "" then
-                            textDisplay "Death Penalty" <| show 65 ch.deathPenalty
+                            textDisplay "Death Penalty" <| show "deathPenalty"
 
                           else
                             none
                         , if ch.presumedInnocence /= "" then
-                            textDisplay "Presumed Innocence" <| show 66 ch.presumedInnocence
+                            textDisplay "Presumed Innocence" <| show "presumedInnocence"
 
                           else
                             none
                         , if ch.econometricInfractionsAdministrative /= "" then
-                            textDisplay "Econometric Infractions Admin." <| show 67 ch.econometricInfractionsAdministrative
+                            textDisplay "Econometric Infractions Admin." <| show "econometricInfractionsAdministrative"
 
                           else
                             none
@@ -1304,8 +1446,12 @@ viewLawLevelDetail show data =
             ]
 
 
-viewTechLevelDetail : (Int -> String -> String) -> AnalyisDetailPlanetoidData -> Html msg
-viewTechLevelDetail show data =
+viewTechLevelDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
+viewTechLevelDetail timeChars data =
+    let
+        show =
+            Typewriter.reveal timeChars (techFields data)
+    in
     if data.noTechLevel then
         column [ width fill ] [ textDisplay "Tech Level" "No tech level (population 0)." ]
 
@@ -1315,27 +1461,16 @@ viewTechLevelDetail show data =
                 data.techDetail
 
             capDefs =
-                [ ( "Energy", td.energy, 70 )
-                , ( "Electronics", td.electronics, 71 )
-                , ( "Manufacturing", td.manufacturing, 72 )
-                , ( "Medical", td.medical, 73 )
-                , ( "Environmental", td.environmental, 74 )
-                , ( "Land Transport", td.land, 75 )
-                , ( "Water Transport", td.sea, 76 )
-                , ( "Air Transport", td.air, 77 )
-                , ( "Space Transport", td.space, 78 )
-                , ( "Personal Military", td.personalMilitary, 79 )
-                , ( "Heavy Military", td.heavyMilitary, 80 )
-                ]
+                techCapabilities data
 
             hasCaps =
-                List.any (\( _, raw, _ ) -> raw /= "") capDefs
+                List.any (\( _, raw ) -> raw /= "") capDefs
         in
         column [ width fill ]
             [ column groupAttrs
-                [ textDisplay "Tech Level" <| show 68 data.social.techLevel
+                [ textDisplay "Tech Level" <| show "techLevel"
                 , if td.descriptor /= "" then
-                    textDisplay "Descriptor" <| show 69 td.descriptor
+                    textDisplay "Descriptor" <| show "descriptor"
 
                   else
                     none
@@ -1345,8 +1480,8 @@ viewTechLevelDetail show data =
                     [ viewSectionHeader "Capabilities"
                     , column groupAttrs
                         (capDefs
-                            |> List.filter (\( _, raw, _ ) -> raw /= "")
-                            |> List.map (\( lbl, raw, idx ) -> textDisplay lbl (show idx raw))
+                            |> List.filter (\( _, raw ) -> raw /= "")
+                            |> List.map (\( lbl, _ ) -> textDisplay lbl (show lbl))
                         )
                     ]
 
@@ -1358,172 +1493,42 @@ viewTechLevelDetail show data =
 viewPlanetoidAnalysisDetail : (Sophont -> msg) -> Int -> String -> (String -> msg) -> Bool -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> CitiesTabConfig msg -> AnalyisDetailPlanetoidData -> Html msg
 viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showMoonsTab onSelectObject moonsTabConfig citiesTabConfig data =
     let
-        firstTabIndex =
-            case safeTab of
-                "starport" ->
-                    84
+        -- Each tab lists its fields in the order they type out; see Traveller.Typewriter.
+        -- Gov, law and tech build their own in their view helpers.
+        show =
+            Typewriter.reveal timeChars <|
+                case safeTab of
+                    "starport" ->
+                        starportFields data
 
-                "physical" ->
-                    12
+                    "physical" ->
+                        [ ( "sizeCode", data.physical.sizeCode )
+                        , ( "diameter", data.physical.diameter )
+                        , ( "mass", data.physical.mass )
+                        , ( "density", data.physical.density )
+                        , ( "gravity", data.physical.gravity )
+                        , ( "currentTemperature", data.physical.currentTemperature |> Maybe.withDefault "" )
+                        , ( "meanTemperature", data.physical.meanTemperature )
+                        , ( "periapsisTemperature", data.physical.periapsisTemperature |> Maybe.withDefault "" )
+                        , ( "apoapsisTemperature", data.physical.apoapsisTemperature |> Maybe.withDefault "" )
+                        , ( "rotation", data.physical.rotation )
+                        , ( "solarDay", data.physical.solarDay )
+                        , ( "axialTilt", data.physical.axialTilt )
+                        , ( "albedo", data.physical.albedo )
+                        , ( "greenhouse", data.physical.greenhouse )
+                        ]
 
-                "atmo" ->
-                    25
+                    "atmo" ->
+                        atmosphereFields data
 
-                "hydro" ->
-                    31
+                    "hydro" ->
+                        hydrographicsFields data
 
-                "pop" ->
-                    34
+                    "pop" ->
+                        populationFields data
 
-                "gov" ->
-                    52
-
-                "law" ->
-                    60
-
-                "tech" ->
-                    71
-
-                _ ->
-                    0
-
-        tabOffset =
-            Array.get firstTabIndex counts |> Maybe.withDefault 0
-
-        show index str =
-            let
-                offset =
-                    timeChars - ((Array.get index counts |> Maybe.withDefault 0) - tabOffset)
-            in
-            if timeChars < 0 then
-                ""
-
-            else
-                String.left offset str
-
-        -- Culture trait labels padded to exactly 8 slots so gov/law/tech indices are stable
-        cultureLabels =
-            let
-                ls =
-                    List.map .label data.cultureTrait
-            in
-            ls ++ List.repeat (max 0 (8 - List.length ls)) ""
-
-        strings =
-            -- 0–6: orbital tab
-            [ data.orbital.orbit
-            , data.physical.au
-            , data.orbital.effectiveHZCODeviation
-            , data.physical.period
-            , data.orbital.retrograde
-            , data.physical.inclination
-            , data.physical.eccentricity
-
-            -- 7–8: orbital tab (periapsis/apoapsis)
-            , data.physical.periapsis
-            , data.physical.apoapsis
-
-            -- 9–11: orbital tab (tidal lock, sidereal day, twilight zone)
-            , data.orbital.tidalLock
-            , data.orbital.siderealDay
-            , data.orbital.twilightZone
-
-            -- 12–24: physical tab
-            , data.physical.sizeCode
-            , data.physical.diameter
-            , data.physical.mass
-            , data.physical.density
-            , data.physical.gravity
-            , data.physical.currentTemperature |> Maybe.withDefault ""
-            , data.physical.meanTemperature
-            , data.physical.periapsisTemperature |> Maybe.withDefault ""
-            , data.physical.apoapsisTemperature |> Maybe.withDefault ""
-            , data.physical.rotation
-            , data.physical.axialTilt
-            , data.physical.albedo
-            , data.physical.greenhouse
-
-            -- 25–30: atmo tab
-            , data.atmosphere.type_
-            , data.atmosphere.bar
-            , data.atmosphere.hazardCode
-            , data.atmosphere.taint.subtype
-            , data.atmosphere.taint.severity
-            , data.atmosphere.taint.persistence
-
-            -- 31–33: hydro tab
-            , data.hydrographics.percentage
-            , data.hydrographics.liquid
-            , data.hydrographics.surfaceDistribution
-
-            -- 34–43: pop tab
-            , data.social.population
-            , data.social.concentrationRating |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , data.social.urbanizationPercentage |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , data.social.majorCities |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , data.life.biomass
-            , data.life.biocomplexity
-            , data.life.biodiversity
-            , data.life.compatibility
-            , data.life.habitability
-            , data.life.sophonts
-            ]
-                -- 44–51: culture (8 fixed slots)
-                ++ cultureLabels
-                -- 52–59: gov tab
-                ++ [ data.social.government
-                   , data.government.type_
-                   , data.government.description
-                   , data.government.judicial
-                   , data.government.executive
-                   , data.government.legislative
-                   , data.government.authority
-                   , data.government.centralisation
-                   ]
-                -- 60–70: law tab
-                ++ [ data.social.lawLevel
-                   , data.lawSubClassifications.weaponsAndArmour
-                   , data.lawSubClassifications.criminalLaw
-                   , data.lawSubClassifications.economicLaw
-                   , data.lawSubClassifications.privateLaw
-                   , data.lawSubClassifications.personalRights
-                   , data.lawCharacteristics.uniformity
-                   , data.lawCharacteristics.judicialSystem
-                   , data.lawCharacteristics.deathPenalty
-                   , data.lawCharacteristics.presumedInnocence
-                   , data.lawCharacteristics.econometricInfractionsAdministrative
-                   ]
-                -- 71–83: tech tab
-                ++ [ data.social.techLevel
-                   , data.techDetail.descriptor
-                   , data.techDetail.energy
-                   , data.techDetail.electronics
-                   , data.techDetail.manufacturing
-                   , data.techDetail.medical
-                   , data.techDetail.environmental
-                   , data.techDetail.land
-                   , data.techDetail.sea
-                   , data.techDetail.air
-                   , data.techDetail.space
-                   , data.techDetail.personalMilitary
-                   , data.techDetail.heavyMilitary
-                   ]
-                -- 84–89: starport tab
-                ++ [ data.starport.code
-                   , data.starport.quality
-                   , data.starport.fuel
-                   , data.starport.facilities
-                   , starportCredits data.starport.berthingCost
-                   , starportFuelCostString data.starport.refinedFuelCost data.starport.unrefinedFuelCost
-                   ]
-                -- 90: physical tab (solar day), kept after the fixed slots so earlier indexes don't move
-                ++ [ data.physical.solarDay ]
-                -- starport capacity rows follow, when the world has them
-                ++ List.map Tuple.second (starportCapacityRows data.starport.starportCapacity)
-
-        counts =
-            List.Extra.scanl (\word total -> total + (floor <| sqrt <| toFloat <| String.length word)) 0 strings
-                |> Array.fromList
+                    _ ->
+                        orbitalFields data
 
         uc i =
             let
@@ -1582,19 +1587,19 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
 
                 "starport" ->
                     column groupAttrs
-                        ([ textDisplay "Starport Class" <| show 84 data.starport.code
-                        , textDisplay "Quality" <| show 85 data.starport.quality
-                        , if data.starport.facilities /= "None" then
-                            textDisplay "Facilities" <| show 87 data.starport.facilities
+                        ([ textDisplay "Starport Class" <| show "code"
+                         , textDisplay "Quality" <| show "quality"
+                         , if data.starport.facilities /= "None" then
+                            textDisplay "Facilities" <| show "facilities"
 
-                          else
+                           else
                             none
-                        , textDisplay "Berthing" <| show 88 (starportCredits data.starport.berthingCost)
-                        , textDisplayAttrs "Fuel Cost"
-                            (show 89 (starportFuelCostString data.starport.refinedFuelCost data.starport.unrefinedFuelCost))
+                         , textDisplay "Berthing" <| show "berthingCost"
+                         , textDisplayAttrs "Fuel Cost"
+                            (show "refinedFuelCost")
                             [ HtmlAttrs.title (starportFuelCostTooltip data.starport.refinedFuelCost data.starport.unrefinedFuelCost), HtmlAttrs.style "cursor" "help" ]
                          ]
-                            ++ starportCapacityDisplay show 91 data.starport.starportCapacity
+                            ++ starportCapacityDisplay show data.starport.starportCapacity
                         )
 
                 "physical" ->
@@ -1603,11 +1608,11 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                         , row (spacing 40 :: groupAttrs)
                             [ narrowDisplayGrid <|
                                 List.concat
-                                    [ textDisplayMedium ("Diameter (" ++ show 12 data.physical.sizeCode ++ ")") <| show 13 data.physical.diameter
+                                    [ textDisplayMedium ("Diameter (" ++ show "sizeCode" ++ ")") <| show "diameter"
                                     , textDisplayMedium "Mass" <|
                                         let
                                             m =
-                                                show 14 data.physical.mass
+                                                show "mass"
                                         in
                                         if m == "—" || m == "" then
                                             m
@@ -1617,14 +1622,14 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                                     , textDisplayMedium "Density" <|
                                         let
                                             d =
-                                                show 15 data.physical.density
+                                                show "density"
                                         in
                                         if d == "—" || d == "" then
                                             d
 
                                         else
                                             d ++ " ☉"
-                                    , textDisplayMedium "Gravity (G)" <| show 16 data.physical.gravity
+                                    , textDisplayMedium "Gravity (G)" <| show "gravity"
                                     ]
                             ]
                         , viewSectionHeader "Environmental Data"
@@ -1635,53 +1640,53 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                                         []
 
                                       else
-                                        textDisplayNarrow "Current Temp" <| show 17 (data.physical.currentTemperature |> Maybe.withDefault "")
-                                    , textDisplayNarrow "Temperature" <| show 18 data.physical.meanTemperature
+                                        textDisplayNarrow "Current Temp" <| show "currentTemperature"
+                                    , textDisplayNarrow "Temperature" <| show "meanTemperature"
                                     , if data.physical.periapsisTemperature == Nothing then
                                         []
 
                                       else
-                                        textDisplayNarrow "Periapsis Temp" <| show 19 (data.physical.periapsisTemperature |> Maybe.withDefault "")
+                                        textDisplayNarrow "Periapsis Temp" <| show "periapsisTemperature"
                                     , if data.physical.apoapsisTemperature == Nothing then
                                         []
 
                                       else
-                                        textDisplayNarrow "Apoapsis Temp" <| show 20 (data.physical.apoapsisTemperature |> Maybe.withDefault "")
-                                    , textDisplayNarrow "Rotation (sidereal)" <| show 21 data.physical.rotation
+                                        textDisplayNarrow "Apoapsis Temp" <| show "apoapsisTemperature"
+                                    , textDisplayNarrow "Rotation (sidereal)" <| show "rotation"
                                     , if data.physical.solarDay == "" then
                                         []
 
                                       else
-                                        textDisplayNarrow "Solar Day" <| show 90 data.physical.solarDay
-                                    , textDisplayNarrow "Axial Tilt" <| show 22 data.physical.axialTilt
-                                    , textDisplayNarrow "Albedo" <| show 23 data.physical.albedo
-                                    , textDisplayNarrow "Greenhouse" <| show 24 data.physical.greenhouse
+                                        textDisplayNarrow "Solar Day" <| show "solarDay"
+                                    , textDisplayNarrow "Axial Tilt" <| show "axialTilt"
+                                    , textDisplayNarrow "Albedo" <| show "albedo"
+                                    , textDisplayNarrow "Greenhouse" <| show "greenhouse"
                                     ]
                             ]
                         ]
 
                 "atmo" ->
                     column groupAttrs
-                        [ textDisplay "Type" <| show 25 data.atmosphere.type_
-                        , textDisplay "BAR" <| show 26 data.atmosphere.bar
-                        , textDisplay "Hazard Code" <| show 27 data.atmosphere.hazardCode
-                        , textDisplay "Taint Subtype" <| show 28 data.atmosphere.taint.subtype
-                        , textDisplay "Taint Severity" <| show 29 data.atmosphere.taint.severity
-                        , textDisplay "Taint Persistence" <| show 30 data.atmosphere.taint.persistence
+                        [ textDisplay "Type" <| show "type_"
+                        , textDisplay "BAR" <| show "bar"
+                        , textDisplay "Hazard Code" <| show "hazardCode"
+                        , textDisplay "Taint Subtype" <| show "subtype"
+                        , textDisplay "Taint Severity" <| show "severity"
+                        , textDisplay "Taint Persistence" <| show "persistence"
                         ]
 
                 "hydro" ->
                     column groupAttrs
-                        [ textDisplay "Percentage" <| show 31 data.hydrographics.percentage
+                        [ textDisplay "Percentage" <| show "percentage"
                         , if data.hydrographics.liquid /= "" then
-                            textDisplay "Liquid" <| show 32 data.hydrographics.liquid
+                            textDisplay "Liquid" <| show "liquid"
 
                           else
                             none
-                        , textDisplay "Surface Distribution" <| show 33 data.hydrographics.surfaceDistribution
+                        , textDisplay "Surface Distribution" <| show "surfaceDistribution"
                         , if data.hydrographics.geography /= "" then
                             -- shares the distribution's reveal slot so the later slot indices stay put
-                            textDisplay "Geography" <| show 33 data.hydrographics.geography
+                            textDisplay "Geography" <| show "geography"
 
                           else
                             none
@@ -1693,7 +1698,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             List.take 4 data.cultureTrait
                                 |> List.indexedMap
                                     (\i ct ->
-                                        if show (41 + i) ct.label /= "" then
+                                        if show (cultureKey i) /= "" then
                                             viewCultureGauge ct
 
                                         else
@@ -1704,7 +1709,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             List.drop 4 data.cultureTrait
                                 |> List.indexedMap
                                     (\i ct ->
-                                        if show (45 + i) ct.label /= "" then
+                                        if show (cultureKey (4 + i)) /= "" then
                                             viewCultureGauge ct
 
                                         else
@@ -1714,11 +1719,11 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                     column [ width fill ]
                         [ viewSectionHeader "Population"
                         , column groupAttrs
-                            [ textDisplay "Population" <| show 34 data.social.population
+                            [ textDisplay "Population" <| show "population"
                             , textDisplay "Concentration Rating"
                                 (let
                                     s =
-                                        show 35 (data.social.concentrationRating |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "concentrationRating"
                                  in
                                  if s == "" then
                                     if data.social.concentrationRating == Nothing then
@@ -1733,7 +1738,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             , textDisplay "Urbanisation %"
                                 (let
                                     s =
-                                        show 36 (data.social.urbanizationPercentage |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "urbanizationPercentage"
                                  in
                                  if s == "" then
                                     if data.social.urbanizationPercentage == Nothing then
@@ -1748,7 +1753,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             , textDisplay "Urban Population"
                                 (let
                                     s =
-                                        show 36 (data.social.urbanPopulation |> Maybe.map formatPopulation |> Maybe.withDefault "")
+                                        show "urbanPopulation"
                                  in
                                  if s == "" then
                                     if data.social.urbanPopulation == Nothing then
@@ -1763,7 +1768,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             , textDisplay "Major Cities"
                                 (let
                                     s =
-                                        show 37 (data.social.majorCities |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "majorCities"
                                  in
                                  if s == "" then
                                     if data.social.majorCities == Nothing then
@@ -1778,12 +1783,12 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                             ]
                         , viewSectionHeader "Life"
                         , column groupAttrs
-                            [ textDisplay "Biomass" <| show 38 data.life.biomass
-                            , textDisplay "Biocomplexity" <| show 39 data.life.biocomplexity
-                            , textDisplay "Biodiversity" <| show 40 data.life.biodiversity
-                            , textDisplay "Compatibility" <| show 41 data.life.compatibility
-                            , textDisplay "Habitability" <| show 42 data.life.habitability
-                            , textDisplay "Sophonts" <| show 43 data.life.sophonts
+                            [ textDisplay "Biomass" <| show "biomass"
+                            , textDisplay "Biocomplexity" <| show "biocomplexity"
+                            , textDisplay "Biodiversity" <| show "biodiversity"
+                            , textDisplay "Compatibility" <| show "compatibility"
+                            , textDisplay "Habitability" <| show "habitability"
+                            , textDisplay "Sophonts" <| show "sophonts"
                             , sophontDisplay onSophont data.life.sophont
                             ]
                         , if isReferee && not (List.isEmpty data.cultureTrait) then
@@ -1800,43 +1805,43 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                         ]
 
                 "gov" ->
-                    viewGovernmentDetail (\i -> show (i + 3)) data
+                    viewGovernmentDetail timeChars data
 
                 "law" ->
-                    viewLawLevelDetail (\i -> show (i + 3)) data
+                    viewLawLevelDetail timeChars data
 
                 "tech" ->
-                    viewTechLevelDetail (\i -> show (i + 3)) data
+                    viewTechLevelDetail timeChars data
 
                 _ ->
                     column [ width fill ]
                         [ row (spacing 40 :: groupAttrs)
                             [ narrowDisplayGrid <|
                                 List.concat
-                                    [ textDisplayNarrow "Orbit" <| show 0 data.orbital.orbit
-                                    , textDisplayNarrow "AU" <| show 1 data.physical.au
-                                    , textDisplayNarrow "HZCO Dev" <| show 2 data.orbital.effectiveHZCODeviation
-                                    , textDisplayNarrow "Period (yrs)" <| show 3 data.physical.period
-                                    , textDisplayNarrow "Retrograde" <| show 4 data.orbital.retrograde
-                                    , textDisplayNarrow "Inclination" <| show 5 data.physical.inclination
-                                    , textDisplayNarrow "Eccentricity" <| show 6 data.physical.eccentricity
-                                    , textDisplayNarrow "Periapsis" <| show 7 data.physical.periapsis
-                                    , textDisplayNarrow "Apoapsis" <| show 8 data.physical.apoapsis
+                                    [ textDisplayNarrow "Orbit" <| show "orbit"
+                                    , textDisplayNarrow "AU" <| show "au"
+                                    , textDisplayNarrow "HZCO Dev" <| show "effectiveHZCODeviation"
+                                    , textDisplayNarrow "Period (yrs)" <| show "period"
+                                    , textDisplayNarrow "Retrograde" <| show "retrograde"
+                                    , textDisplayNarrow "Inclination" <| show "inclination"
+                                    , textDisplayNarrow "Eccentricity" <| show "eccentricity"
+                                    , textDisplayNarrow "Periapsis" <| show "periapsis"
+                                    , textDisplayNarrow "Apoapsis" <| show "apoapsis"
                                     , if data.orbital.tidalLock == "" then
                                         []
 
                                       else
-                                        textDisplayNarrow "Tidal Effect" <| show 9 data.orbital.tidalLock
+                                        textDisplayNarrow "Tidal Effect" <| show "tidalLock"
                                     , if data.orbital.siderealDay == "" then
                                         []
 
                                       else
-                                        textDisplayNarrow "Sidereal Day" <| show 10 data.orbital.siderealDay
+                                        textDisplayNarrow "Sidereal Day" <| show "siderealDay"
                                     , if data.orbital.twilightZone == "" then
                                         []
 
                                       else
-                                        textDisplayNarrow "Twilight Zone" <| show 11 data.orbital.twilightZone
+                                        textDisplayNarrow "Twilight Zone" <| show "twilightZone"
                                     ]
                             ]
                         , viewJumpShadowTable data.jumpShadowKm
@@ -1851,45 +1856,25 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
 viewGasGiantAnalysisDetail : Int -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> AnalyisDetailGasGiantData -> Html msg
 viewGasGiantAnalysisDetail timeChars activeTab setTab isReferee onSelectObject moonsTabConfig data =
     let
-        firstTabIndex =
-            case safeTab of
-                "physical" ->
-                    6
+        -- Each tab lists its fields in the order they type out; see Traveller.Typewriter.
+        show =
+            Typewriter.reveal timeChars <|
+                case safeTab of
+                    "physical" ->
+                        [ ( "mass", data.physical.mass )
+                        , ( "diameter", data.physical.diameter )
+                        , ( "axialTilt", data.physical.axialTilt )
+                        , ( "hasRing", data.physical.hasRing )
+                        ]
 
-                _ ->
-                    0
-
-        tabOffset =
-            Array.get firstTabIndex counts |> Maybe.withDefault 0
-
-        show index str =
-            let
-                offset =
-                    timeChars - ((Array.get index counts |> Maybe.withDefault 0) - tabOffset)
-            in
-            if timeChars < 0 then
-                ""
-
-            else
-                String.left offset str
-
-        strings =
-            [ data.physical.au
-            , data.physical.period
-            , data.physical.inclination
-            , data.physical.eccentricity
-            , data.physical.periapsis
-            , data.physical.apoapsis
-            , data.physical.mass
-            , data.physical.diameter
-            , data.physical.axialTilt
-            , data.physical.moons
-            , data.physical.hasRing
-            ]
-
-        counts =
-            List.Extra.scanl (\word total -> total + (floor <| sqrt <| toFloat <| String.length word)) 0 strings
-                |> Array.fromList
+                    _ ->
+                        [ ( "au", data.physical.au )
+                        , ( "period", data.physical.period )
+                        , ( "inclination", data.physical.inclination )
+                        , ( "eccentricity", data.physical.eccentricity )
+                        , ( "periapsis", data.physical.periapsis )
+                        , ( "apoapsis", data.physical.apoapsis )
+                        ]
 
         tabs =
             [ { id = "orbital", label = "Orbital", code = "⊕" }
@@ -1914,17 +1899,17 @@ viewGasGiantAnalysisDetail timeChars activeTab setTab isReferee onSelectObject m
                                 [ textDisplayMedium "Mass" <|
                                     let
                                         m =
-                                            show 6 data.physical.mass
+                                            show "mass"
                                     in
                                     if m == "—" || m == "" then
                                         m
 
                                     else
                                         m ++ " ☉"
-                                , textDisplayMedium "Diameter (km)" <| show 7 data.physical.diameter
-                                , textDisplayMedium "Axial Tilt" <| show 8 data.physical.axialTilt
+                                , textDisplayMedium "Diameter (km)" <| show "diameter"
+                                , textDisplayMedium "Axial Tilt" <| show "axialTilt"
                                 ]
-                        , narrowDisplayGrid (textDisplayNarrow "Rings" <| show 10 data.physical.hasRing)
+                        , narrowDisplayGrid (textDisplayNarrow "Rings" <| show "hasRing")
                         ]
 
                 "moons" ->
@@ -1938,12 +1923,12 @@ viewGasGiantAnalysisDetail timeChars activeTab setTab isReferee onSelectObject m
                         [ row (spacing 40 :: groupAttrs)
                             [ narrowDisplayGrid <|
                                 List.concat
-                                    [ textDisplayNarrow "AU" <| show 0 data.physical.au
-                                    , textDisplayNarrow "Period (yrs)" <| show 1 data.physical.period
-                                    , textDisplayNarrow "Inclination" <| show 2 data.physical.inclination
-                                    , textDisplayNarrow "Eccentricity" <| show 3 data.physical.eccentricity
-                                    , textDisplayNarrow "Periapsis" <| show 4 data.physical.periapsis
-                                    , textDisplayNarrow "Apoapsis" <| show 5 data.physical.apoapsis
+                                    [ textDisplayNarrow "AU" <| show "au"
+                                    , textDisplayNarrow "Period (yrs)" <| show "period"
+                                    , textDisplayNarrow "Inclination" <| show "inclination"
+                                    , textDisplayNarrow "Eccentricity" <| show "eccentricity"
+                                    , textDisplayNarrow "Periapsis" <| show "periapsis"
+                                    , textDisplayNarrow "Apoapsis" <| show "apoapsis"
                                     ]
                             ]
                         , viewJumpShadowTable data.jumpShadowKm
@@ -2412,165 +2397,35 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
         pd =
             data.planet
 
-        firstTabIndex =
-            case safeTab of
-                "starport" ->
-                    81
+        -- Each tab lists its fields in the order they type out; see Traveller.Typewriter.
+        -- Gov, law and tech build their own in their view helpers.
+        show =
+            Typewriter.reveal timeChars <|
+                case safeTab of
+                    "starport" ->
+                        starportFields pd
 
-                "physical" ->
-                    9
+                    "physical" ->
+                        [ ( "mType", data.composition.mType )
+                        , ( "sType", data.composition.sType )
+                        , ( "cType", data.composition.cType )
+                        , ( "oType", data.composition.oType )
+                        , ( "resourceRating", data.belt.resourceRating )
+                        , ( "bulk", data.belt.bulk )
+                        , ( "span", data.belt.span )
+                        ]
 
-                "atmo" ->
-                    22
+                    "atmo" ->
+                        atmosphereFields pd
 
-                "hydro" ->
-                    28
+                    "hydro" ->
+                        hydrographicsFields pd
 
-                "pop" ->
-                    31
+                    "pop" ->
+                        populationFields pd
 
-                "gov" ->
-                    49
-
-                "law" ->
-                    57
-
-                "tech" ->
-                    68
-
-                _ ->
-                    0
-
-        tabOffset =
-            Array.get firstTabIndex counts |> Maybe.withDefault 0
-
-        show index str =
-            let
-                offset =
-                    timeChars - ((Array.get index counts |> Maybe.withDefault 0) - tabOffset)
-            in
-            if timeChars < 0 then
-                ""
-
-            else
-                String.left offset str
-
-        cultureLabels =
-            let
-                ls =
-                    List.map .label pd.cultureTrait
-            in
-            ls ++ List.repeat (max 0 (8 - List.length ls)) ""
-
-        strings =
-            -- 0–6: orbital tab
-            [ pd.orbital.orbit
-            , pd.physical.au
-            , pd.orbital.effectiveHZCODeviation
-            , pd.physical.period
-            , pd.orbital.retrograde
-            , pd.physical.inclination
-            , pd.physical.eccentricity
-
-            -- 7–8: orbital tab (periapsis/apoapsis)
-            , pd.physical.periapsis
-            , pd.physical.apoapsis
-
-            -- 9–21: physical tab (belt composition replaces planet physical; padded to 13 slots
-            -- to match viewPlanetoidAnalysisDetail's physical tab width)
-            , data.composition.mType
-            , data.composition.sType
-            , data.composition.cType
-            , data.composition.oType
-            , data.belt.resourceRating
-            , data.belt.bulk
-            , data.belt.span
-            , ""
-            , ""
-            , ""
-            , ""
-            , ""
-            , ""
-
-            -- 22–27: atmo tab
-            , pd.atmosphere.type_
-            , pd.atmosphere.bar
-            , pd.atmosphere.hazardCode
-            , pd.atmosphere.taint.subtype
-            , pd.atmosphere.taint.severity
-            , pd.atmosphere.taint.persistence
-
-            -- 28–30: hydro tab
-            , pd.hydrographics.percentage
-            , pd.hydrographics.liquid
-            , pd.hydrographics.surfaceDistribution
-
-            -- 31–40: pop tab
-            , pd.social.population
-            , pd.social.concentrationRating |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , pd.social.urbanizationPercentage |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , pd.social.majorCities |> Maybe.map String.fromInt |> Maybe.withDefault ""
-            , pd.life.biomass
-            , pd.life.biocomplexity
-            , pd.life.biodiversity
-            , pd.life.compatibility
-            , pd.life.habitability
-            , pd.life.sophonts
-            ]
-                -- 41–48: culture (8 fixed slots)
-                ++ cultureLabels
-                -- 49–56: gov tab
-                ++ [ pd.social.government
-                   , pd.government.type_
-                   , pd.government.description
-                   , pd.government.judicial
-                   , pd.government.executive
-                   , pd.government.legislative
-                   , pd.government.authority
-                   , pd.government.centralisation
-                   ]
-                -- 57–67: law tab
-                ++ [ pd.social.lawLevel
-                   , pd.lawSubClassifications.weaponsAndArmour
-                   , pd.lawSubClassifications.criminalLaw
-                   , pd.lawSubClassifications.economicLaw
-                   , pd.lawSubClassifications.privateLaw
-                   , pd.lawSubClassifications.personalRights
-                   , pd.lawCharacteristics.uniformity
-                   , pd.lawCharacteristics.judicialSystem
-                   , pd.lawCharacteristics.deathPenalty
-                   , pd.lawCharacteristics.presumedInnocence
-                   , pd.lawCharacteristics.econometricInfractionsAdministrative
-                   ]
-                -- 68–80: tech tab
-                ++ [ pd.social.techLevel
-                   , pd.techDetail.descriptor
-                   , pd.techDetail.energy
-                   , pd.techDetail.electronics
-                   , pd.techDetail.manufacturing
-                   , pd.techDetail.medical
-                   , pd.techDetail.environmental
-                   , pd.techDetail.land
-                   , pd.techDetail.sea
-                   , pd.techDetail.air
-                   , pd.techDetail.space
-                   , pd.techDetail.personalMilitary
-                   , pd.techDetail.heavyMilitary
-                   ]
-                -- 81–86: starport tab
-                ++ [ pd.starport.code
-                   , pd.starport.quality
-                   , pd.starport.fuel
-                   , pd.starport.facilities
-                   , starportCredits pd.starport.berthingCost
-                   , starportFuelCostString pd.starport.refinedFuelCost pd.starport.unrefinedFuelCost
-                   ]
-                -- starport capacity rows follow the starport tab, when the world has them
-                ++ List.map Tuple.second (starportCapacityRows pd.starport.starportCapacity)
-
-        counts =
-            List.Extra.scanl (\word total -> total + (floor <| sqrt <| toFloat <| String.length word)) 0 strings
-                |> Array.fromList
+                    _ ->
+                        orbitalFields pd
 
         uc i =
             let
@@ -2619,43 +2474,43 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
 
                 "starport" ->
                     column groupAttrs
-                        ([ textDisplay "Starport Class" <| show 81 pd.starport.code
-                        , textDisplay "Quality" <| show 82 pd.starport.quality
-                        , if pd.starport.facilities /= "None" then
-                            textDisplay "Facilities" <| show 84 pd.starport.facilities
+                        ([ textDisplay "Starport Class" <| show "code"
+                         , textDisplay "Quality" <| show "quality"
+                         , if pd.starport.facilities /= "None" then
+                            textDisplay "Facilities" <| show "facilities"
 
-                          else
+                           else
                             none
-                        , textDisplay "Berthing" <| show 85 (starportCredits pd.starport.berthingCost)
-                        , textDisplayAttrs "Fuel Cost"
-                            (show 86 (starportFuelCostString pd.starport.refinedFuelCost pd.starport.unrefinedFuelCost))
+                         , textDisplay "Berthing" <| show "berthingCost"
+                         , textDisplayAttrs "Fuel Cost"
+                            (show "refinedFuelCost")
                             [ HtmlAttrs.title (starportFuelCostTooltip pd.starport.refinedFuelCost pd.starport.unrefinedFuelCost), HtmlAttrs.style "cursor" "help" ]
                          ]
-                            ++ starportCapacityDisplay show 87 pd.starport.starportCapacity
+                            ++ starportCapacityDisplay show pd.starport.starportCapacity
                         )
 
                 "physical" ->
                     column [ width fill ]
                         [ viewSectionHeader "Belt Composition"
                         , column groupAttrs
-                            [ textDisplay "Metallic" <| show 9 data.composition.mType
-                            , textDisplay "Stony" <| show 10 data.composition.sType
-                            , textDisplay "Carbonaceous" <| show 11 data.composition.cType
-                            , textDisplay "Other" <| show 12 data.composition.oType
+                            [ textDisplay "Metallic" <| show "mType"
+                            , textDisplay "Stony" <| show "sType"
+                            , textDisplay "Carbonaceous" <| show "cType"
+                            , textDisplay "Other" <| show "oType"
                             ]
                         , viewSectionHeader "Belt Data"
                         , column groupAttrs
-                            [ textDisplay "Resource Rating" <| show 13 data.belt.resourceRating
-                            , textDisplay "Bulk" <| show 14 data.belt.bulk
-                            , textDisplay "Span" <| show 15 data.belt.span
+                            [ textDisplay "Resource Rating" <| show "resourceRating"
+                            , textDisplay "Bulk" <| show "bulk"
+                            , textDisplay "Span" <| show "span"
                             ]
                         ]
 
                 "atmo" ->
                     column groupAttrs
-                        [ textDisplay "Type" <| show 22 pd.atmosphere.type_
-                        , textDisplay "BAR" <| show 23 pd.atmosphere.bar
-                        , textDisplay "Hazard Code" <| show 24 pd.atmosphere.hazardCode
+                        [ textDisplay "Type" <| show "type_"
+                        , textDisplay "BAR" <| show "bar"
+                        , textDisplay "Hazard Code" <| show "hazardCode"
                         , row [ width fill ]
                             [ el
                                 [ fontVar "--color-fg-muted"
@@ -2669,25 +2524,25 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                                 text "Taint"
                             , narrowDisplayGrid <|
                                 List.concat
-                                    [ taintTextDisplay "Subtype" <| show 25 pd.atmosphere.taint.subtype
-                                    , taintTextDisplay "Severity" <| show 26 pd.atmosphere.taint.severity
-                                    , taintTextDisplay "Persistence" <| show 27 pd.atmosphere.taint.persistence
+                                    [ taintTextDisplay "Subtype" <| show "subtype"
+                                    , taintTextDisplay "Severity" <| show "severity"
+                                    , taintTextDisplay "Persistence" <| show "persistence"
                                     ]
                             ]
                         ]
 
                 "hydro" ->
                     column groupAttrs
-                        [ textDisplay "Percentage" <| show 28 pd.hydrographics.percentage
+                        [ textDisplay "Percentage" <| show "percentage"
                         , if pd.hydrographics.liquid /= "" then
-                            textDisplay "Liquid" <| show 29 pd.hydrographics.liquid
+                            textDisplay "Liquid" <| show "liquid"
 
                           else
                             none
-                        , textDisplay "Surface Distribution" <| show 30 pd.hydrographics.surfaceDistribution
+                        , textDisplay "Surface Distribution" <| show "surfaceDistribution"
                         , if pd.hydrographics.geography /= "" then
                             -- shares the distribution's reveal slot so the later slot indices stay put
-                            textDisplay "Geography" <| show 30 pd.hydrographics.geography
+                            textDisplay "Geography" <| show "geography"
 
                           else
                             none
@@ -2699,7 +2554,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             List.take 4 pd.cultureTrait
                                 |> List.indexedMap
                                     (\i ct ->
-                                        if show (41 + i) ct.label /= "" then
+                                        if show (cultureKey i) /= "" then
                                             viewCultureGauge ct
 
                                         else
@@ -2710,7 +2565,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             List.drop 4 pd.cultureTrait
                                 |> List.indexedMap
                                     (\i ct ->
-                                        if show (45 + i) ct.label /= "" then
+                                        if show (cultureKey (4 + i)) /= "" then
                                             viewCultureGauge ct
 
                                         else
@@ -2720,11 +2575,11 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                     column [ width fill ]
                         [ viewSectionHeader "Population"
                         , column groupAttrs
-                            [ textDisplay "Population" <| show 31 pd.social.population
+                            [ textDisplay "Population" <| show "population"
                             , textDisplay "Concentration Rating"
                                 (let
                                     s =
-                                        show 32 (pd.social.concentrationRating |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "concentrationRating"
                                  in
                                  if s == "" then
                                     if pd.social.concentrationRating == Nothing then
@@ -2739,7 +2594,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             , textDisplay "Urbanisation %"
                                 (let
                                     s =
-                                        show 33 (pd.social.urbanizationPercentage |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "urbanizationPercentage"
                                  in
                                  if s == "" then
                                     if pd.social.urbanizationPercentage == Nothing then
@@ -2754,7 +2609,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             , textDisplay "Urban Population"
                                 (let
                                     s =
-                                        show 33 (pd.social.urbanPopulation |> Maybe.map formatPopulation |> Maybe.withDefault "")
+                                        show "urbanPopulation"
                                  in
                                  if s == "" then
                                     if pd.social.urbanPopulation == Nothing then
@@ -2769,7 +2624,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             , textDisplay "Major Cities"
                                 (let
                                     s =
-                                        show 34 (pd.social.majorCities |> Maybe.map String.fromInt |> Maybe.withDefault "")
+                                        show "majorCities"
                                  in
                                  if s == "" then
                                     if pd.social.majorCities == Nothing then
@@ -2784,12 +2639,12 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                             ]
                         , viewSectionHeader "Life"
                         , column groupAttrs
-                            [ textDisplay "Biomass" <| show 35 pd.life.biomass
-                            , textDisplay "Biocomplexity" <| show 36 pd.life.biocomplexity
-                            , textDisplay "Biodiversity" <| show 37 pd.life.biodiversity
-                            , textDisplay "Compatibility" <| show 38 pd.life.compatibility
-                            , textDisplay "Habitability" <| show 39 pd.life.habitability
-                            , textDisplay "Sophonts" <| show 40 pd.life.sophonts
+                            [ textDisplay "Biomass" <| show "biomass"
+                            , textDisplay "Biocomplexity" <| show "biocomplexity"
+                            , textDisplay "Biodiversity" <| show "biodiversity"
+                            , textDisplay "Compatibility" <| show "compatibility"
+                            , textDisplay "Habitability" <| show "habitability"
+                            , textDisplay "Sophonts" <| show "sophonts"
                             , sophontDisplay onSophont pd.life.sophont
                             ]
                         , if isReferee && not (List.isEmpty pd.cultureTrait) then
@@ -2806,29 +2661,29 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                         ]
 
                 "gov" ->
-                    viewGovernmentDetail show pd
+                    viewGovernmentDetail timeChars pd
 
                 "law" ->
-                    viewLawLevelDetail show pd
+                    viewLawLevelDetail timeChars pd
 
                 "tech" ->
-                    viewTechLevelDetail show pd
+                    viewTechLevelDetail timeChars pd
 
                 _ ->
                     column [ width fill ]
                         [ row (spacing 40 :: groupAttrs)
                             [ narrowDisplayGrid <|
                                 List.concat
-                                    [ textDisplayNarrow "Orbit" <| show 0 pd.orbital.orbit
-                                    , textDisplayNarrow "AU" <| show 1 pd.physical.au
-                                    , textDisplayNarrow "HZCO Dev" <| show 2 pd.orbital.effectiveHZCODeviation
-                                    , textDisplayNarrow "Period (yrs)" <| show 3 pd.physical.period
-                                    , textDisplayNarrow "Retrograde" <| show 4 pd.orbital.retrograde
-                                    , textDisplayNarrow "Inclination" <| show 5 pd.physical.inclination
-                                    , textDisplayNarrow "Eccentricity" <| show 6 pd.physical.eccentricity
-                                    , textDisplayNarrow "Periapsis" <| show 7 pd.physical.periapsis
-                                    , textDisplayNarrow "Apoapsis" <| show 8 pd.physical.apoapsis
-                                ]
+                                    [ textDisplayNarrow "Orbit" <| show "orbit"
+                                    , textDisplayNarrow "AU" <| show "au"
+                                    , textDisplayNarrow "HZCO Dev" <| show "effectiveHZCODeviation"
+                                    , textDisplayNarrow "Period (yrs)" <| show "period"
+                                    , textDisplayNarrow "Retrograde" <| show "retrograde"
+                                    , textDisplayNarrow "Inclination" <| show "inclination"
+                                    , textDisplayNarrow "Eccentricity" <| show "eccentricity"
+                                    , textDisplayNarrow "Periapsis" <| show "periapsis"
+                                    , textDisplayNarrow "Apoapsis" <| show "apoapsis"
+                                    ]
                             ]
                         , viewJumpShadowTable pd.jumpShadowKm
                         ]
