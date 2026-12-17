@@ -15,6 +15,7 @@ module NormalizesPlanetaryData
     albedo
     greenhouse
     sidereal_day
+    solar_day
   ].freeze
 
   INTEGER_FIELDS = %i[

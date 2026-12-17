@@ -248,7 +248,7 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
     assert_equal '84.74', value_after('SIDEREAL DAY (H)', all)
     assert_equal ApplicationController.helpers.format_precision(solar, precision: 2), value_after('SOLAR DAY (H)', all)
     assert_equal '73.65°', value_after('AXIAL TILT', all)
-    assert_equal 'No', value_after('TIDAL LOCK', all)
+    assert_equal 'No', value_after('TIDAL EFFECT', all)
   end
 
   test 'a tidally locked world has no solar day' do

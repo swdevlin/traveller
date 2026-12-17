@@ -193,4 +193,45 @@ class StellarObjectTest < ActiveSupport::TestCase
     planet.name = nil
     assert_match(/-moons\.webp\z/, planet.moon_orbit_map_download_filename)
   end
+
+  # tidal_effect
+
+  test 'tidal_effect names each generator tidal effect' do
+    planet = stellar_objects(:cities_test_planet)
+    planet.tidal_lock_target_id = planet.orbiting_id
+
+    {
+      '1:1' => '1:1 lock',
+      '3:2' => '3:2 resonance',
+      'prograde' => 'Prograde tidal drag',
+      'retrograde' => 'Retrograde tidal drag',
+      'day-stretch' => 'Tidal braking'
+    }.each do |value, label|
+      planet.data = (planet.data || {}).merge('tidal_lock' => value)
+      assert_equal label, planet.tidal_effect, value
+    end
+  end
+
+  test 'tidal_effect is nil without a target' do
+    planet = stellar_objects(:cities_test_planet)
+    planet.tidal_lock_target_id = nil
+    planet.data = (planet.data || {}).merge('tidal_lock' => '3:2')
+
+    assert_nil planet.tidal_effect
+  end
+
+  test 'a target chosen by hand with no generator value reads as a 1:1 lock' do
+    planet = stellar_objects(:cities_test_planet)
+    planet.tidal_lock_target_id = planet.orbiting_id
+    planet.data = (planet.data || {}).except('tidal_lock')
+
+    assert_equal '1:1 lock', planet.tidal_effect
+  end
+
+  test 'tidal_effect_description names the effect and the body responsible' do
+    planet = stellar_objects(:cities_test_planet)
+    planet.update_columns(tidal_lock_target_id: planet.orbiting_id, data: (planet.data || {}).merge('tidal_lock' => '3:2'))
+
+    assert_equal "3:2 resonance with #{planet.orbiting.display_name}", planet.reload.tidal_effect_description
+  end
 end

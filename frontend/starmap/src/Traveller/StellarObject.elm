@@ -139,8 +139,10 @@ type alias SharedPData =
     , population : Maybe StellarPopulation
     , rotation : Maybe Float
     , siderealDay : Maybe Float
+    , solarDayDescription : Maybe String
     , twilightZone : Maybe Bool
     , tidalLockTargetName : Maybe String
+    , tidalEffect : Maybe String
     , tidalLockNote : Maybe String
     , governmentDetail : Maybe GovernmentDetailData
     , lawLevelDetail : Maybe LawLevelDetailData
@@ -774,7 +776,7 @@ codecTechLevelDetail =
 codecSharedPData : Codec SharedPData
 codecSharedPData =
     Codec.object
-        (\atm pos inc ecc peri apo hzco sz orb per comp ret tj axTilt mns bio bioC bioDiv compat res natS extS hasRingM hydro alb den grn temp periT apoT currT hab orbitSeq uwp_ diam grav mass_ escV js ot au pop rot sidDay twiZone tlTarget tlNote govD llD tlD nm id_ isMoon_ cityCount_ berthCost refFuel unrefFuel starportCap beltId mapUrl_ sophont_ refUrl ringsM survey classified tags ->
+        (\atm pos inc ecc peri apo hzco sz orb per comp ret tj axTilt mns bio bioC bioDiv compat res natS extS hasRingM hydro alb den grn temp periT apoT currT hab orbitSeq uwp_ diam grav mass_ escV js ot au pop rot sidDay solDay twiZone tlTarget tlEffect tlNote govD llD tlD nm id_ isMoon_ cityCount_ berthCost refFuel unrefFuel starportCap beltId mapUrl_ sophont_ refUrl ringsM survey classified tags ->
             { atmosphere = atm
             , orbitPosition = pos
             , inclination = inc
@@ -821,8 +823,10 @@ codecSharedPData =
             , population = pop
             , rotation = rot
             , siderealDay = sidDay
+            , solarDayDescription = solDay
             , twilightZone = twiZone
             , tidalLockTargetName = tlTarget
+            , tidalEffect = tlEffect
             , tidalLockNote = tlNote
             , governmentDetail = govD
             , lawLevelDetail = llD
@@ -904,8 +908,10 @@ codecSharedPData =
             )
         |> Codec.optionalNullableField "rotation" .rotation Codec.float
         |> Codec.optionalNullableField "sidereal_day" .siderealDay Codec.float
+        |> Codec.optionalNullableField "solar_day_description" .solarDayDescription Codec.string
         |> Codec.optionalNullableField "twilight_zone" .twilightZone Codec.bool
         |> Codec.optionalNullableField "tidal_lock_target_name" .tidalLockTargetName Codec.string
+        |> Codec.optionalNullableField "tidal_effect" .tidalEffect Codec.string
         |> Codec.optionalNullableField "tidal_lock_note" .tidalLockNote Codec.string
         |> Codec.optionalField "government" .governmentDetail codecGovernmentDetail
         |> Codec.optionalField "law_level" .lawLevelDetail codecLawLevelDetail

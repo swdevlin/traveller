@@ -129,8 +129,17 @@
             </dd>
           </div>
           <div>
-            <dt class='font-semibold text-fg-bright'>Tidally Locked</dt>
-            <dd class='mt-1 text-fg'>The body to which this object is gravitationally locked, if applicable (WBH p. 105 onwards).</dd>
+            <dt class='font-semibold text-fg-bright'>Tidal Effect</dt>
+            <dd class='mt-1 text-fg'>
+              How a nearby body&rsquo;s tides have shaped this object&rsquo;s rotation, and which body is responsible
+              (WBH p. 105 onwards). Shown only when there is an effect:
+              <ul class='list-disc list-inside mt-1 space-y-1'>
+                <li><span class='font-semibold text-fg-bright'>1:1 lock</span> &mdash; synchronous rotation; one face always points at the body.</li>
+                <li><span class='font-semibold text-fg-bright'>3:2 resonance</span> &mdash; three rotations for every two orbits.</li>
+                <li><span class='font-semibold text-fg-bright'>Prograde / Retrograde tidal drag</span> &mdash; rotation slowed to a long day, in the same or the opposite direction to the orbit.</li>
+                <li><span class='font-semibold text-fg-bright'>Tidal braking</span> &mdash; the day is lengthened but rotation is otherwise normal.</li>
+              </ul>
+            </dd>
           </div>
           <div>
             <dt class='font-semibold text-fg-bright'>Sidereal Day</dt>
@@ -184,8 +193,21 @@
               orbits, and are omitted for bodies generated before this breakdown existed.</dd>
           </div>
           <div>
-            <dt class='font-semibold text-fg-bright'>Rotation</dt>
+            <dt class='font-semibold text-fg-bright'>Rotation (sidereal)</dt>
             <dd class='mt-1 text-fg'>Sidereal rotation period in hours.</dd>
+          </div>
+          <div>
+            <dt class='font-semibold text-fg-bright'>Solar Day</dt>
+            <dd class='mt-1 text-fg'>
+              Sunrise to sunrise: how long the star takes to return to the same place in the sky. It differs from the
+              rotation because the body moves along its orbit while it turns, so a slowly rotating world can have a
+              solar day much longer than its rotation &mdash; a 3:2 resonance gives a solar day of exactly two years.
+              At the equator, daylight and night are each about half of it; away from the equator the axial tilt
+              lengthens summer days and shortens winter ones. A moon&rsquo;s solar day is measured against its planet&rsquo;s
+              year. A world locked 1:1 to its star shows <span class='font-semibold text-fg-bright'>Permanent day</span>:
+              the star never moves in its sky. Worlds generated before the generator supplied a solar day have it
+              calculated from the rotation and the year.
+            </dd>
           </div>
           <div>
             <dt class='font-semibold text-fg-bright'>Axial Tilt</dt>

@@ -10796,6 +10796,7 @@ update msg ( time, model ) =
                                         , greenhouse = "—"
                                         , sizeCode = uwpChar 1
                                         , rotation = "—"
+                                        , solarDay = ""
                                         }
                                     , orbital =
                                         { orbit = rnd 2 pdata.orbit
@@ -11140,6 +11141,7 @@ update msg ( time, model ) =
                                 , greenhouse = rndm 2 0 pdata.greenhouse
                                 , sizeCode = pdata.size
                                 , rotation = pdata.rotation |> Maybe.map (\r -> rnd 2 r ++ " hours") |> Maybe.withDefault "—"
+                                , solarDay = pdata.solarDayDescription |> Maybe.withDefault ""
                                 }
                             , orbital =
                                 { orbit = rnd 2 pdata.orbit
@@ -11153,7 +11155,9 @@ update msg ( time, model ) =
                                 , tidalLock =
                                     case pdata.tidalLockTargetName of
                                         Just target ->
-                                            target ++ (pdata.tidalLockNote |> Maybe.map (\note -> " (" ++ note ++ ")") |> Maybe.withDefault "")
+                                            (pdata.tidalEffect |> Maybe.map (\effect -> effect ++ " with ") |> Maybe.withDefault "")
+                                                ++ target
+                                                ++ (pdata.tidalLockNote |> Maybe.map (\note -> " (" ++ note ++ ")") |> Maybe.withDefault "")
 
                                         Nothing ->
                                             ""

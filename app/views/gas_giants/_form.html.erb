@@ -24,18 +24,24 @@
                             step: 'any' %>
       <% end %>
 
-      <%= render 'application/edit_field', form: form, attribute: :rotation, unit: 'hours' do %>
+      <%= render 'application/edit_field', form: form, attribute: :rotation, field_label: 'Rotation (sidereal)', unit: 'hours' do %>
         <%= df.number_field :rotation,
                             value: stellar_object.rotation,
                             class: 'edit-base sm:w-28 w-24',
                             step: 'any' %>
       <% end %>
+
+      <%= render 'application/edit_field', form: form, attribute: :solar_day, unit: 'hours' do %>
+        <%= df.number_field :solar_day, value: stellar_object.solar_day,
+                            placeholder: format_precision(stellar_object.effective_solar_day, precision: 2),
+                            class: 'edit-base sm:w-28 w-24', step: 'any' %>
+      <% end %>
     <% end %>
 
-    <%= render 'application/edit_field', form: form, attribute: :tidal_lock_target_id, field_label: 'Tidally locked to' do %>
+    <%= render 'application/edit_field', form: form, attribute: :tidal_lock_target_id, field_label: 'Tidal effect from' do %>
       <%= form.select :tidal_lock_target_id,
                       stellar_object.tidal_lock_target_candidates.map { |body| [body.display_name, body.id] },
-                      { include_blank: 'Not locked' },
+                      { include_blank: 'None' },
                       class: 'edit-base w-48' %>
     <% end %>
 

@@ -40,7 +40,10 @@
         <% end %>
       </dl>
     </div>
-    <%= render 'application/data_block', label: 'Rotation', value: number_with_precision(stellar_object.rotation, precision: 2, strip_insignificant_zeros: true), suffix: 'hours' %>
+    <%= render 'application/data_block', label: 'Rotation (sidereal)', value: number_with_precision(stellar_object.rotation, precision: 2, strip_insignificant_zeros: true), suffix: 'hours' %>
+    <% if stellar_object.respond_to?(:solar_day_description) && (solar_day = stellar_object.solar_day_description) %>
+      <%= render 'application/data_block', label: 'Solar Day', value: solar_day %>
+    <% end %>
     <%= render 'application/data_block', label: 'Axial Tilt', value: number_with_precision(stellar_object.axial_tilt, precision: 2, strip_insignificant_zeros: true), suffix: '°' %>
     <%= render 'application/data_block', label: 'Albedo', value: number_with_precision(stellar_object.albedo, precision: 2, strip_insignificant_zeros: true) %>
     <%= render 'application/data_block', label: 'Greenhouse', value: number_with_precision(stellar_object.greenhouse, precision: 2, strip_insignificant_zeros: true) %>

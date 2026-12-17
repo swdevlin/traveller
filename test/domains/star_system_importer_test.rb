@@ -283,6 +283,27 @@ class StarSystemImporterTest < ActiveSupport::TestCase
     assert_equal 5, City.where(stellar_object_id: [planet.id, moon.id]).count
   end
 
+  def import_with_tidal_locks(planet_lock:, moon_lock:)
+    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_cities.json')))
+    planet_data = data.dig('primaryStar', 'stellarObjects').find { |so| so['orbitSequence'] == 'A I' }
+    planet_data['tidalLock'] = planet_lock
+    planet_data['moons'].first['tidalLock'] = moon_lock
+    star_system = @importer.import!(@parsec, data)
+
+    [TerrestrialPlanet.find_by(star_system_id: star_system.id, orbit_sequence: 'A I'),
+     Moon.find_by(star_system_id: star_system.id, orbit_sequence: 'A I m1')]
+  end
+
+  test 'every generator tidal effect records the body responsible as the target' do
+    %w[1:1 3:2 prograde retrograde day-stretch].each do |value|
+      planet, moon = import_with_tidal_locks(planet_lock: value, moon_lock: value)
+
+      assert_equal planet.orbiting_id, planet.tidal_lock_target_id, value
+      assert_equal planet.id, moon.tidal_lock_target_id, value
+      assert_equal value, planet.tidal_lock, value
+    end
+  end
+
   test 'star system takes the main world name when the generator gave no system name' do
     data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_main_world_named.json')))
     star_system = @importer.import!(@parsec, data)

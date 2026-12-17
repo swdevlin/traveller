@@ -1,5 +1,6 @@
 class GasGiant < StellarObject
   include GeneratorMappings
+  include HasSolarDay
 
   SIZES = { 'GS' => 'Small', 'GM' => 'Medium', 'GL' => 'Large' }.freeze
 
@@ -16,7 +17,8 @@ class GasGiant < StellarObject
     tidal_lock: 'tidalLock',
     tidal_lock_note: 'tidalLockNote',
     twilight_zone: 'twilightZone',
-    sidereal_day: 'siderealDay'
+    sidereal_day: 'siderealDay',
+    solar_day: 'solarDay'
   )
 
   # The starmap (Elm) decoder cannot load a gas giant without these, so every new one must supply them.
@@ -33,14 +35,14 @@ class GasGiant < StellarObject
     [
       :name, :player_notes, :referee_notes, :tag_list, :reference_url, :orbit, :inclination, :eccentricity, :diameter, :mass,
       :tidal_lock_target_id,
-      data: [:code, :period, :retrograde, :rotation, :axial_tilt, :sidereal_day, :twilight_zone, :tidal_lock_note]
+      data: [:code, :period, :retrograde, :rotation, :axial_tilt, :sidereal_day, :solar_day, :twilight_zone, :tidal_lock_note]
     ]
   end
 
   private
 
   def normalize_data_types
-    %i[period rotation diameter axial_tilt sidereal_day].each do |field|
+    %i[period rotation diameter axial_tilt sidereal_day solar_day].each do |field|
       value = public_send(field)
       public_send(:"#{field}=", value.presence&.to_f)
     end

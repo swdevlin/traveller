@@ -57,6 +57,35 @@ class StellarObject < ApplicationRecord
   belongs_to :allegiance, optional: true
   belongs_to :tidal_lock_target, class_name: 'StellarObject', optional: true
 
+  # The generator's tidalLock values. Only 1:1 is a synchronous lock; the others slow the
+  # body's rotation under the target's tidal influence without locking it.
+  SYNCHRONOUS_TIDAL_LOCK = '1:1'
+  TIDAL_EFFECTS = {
+    SYNCHRONOUS_TIDAL_LOCK => '1:1 lock',
+    '3:2' => '3:2 resonance',
+    'prograde' => 'Prograde tidal drag',
+    'retrograde' => 'Retrograde tidal drag',
+    'day-stretch' => 'Tidal braking'
+  }.freeze
+
+  # What kind of tidal effect the tidal_lock_target has on this body. A target chosen by hand
+  # carries no generator value, and the edit form only offers it as a lock, so it reads as 1:1.
+  def tidal_effect
+    return unless tidal_lock_target_id
+
+    TIDAL_EFFECTS.fetch(tidal_effect_value) { tidal_effect_value.to_s.humanize }
+  end
+
+  def synchronous_tidal_lock?
+    tidal_lock_target_id.present? && tidal_effect_value == SYNCHRONOUS_TIDAL_LOCK
+  end
+
+  def tidal_effect_description
+    return unless tidal_lock_target
+
+    "#{tidal_effect} with #{tidal_lock_target.display_name}"
+  end
+
   has_many :moons, class_name: 'Moon', foreign_key: :orbiting_id
   has_many :rings, class_name: 'Ring', foreign_key: :orbiting_id
 
@@ -238,6 +267,10 @@ class StellarObject < ApplicationRecord
   end
 
   private
+
+  def tidal_effect_value
+    data&.dig('tidal_lock').presence || SYNCHRONOUS_TIDAL_LOCK
+  end
 
   def compute_effective_jump_shadow
     @compute_effective_jump_shadow ||= begin

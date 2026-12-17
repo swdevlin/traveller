@@ -109,7 +109,7 @@ class MarkdownPresenterBase
     rows << ['Eccentricity', fmt(@obj.eccentricity, 2)] if @obj.respond_to?(:eccentricity)
     rows.concat(periapsis_apoapsis_rows)
     if @obj.respond_to?(:tidal_lock_target) && @obj.tidal_lock_target
-      rows << ['Tidally Locked', @obj.tidal_lock_target.display_name]
+      rows << ['Tidal Effect', @obj.tidal_effect_description]
     end
     if @obj.respond_to?(:sidereal_day) && @obj.sidereal_day.present?
       rows << ['Sidereal Day', "#{fmt(@obj.sidereal_day, 2)} hours"]
@@ -236,7 +236,8 @@ class MarkdownPresenterBase
 
   def environmental_data_section
     rows = temperature_rows
-    rows << ['Rotation', "#{fmt(@obj.rotation, 2)} hours"] if @obj.respond_to?(:rotation) && @obj.rotation.present?
+    rows << ['Rotation (sidereal)', "#{fmt(@obj.rotation, 2)} hours"] if @obj.respond_to?(:rotation) && @obj.rotation.present?
+    rows << ['Solar Day', @obj.solar_day_description] if @obj.respond_to?(:solar_day_description) && @obj.solar_day_description
     rows << ['Axial Tilt', "#{fmt(@obj.axial_tilt, 2)}°"] if @obj.respond_to?(:axial_tilt) && @obj.axial_tilt.present?
     rows << ['Albedo', fmt(@obj.albedo, 2)] if @obj.respond_to?(:albedo) && @obj.albedo.present?
     rows << ['Greenhouse', fmt(@obj.greenhouse, 2)] if @obj.respond_to?(:greenhouse) && @obj.greenhouse.present?
