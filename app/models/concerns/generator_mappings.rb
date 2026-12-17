@@ -237,7 +237,8 @@ module GeneratorMappings
     self.mass = payload['mass']
     self.build_log = payload['buildLog']
     self.orbit = payload['orbit']
-    self.name = payload['name']
+    # absent when regenerating from a UWP; the existing name is kept
+    self.name = payload['name'] if payload['name'].present?
     raw_size = payload['size']
     unless raw_size.nil?
       self.size_code = raw_size.to_s.match?(/\A\d+\z/) ? HexDigit.hex_digit(raw_size.to_i) : raw_size.to_s
