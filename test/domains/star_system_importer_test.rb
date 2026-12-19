@@ -338,4 +338,15 @@ class StarSystemImporterTest < ActiveSupport::TestCase
         "Expected planetoid #{planetoid.orbit_sequence} to reference the belt"
     end
   end
+
+  test 'planetoids are linked to a belt given by its orbit sequence' do
+    data = JSON.parse(File.read(Rails.root.join('test/fixtures/files/star_system_import_planetoid.json')))
+    data['primaryStar']['stellarObjects'].each do |body|
+      body['belt'] = body['belt']['orbitSequence'] if body['belt']
+    end
+    star_system = @importer.import!(@parsec, data)
+
+    belt = PlanetoidBelt.find_by(star_system_id: star_system.id)
+    assert_equal 2, belt.significant_bodies.count
+  end
 end

@@ -485,6 +485,30 @@ required:
         </article>
 
         <article class='spec-card'>
+          <h3>Economics and culture</h3>
+
+          <p>Any world in a <code>required</code> or <code>systems</code> entry can have <code>economics</code> and
+            <code>culture</code> values. See the
+            <%= link_to 'star system specification', help_page_path('star_system_build_specification'), class: 'no-underline hover:underline hover:underline-offset-2' %>
+            for the full list.</p>
+          <pre><code>type: STANDARD
+required:
+  - x: 1
+    y: 5
+    name: Efate
+    counts:
+      density: 5
+      mainWorld:
+        uwp: A646930-D
+        economics:
+          importance: 5
+          efficiency: 1
+        culture:
+          diversity: 4
+          xenophilia: 14</code></pre>
+        </article>
+
+        <article class='spec-card'>
           <h3>Rogue objects</h3>
 
           <p class='text-fg-muted'>A standard subsector with a rogue gas giant in 0205, two random rogue objects in 0408,

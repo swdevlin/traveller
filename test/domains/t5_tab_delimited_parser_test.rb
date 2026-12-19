@@ -219,6 +219,22 @@ class T5TabDelimitedParserTest < ActiveSupport::TestCase
     assert_equal 6, result['counts']['mainWorld']['populationDigit']
   end
 
+  test 'T5 extensions become main world economics and culture' do
+    main_world = build_system_definition(@systems.first)['counts']['mainWorld']
+
+    assert_equal({ 'importance' => -1, 'resourceFactor' => 13, 'labourFactor' => 7, 'infrastructure' => 7, 'efficiency' => 2 },
+      main_world['economics'])
+    assert_equal({ 'diversity' => 11, 'xenophilia' => 7, 'uniqueness' => 12, 'symbology' => 11 }, main_world['culture'])
+  end
+
+  test 'economics and culture are omitted when the row has no extensions' do
+    system = @systems.first.except('{Ix}', '(Ex)', '[Cx]')
+    main_world = build_system_definition(system)['counts']['mainWorld']
+
+    assert_not main_world.key?('economics')
+    assert_not main_world.key?('culture')
+  end
+
   test 'No bases is an empty array' do
     @systems.first['Bases'] = nil
     result = build_system_definition(@systems.first)
@@ -271,6 +287,17 @@ class T5TabDelimitedParserTest < ActiveSupport::TestCase
     result = build_system_definition(@systems.second)
     primary = { 'type' => 'M3', 'class' => 'V', 'near' => { 'type' => 'M5', 'class' => 'V' } }
     assert_equal primary, result['primary']
+  end
+
+  test 'stars without a luminosity class are kept' do
+    regina = build_system_definition(@systems.first.merge('Stars' => 'F7 V BD M3 V'))
+    expected = { 'type' => 'F7', 'class' => 'V', 'near' => { 'type' => 'BD' }, 'far' => { 'type' => 'M3', 'class' => 'V' } }
+    assert_equal expected, regina['primary']
+
+    darrian = build_system_definition(@systems.first.merge('Stars' => 'G1 V D'))
+    assert_equal({ 'type' => 'G1', 'class' => 'V', 'near' => { 'type' => 'D' } }, darrian['primary'])
+
+    assert_equal({ 'type' => 'L5' }, build_system_definition(@systems.first.merge('Stars' => 'L5'))['primary'])
   end
 
   test 'subsector_letter_for_hex maps full-sector hex to subsector letter' do

@@ -18,11 +18,48 @@ UWP_LABELS = [
 ].freeze
 MOON_UWP_LABELS = ['small moon', 'random'].freeze
 
+CONFIG_NUMBER = [:integer, :float].freeze
+EFFICIENCIES = [*-5..-1, *1..5].freeze
+TARIFF_RATELESS_REGIMES = %w[free_trade varying].freeze
+TARIFF_REGIMES = [
+  *TARIFF_RATELESS_REGIMES, *%w[foreign_polity class_goods low moderate high extreme prohibitive]
+].freeze
+
+# JSON rather than Params: the YAML is sent to the generator as it was written, so a quoted
+# number has to be an error here instead of being coerced.
+TariffsSchema = Dry::Schema.JSON do
+  required(:regime).filled(:string, included_in?: TARIFF_REGIMES)
+  optional(:rate).filled(CONFIG_NUMBER, gteq?: 0)
+end
+
+EconomicsSchema = Dry::Schema.JSON do
+  optional(:importance).filled(:integer)
+  optional(:resourceFactor).filled(:integer, gteq?: 0)
+  optional(:labourFactor).filled(:integer, gteq?: 0)
+  optional(:infrastructure).filled(:integer, gteq?: 0)
+  optional(:efficiency).filled(:integer, included_in?: EFFICIENCIES)
+  optional(:resourceUnits).filled(:integer)
+  optional(:perCapitaGWP).filled(CONFIG_NUMBER, gteq?: 0)
+  optional(:totalGWP).filled(CONFIG_NUMBER, gteq?: 0)
+  optional(:worldTradeNumber).filled(:integer, gteq?: 0)
+  optional(:inequalityRating).filled(:integer, gteq?: 0, lteq?: 100)
+  optional(:developmentScore).filled(CONFIG_NUMBER, gteq?: 0)
+  optional(:tariffs).hash(TariffsSchema)
+end
+
+CultureSchema = Dry::Schema.JSON do
+  HasUwp::CULTURE_TRAIT_DATA.each do |trait|
+    optional(trait[:key].to_sym).filled(:integer, gteq?: trait[:min], lteq?: trait[:max])
+  end
+end
+
 MainWorldSchema = Dry::Schema.Params do
   required(:uwp).value(:string, format?: UWP_CODE)
   optional(:orbit).filled(:string, included_in?: BODY_ORBIT_TYPES)
   optional(:name).filled(:string)
   optional(:populationDigit).filled(:integer, gteq?: 0, lteq?: 9)
+  optional(:economics).hash(EconomicsSchema)
+  optional(:culture).hash(CultureSchema)
   optional(:eccentricity).filled(:float, gteq?: 0, lteq?: 1)
 end
 
@@ -45,6 +82,8 @@ CountsSchema = Dry::Schema.Params do
     optional(:language).filled(:string)
     optional(:moon).filled(:bool)
     optional(:populationDigit).filled(:integer, gteq?: 0, lteq?: 9)
+    optional(:economics).hash(EconomicsSchema)
+    optional(:culture).hash(CultureSchema)
     optional(:eccentricity).filled(:float, gteq?: 0, lteq?: 1)
   end
 end
@@ -69,11 +108,15 @@ BaseStarSchema = Dry::Schema.Params do
     optional(:language).filled(:string)
     optional(:mainWorld).filled(:bool)
     optional(:populationDigit).filled(:integer, gteq?: 0, lteq?: 9)
+    optional(:economics).hash(EconomicsSchema)
+    optional(:culture).hash(CultureSchema)
     optional(:eccentricity).filled(:float, gteq?: 0, lteq?: 1)
     optional(:moonCount).filled(:integer, gteq?: 0, lteq?: 20)
     optional(:ringCount).filled(:integer, gteq?: 0, lteq?: 5)
     optional(:moons).array(:hash) do
       required(:uwp).value(:string) { included_in?(MOON_UWP_LABELS) | format?(UWP_CODE) }
+      optional(:economics).hash(EconomicsSchema)
+      optional(:culture).hash(CultureSchema)
     end
   end
 end
@@ -147,6 +190,7 @@ SystemSchema = Dry::Schema.Params do
   optional(:allegiance).filled(:string)
   optional(:travelZone).maybe(:string)
   optional(:counts).hash(CountsSchema)
+  optional(:mainWorld).hash(MainWorldSchema)
   optional(:rogues).value(:array).each { hash(RogueSchema) }
   optional(:limitedMainWorldEccentricity).filled(:bool)
   optional(:stellarTidalLocking).filled(:string, included_in?: StellarTidalLocking::VALUES)

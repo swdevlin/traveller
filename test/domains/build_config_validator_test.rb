@@ -1835,4 +1835,58 @@ class BuildConfigValidatorTest < ActiveSupport::TestCase
     assert_not validator.valid?
     assert_includes validator.errors.join, 'stellarTidalLocking'
   end
+
+  # A body with a moon covers the deepest place a world can be defined.
+  def config_with_social_values(world)
+    moon = { 'uwp' => 'C311396-9' }.merge(world)
+    body = { 'uwp' => 'C565779-8', 'moons' => [moon] }.merge(world)
+    config = {
+      'type' => 'STANDARD',
+      'systems' => [
+        { 'x' => 1, 'y' => 1, 'counts' => { 'density' => 5, 'mainWorld' => { 'uwp' => 'A646930-D' }.merge(world) } },
+        { 'x' => 1, 'y' => 2, 'primary' => { 'type' => 'G2', 'class' => 'V', 'bodies' => [body] } },
+        { 'x' => 1, 'y' => 3, 'primary' => { 'type' => 'G2', 'class' => 'V',
+                                             'mainWorld' => { 'uwp' => 'A646930-D' }.merge(world) } },
+        { 'x' => 1, 'y' => 4, 'mainWorld' => { 'uwp' => 'A646930-D' }.merge(world) }
+      ]
+    }
+    # Through JSON so that nothing is shared, which YAML would write as an alias.
+    JSON.parse(config.to_json).to_yaml
+  end
+
+  test 'economics and culture are valid on main worlds, bodies and moons' do
+    validator = BuildConfigValidator.new(
+      config_with_social_values(
+        'economics' => {
+          'importance' => -2, 'resourceFactor' => 11, 'labourFactor' => 8, 'infrastructure' => 17, 'efficiency' => -5,
+          'resourceUnits' => -7480, 'perCapitaGWP' => 24_000, 'totalGWP' => 1.5e12, 'worldTradeNumber' => 11,
+          'inequalityRating' => 100, 'developmentScore' => 3.5, 'tariffs' => { 'regime' => 'high', 'rate' => 35 }
+        },
+        'culture' => HasUwp::CULTURE_TRAIT_DATA.to_h { |trait| [trait[:key], trait[:max]] }
+      )
+    )
+    assert validator.valid?, validator.errors.inspect
+  end
+
+  {
+    'efficiency of 0' => [{ 'economics' => { 'efficiency' => 0 } }, 'efficiency: must be one of'],
+    'negative infrastructure' => [{ 'economics' => { 'infrastructure' => -1 } }, 'infrastructure: must be greater'],
+    'a quoted number' => [{ 'economics' => { 'importance' => '5' } }, 'importance: must be an integer'],
+    'inequality over 100' => [{ 'economics' => { 'inequalityRating' => 101 } }, 'inequalityRating: must be less'],
+    'an unknown value' => [{ 'economics' => { 'labor' => 5 } }, 'labor: is not allowed'],
+    'an unknown tariff regime' => [{ 'economics' => { 'tariffs' => { 'regime' => 'steep' } } }, 'regime: must be one of'],
+    'tariffs without a regime' => [{ 'economics' => { 'tariffs' => { 'rate' => 5 } } }, 'regime: is missing'],
+    'a rate for free trade' => [
+      { 'economics' => { 'tariffs' => { 'regime' => 'free_trade', 'rate' => 5 } } }, 'rate cannot be used'
+    ],
+    'a trait below its minimum' => [{ 'culture' => { 'diversity' => 0 } }, 'diversity: must be greater'],
+    'a trait above its maximum' => [{ 'culture' => { 'symbology' => 22 } }, 'symbology: must be less']
+  }.each do |description, (world, message)|
+    test "rejects #{description} on main worlds, bodies and moons" do
+      validator = BuildConfigValidator.new(config_with_social_values(world))
+
+      assert_not validator.valid?
+      assert_equal 5, validator.errors.uniq.count { it.include?(message) }, validator.errors.inspect
+    end
+  end
 end

@@ -208,6 +208,7 @@ class BuildConfigValidator
     systems.each_with_index do |sys, idx|
       validate_allegiance(sys)
       validate_counts(sys['counts'], "systems[#{idx}].counts")
+      validate_tariffs(sys['mainWorld'], "systems[#{idx}].mainWorld")
       validate_mainworld_uniqueness(sys, "systems[#{idx}]")
 
       (%w[primary] + STAR_LINK_KEYS).each do |key|
@@ -230,7 +231,8 @@ class BuildConfigValidator
     validate_government_types
 
     validate_allegiance(config)
-    validate_counts(config['counts'], config['counts'])
+    validate_counts(config['counts'], 'counts')
+    validate_tariffs(config['mainWorld'], 'mainWorld')
     validate_mainworld_uniqueness(config, nil)
 
     (%w[primary] + STAR_LINK_KEYS).each do |key|
@@ -274,7 +276,9 @@ class BuildConfigValidator
     if bodies.is_a?(Array)
       validate_body_orbits(bodies, path)
       validate_body_moons(bodies, path)
+      validate_body_tariffs(bodies, path)
     end
+    validate_tariffs(star['mainWorld'], "#{path}.mainWorld")
 
     # 4) Recurse into nested stars
     STAR_SCHEMA_CHILD_KEYS.each do |key|
@@ -339,6 +343,28 @@ class BuildConfigValidator
         @errors << "#{body_path}: #{body['uwp']} cannot have moons"
       end
     end
+  end
+
+  def validate_body_tariffs(bodies, path)
+    bodies.each_with_index do |body, idx|
+      next unless body.is_a?(Hash)
+
+      body_path = "#{path}.bodies[#{idx}]"
+      validate_tariffs(body, body_path)
+      Array(body['moons']).each_with_index do |moon, moon_idx|
+        validate_tariffs(moon, "#{body_path}.moons[#{moon_idx}]")
+      end
+    end
+  end
+
+  def validate_tariffs(world, path)
+    return unless world.is_a?(Hash) && world['economics'].is_a?(Hash)
+
+    tariffs = world['economics']['tariffs']
+    return unless tariffs.is_a?(Hash) && tariffs.key?('rate')
+    return unless TARIFF_RATELESS_REGIMES.include?(tariffs['regime'])
+
+    @errors << "#{path}.economics.tariffs: rate cannot be used when regime is #{tariffs['regime']}"
   end
 
   def validate_populated_tech_level
@@ -471,6 +497,7 @@ class BuildConfigValidator
     end
 
     main_world = counts['mainWorld']
+    validate_tariffs(main_world, "#{path}.mainWorld")
     if main_world.is_a?(Hash) && main_world['moon'] == true
       gas_giants = counts['gasGiants']
       if gas_giants.nil? || gas_giants < 1
