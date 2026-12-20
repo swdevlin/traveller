@@ -305,7 +305,9 @@ rogues:</code></pre>
     name:
     moon:
     populationDigit:
-    eccentricity:</code></pre>
+    eccentricity:
+    economics:
+    culture:</code></pre>
           <p class='text-sm'>System density is detailed on page 8 in the <cite>Deepnight Revelation Referee Handbook</cite>.</p>
         </div>
 
@@ -372,6 +374,10 @@ rogues:</code></pre>
                   <dd>Optional orbital eccentricity, from 0 to 1, pinned on the main world instead of
                     letting the generator roll it randomly.</dd>
                 </div>
+                <div>
+                  <dt>economics, culture</dt>
+                  <dd>Optional economic values and culture traits for the main world. See economics and culture definition below.</dd>
+                </div>
               </dl>
           </div>
         </dl>
@@ -395,7 +401,9 @@ rogues:</code></pre>
   orbit:
   name:
   populationDigit:
-  eccentricity:</code></pre>
+  eccentricity:
+  economics:
+  culture:</code></pre>
         </div>
 
         <dl class='spec-dl lg:col-span-3'>
@@ -436,6 +444,11 @@ rogues:</code></pre>
             <dd>Optional orbital eccentricity, from 0 to 1, pinned on the main world instead of
               letting the generator roll it randomly.</dd>
           </div>
+
+          <div>
+            <dt>economics, culture</dt>
+            <dd>Optional economic values and culture traits for the main world. See economics and culture definition below.</dd>
+          </div>
         </dl>
       </div>
     </article>
@@ -456,10 +469,14 @@ rogues:</code></pre>
     name:
     mainWorld:
     populationDigit:
+    economics:
+    culture:
     moonCount:
     ringCount:
     moons:
-      - uwp</code></pre>
+      - uwp
+        economics:
+        culture:</code></pre>
         </div>
         <dl class='spec-dl lg:col-span-3'>
           <div>
@@ -507,11 +524,17 @@ rogues:</code></pre>
           </div>
 
           <div>
+            <dt>economics, culture</dt>
+            <dd>Optional economic values and culture traits for this body, whether or not it is the main world. See economics and culture definition below.</dd>
+          </div>
+
+          <div>
             <dt>moons</dt>
             <dd class="space-y-2">
               <p>Optional list of moons for this body, each with a required <code>uwp</code> of
                 <code>small moon</code>, <code>random</code> or a UWP code such as
-                <code>X674000-0</code>. Use <code>random</code> to let the generator choose the moon.</p>
+                <code>X674000-0</code>. Use <code>random</code> to let the generator choose the moon.
+                A moon can also have <code>economics</code> and <code>culture</code>.</p>
               <pre><code>moons:
   - uwp: small moon
   - uwp: X674000-0
@@ -525,6 +548,131 @@ rogues:</code></pre>
               or rings. Rings cannot be listed in <code>moons</code>; use <code>ringCount</code> instead, which may
               be combined with <code>moons</code>. <code>moonCount</code> cannot be used together with <code>moons</code>. Moons cannot be given to bodies
               whose uwp is <code>empty</code> or <code>planetoid belt</code>.</dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+
+    <article>
+      <h3>economics and culture definition</h3>
+
+      <div class='grid gap-6 lg:grid-cols-4 items-start'>
+        <div class="space-y-3">
+          <p>economics and culture set a world's social values instead of leaving them to the generator. They can be
+            used wherever a world is given a <span class="yaml-tag">uwp</span>: in
+            <span class="yaml-tag">counts.mainWorld</span>, in a top-level or star's
+            <span class="yaml-tag">mainWorld</span>, on any
+            entry in a <span class="yaml-tag">bodies</span> list, and on any entry in a body's
+            <span class="yaml-tag">moons</span> list.</p>
+          <p>Every value is optional. A value you set is used exactly as written, and anything you leave out is rolled
+            or calculated from the values you did set. Nothing is worked backwards: setting
+            <code>resourceUnits</code> does not change the factors behind it, so it is possible to enter figures that
+            do not agree with each other.</p>
+          <p>Both are ignored on a world with no population.</p>
+          <pre><code>economics:
+  importance:
+  resourceFactor:
+  labourFactor:
+  infrastructure:
+  efficiency:
+  resourceUnits:
+  perCapitaGWP:
+  totalGWP:
+  worldTradeNumber:
+  inequalityRating:
+  developmentScore:
+  tariffs:
+    regime: (required)
+    rate:
+culture:
+  diversity:
+  xenophilia:
+  uniqueness:
+  symbology:
+  cohesion:
+  progressiveness:
+  expansionism:
+  militancy:</code></pre>
+          <p>See <cite>World Builder's Handbook, pg. 181-191</cite>.</p>
+        </div>
+
+        <dl class='spec-dl lg:col-span-3'>
+          <div>
+            <dt>importance</dt>
+            <dd>A whole number, which can be negative. Calculated importance is never higher than the main world's, but
+              an importance set here is used even if it is.</dd>
+          </div>
+
+          <div>
+            <dt>resourceFactor, labourFactor, infrastructure</dt>
+            <dd>Whole numbers, 0 or higher.</dd>
+          </div>
+
+          <div>
+            <dt>efficiency</dt>
+            <dd>A whole number from -5 to 5. 0 is not allowed, because the handbook treats it as 1.</dd>
+          </div>
+
+          <div>
+            <dt>resourceUnits</dt>
+            <dd>A whole number. Negative when efficiency is negative.</dd>
+          </div>
+
+          <div>
+            <dt>perCapitaGWP, totalGWP</dt>
+            <dd>Gross World Product in credits, per person and for the whole world. 0 or higher.</dd>
+          </div>
+
+          <div>
+            <dt>worldTradeNumber</dt>
+            <dd>A whole number, 0 or higher. Also affects the traffic expected at the starport.</dd>
+          </div>
+
+          <div>
+            <dt>inequalityRating</dt>
+            <dd>A whole number from 0 (everyone has an equal share) to 100 (one person has everything).</dd>
+          </div>
+
+          <div>
+            <dt>developmentScore</dt>
+            <dd>A number, 0 or higher.</dd>
+          </div>
+
+          <div>
+            <dt>tariffs</dt>
+            <dd class='space-y-2'>
+              <p><code>regime</code> is required, and is one of:</p>
+              <ul class='list-disc space-y-1 pl-6 text-fg-muted text-sm'>
+                <li><code class="text-fg">free_trade</code>: no tariffs</li>
+                <li><code class="text-fg">foreign_polity</code>: only on goods from other polities</li>
+                <li><code class="text-fg">class_goods</code>: only on certain classes of goods</li>
+                <li><code class="text-fg">low</code>, <code class="text-fg">moderate</code>,
+                  <code class="text-fg">high</code>, <code class="text-fg">extreme</code>,
+                  <code class="text-fg">prohibitive</code>: on all goods</li>
+                <li><code class="text-fg">varying</code>: a different rate for each type of goods</li>
+              </ul>
+              <p><code>rate</code> is a percentage. If it is left out, it is rolled for the regime. It cannot be used
+                with <code>free_trade</code> or <code>varying</code>, which have no single rate.</p>
+            </dd>
+          </div>
+
+          <div>
+            <dt>culture</dt>
+            <dd class='space-y-2'>
+              <p>Each trait is a whole number within the handbook's range:</p>
+              <ul class='list-disc space-y-1 pl-6 text-fg-muted text-sm'>
+                <% HasUwp::CULTURE_TRAIT_DATA.each do |trait| %>
+                  <li><code class="text-fg"><%= trait[:key] %></code>: <%= trait[:min] %> (<%= trait[:low_label] %>) to
+                    <%= trait[:max] %> (<%= trait[:high_label] %>)</li>
+                <% end %>
+              </ul>
+            </dd>
+          </div>
+
+          <div>
+            <dt>T5 data</dt>
+            <dd>These are World Builder's Handbook values, not T5 ones. T5 extensions are converted when a build default
+              is loaded from TravellerMap or a T5 file.</dd>
           </div>
         </dl>
       </div>
@@ -707,6 +855,28 @@ counts:
     uwp: E888765-2
     orbit: habitable
 </code></pre>
+        </article>
+
+        <article class="spec-card">
+          <h3>Economics and culture</h3>
+
+          <p>Sets some of the main world's values and leaves the rest to the generator.</p>
+          <pre><code>name: Efate
+counts:
+  density: 5
+  mainWorld:
+    uwp: A646930-D
+    orbit: hzco
+    economics:
+      importance: 5
+      infrastructure: 17
+      efficiency: 1
+      tariffs:
+        regime: high
+        rate: 35
+    culture:
+      diversity: 4
+      militancy: 3</code></pre>
         </article>
 
         <article class="spec-card">

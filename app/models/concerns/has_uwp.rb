@@ -219,7 +219,7 @@ module HasUwp
     { code: 'D', label: 'Diversity',       key: 'diversity',       getter: :population_diversity,       low_label: 'Monolithic',      high_label: 'Multicultural',  min: 1, max: 20, description: '' },
     { code: 'X', label: 'Xenophilia',      key: 'xenophilia',      getter: :population_xenophilia,      low_label: 'Xenophobic',      high_label: 'Xenophilic',     min: 1, max: 17, description: '' },
     { code: 'U', label: 'Uniqueness',      key: 'uniqueness',      getter: :population_uniqueness,      low_label: 'Normal',          high_label: 'Obscure',        min: 1, max: 18, description: '' },
-    { code: 'S', label: 'Symbology',       key: 'symbology',       getter: :population_symbology,       low_label: 'Concrete',        high_label: 'Abstract',       min: 1, max: 19, description: '' },
+    { code: 'S', label: 'Symbology',       key: 'symbology',       getter: :population_symbology,       low_label: 'Concrete',        high_label: 'Abstract',       min: 1, max: 21, description: '' },
     { code: 'C', label: 'Cohesion',        key: 'cohesion',        getter: :population_cohesion,        low_label: 'Individualistic', high_label: 'Collective',     min: 1, max: 22, description: '' },
     { code: 'P', label: 'Progressiveness', key: 'progressiveness', getter: :population_progressiveness, low_label: 'Reactionary',     high_label: 'Radical',        min: 1, max: 18, description: '' },
     { code: 'E', label: 'Expansionism',    key: 'expansionism',    getter: :population_expansionism,    low_label: 'Passive',         high_label: 'Expansionistic', min: 1, max: 18, description: '' },

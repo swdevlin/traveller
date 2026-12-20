@@ -169,6 +169,12 @@ class StarSystemImporter
     end
   end
 
+  # The generator names the belt by its orbit sequence. Before December 2026 it sent the
+  # whole belt instead.
+  def belt_orbit_sequence(belt)
+    belt.is_a?(Hash) ? belt['orbitSequence'] : belt
+  end
+
   def resolve_tidal_lock_targets
     return if @deferred_tidal_lock_assignments.blank?
 
@@ -271,7 +277,7 @@ def assign_cities(stellar_object, so_data)
           @deferred_belt_assignments << {
             planetoid: so,
             star: star,
-            belt_orbit_seq: so_data['belt']['orbitSequence']
+            belt_orbit_seq: belt_orbit_sequence(so_data['belt'])
           }
         end
       end

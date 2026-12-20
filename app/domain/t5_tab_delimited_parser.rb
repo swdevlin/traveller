@@ -121,13 +121,16 @@ class T5TabDelimitedParser
       entry['surveyIndex'] = 12
       belts = pbg[1].to_i
       gas_giants = pbg[2].to_i
+      extensions = T5ExtensionMapper.new(sys)
       entry['counts'] = {
         'mainWorld' => {
           'uwp' => sys['UWP'],
           'orbit' => 'hzco',
           'name' => sys['Name'],
-          'populationDigit' => pbg[0].to_i
-        },
+          'populationDigit' => pbg[0].to_i,
+          'economics' => extensions.economics,
+          'culture' => extensions.culture
+        }.compact,
         'terrestrialPlanets' => terrestrial_planet_count(sys['W'], pbg, belts, gas_giants),
         'planetoidBelts' => belts,
         'gasGiants' => gas_giants
@@ -163,11 +166,19 @@ class T5TabDelimitedParser
   end
 
   def parse_stars(stars)
-    return [] if stars.blank?
+    tokens = stars.to_s.split
+    parsed = []
+    while (type = tokens.shift)
+      next parsed << { 'type' => type } if classless_star?(type)
 
-    stars.split(/\s+/).each_slice(2).filter_map do |type, klass|
-      next if type.nil? || klass.nil?
-      { 'type' => type, 'class' => klass }
+      klass = tokens.shift
+      parsed << { 'type' => type, 'class' => klass } if klass
     end
+    parsed
+  end
+
+  # Remnants and brown dwarfs are listed without a luminosity class, as in 'F7 V BD M3 V'.
+  def classless_star?(type)
+    Star::SPECIAL_SPECTRAL_TYPES.key?(type) || Star::BROWN_DWARF_TYPES.include?(type[0])
   end
 end
