@@ -1,0 +1,53 @@
+<%
+  world = @stellar_object
+  parsec = world.parsec || world.star_system&.parsec
+  hierarchy = []
+  hierarchy << [parsec.display_name, sector_path(parsec.sector)] if parsec&.sector
+  hierarchy << [parsec.subsector_display_name, subsector_path(parsec.subsector)] if parsec&.subsector
+  hierarchy << [world.star_system.display_name, star_system_path(world.star_system)] if world.star_system
+  hierarchy << [world.display_name, stellar_object_path(world)]
+  hierarchy << [@faction.parent.display_name, faction_path(@faction.parent)] if @faction.nation?
+
+  tabs = [['overview', 'Overview'], ['government', 'Government'], ['law_level', 'Law'], ['tech_level', 'Technology']]
+%>
+<%= render 'stellar_objects/object_context', hierarchy: hierarchy %>
+<% content_for :title, @faction.display_name %>
+<% content_for :help_path, help_page_path('stellar_objects_show') %>
+<% content_for :page_kicker, "#{@faction.nation? ? 'Nation' : 'Faction'} #{@faction.designation}" %>
+<% content_for :page_title, @faction.display_name %>
+<% content_for :page_actions do %>
+  <%= link_to edit_faction_path(@faction), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+    <i class='fa-regular fa-pen-to-square' aria-hidden='true'></i> Edit
+  <% end %>
+<% end %>
+
+<%= render 'application/page' do %>
+  <div class='space-y-6'>
+    <div data-controller='tabs' data-tabs-default-value='overview' data-tabs-storage-key-value='faction_tabs'>
+      <div class='uwp-tab-bar'>
+        <% tabs.each do |id, label| %>
+          <button class='uwp-tab-btn uwp-tab-inactive' data-tabs-target='tab' data-tab='<%= id %>' data-action='click->tabs#switch'>
+            <span class='uwp-tab-label'><%= label %></span>
+          </button>
+        <% end %>
+      </div>
+
+      <div data-tabs-target='panel' data-tab='overview' class='hidden'>
+        <%= render 'factions/overview', faction: @faction %>
+      </div>
+      <div data-tabs-target='panel' data-tab='government' class='hidden'>
+        <%= render 'stellar_objects/government_tab', stellar_object: @faction %>
+      </div>
+      <div data-tabs-target='panel' data-tab='law_level' class='hidden'>
+        <%= render 'stellar_objects/law_level_tab', stellar_object: @faction %>
+      </div>
+      <div data-tabs-target='panel' data-tab='tech_level' class='hidden'>
+        <%= render 'stellar_objects/tech_level_tab', stellar_object: @faction %>
+      </div>
+    </div>
+
+    <%= render 'factions/nations_table', faction: @faction, nations: @nations, pagy: @pagy unless @faction.nation? %>
+
+    <%= render 'application/records_block', record: @faction %>
+  </div>
+<% end %>

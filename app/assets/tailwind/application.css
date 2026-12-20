@@ -1149,8 +1149,17 @@
     > [data-hint-select-target='panel'] {
       @apply absolute z-50 top-full mt-1 w-full overflow-hidden rounded-md border border-outline bg-dropdown shadow-xl;
 
-      > button {
+      > button,
+      > [role='group'] > button {
         @apply w-full text-left px-3 py-2.5 border-b border-outline hover:bg-dropdown-hover last:border-b-0;
+      }
+
+      > input[type='search'] {
+        @apply sticky top-0 w-full;
+      }
+
+      > [role='group'] > p {
+        @apply px-3 pt-3 pb-1 text-xs uppercase tracking-[0.18em] text-fg-muted;
       }
     }
   }

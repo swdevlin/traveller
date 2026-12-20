@@ -182,6 +182,11 @@ Rails.application.routes.draw do
         patch :move
       end
       resources :cities, only: %i[index new create edit update destroy], shallow: true
+      resources :factions, except: :index, shallow: true do
+        post :generate, on: :collection
+        patch :host_starport, on: :member
+      end
+      resources :faction_relationships, only: %i[new create edit update destroy], shallow: true
       resources :moons, only: %i[new create]
       resources :planetoids, only: %i[new create]
       resources :rings, only: %i[new create edit update destroy], shallow: true

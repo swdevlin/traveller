@@ -256,6 +256,9 @@ json.government do
       end
     end
   end
+  if stellar_object.balkanised?
+    json.partial! 'api/factions', stellar_object: stellar_object, governments_by_code: governments_by_code
+  end
   authority      = stellar_object.government_authority
   centralisation = stellar_object.government_centralisation
   if authority || centralisation

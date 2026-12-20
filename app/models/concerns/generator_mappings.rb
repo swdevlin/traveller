@@ -78,8 +78,8 @@ module GeneratorMappings
       elsif moon_data['tidalLock'].present?
         moon.tidal_lock_target_id = id
       end
-      has_cities = Array(moon_data['population']&.dig('majorCityPopulations')).present?
-      languages << (campaign && has_cities && moon.effective_language(campaign))
+      has_names = Array(moon_data['population']&.dig('majorCityPopulations')).present? || moon_data['balkanisation'].present?
+      languages << (campaign && has_names && moon.effective_language(campaign))
       moon.attributes.except('id').merge('created_at' => now, 'updated_at' => now)
     end
 
@@ -88,7 +88,13 @@ module GeneratorMappings
     city_records = moon_ids.each_with_index.flat_map do |moon_id, i|
       GeneratorMappings.city_records_for(moon_id, moons_data[i]['population'], languages[i], now)
     end
-    City.insert_all!(city_records) if city_records.any?
+    city_ids = GeneratorMappings.insert_cities(city_records)
+    moon_ids.each_with_index do |moon_id, i|
+      next if moons_data[i]['balkanisation'].blank?
+
+      FactionImporter.new(moon_id, city_ids: city_ids.fetch(moon_id, []), language: languages[i])
+                     .replace!(moons_data[i]['balkanisation'])
+    end
 
     if moons_data.any? { |moon_data| Array(moon_data['tradeCodes']).present? }
       trade_code_lookup = TradeCode.pluck(:code, :id).to_h
@@ -117,6 +123,14 @@ module GeneratorMappings
         'updated_at' => now
       }
     end
+  end
+
+  # The new cities' ids by world, each in the order its cities were given.
+  def self.insert_cities(records)
+    return {} if records.blank?
+
+    City.insert_all!(records, returning: %w[id stellar_object_id]).rows
+        .each_with_object({}) { |(id, world_id), ids| (ids[world_id] ||= []) << id }
   end
 
   def self.trade_code_records_for(stellar_object_id, codes, trade_code_lookup, now)

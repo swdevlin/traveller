@@ -5,8 +5,9 @@
   cities_per_page = 10
   city_count = stellar_object.cities.count
   last_page = [(city_count.to_f / cities_per_page).ceil, 1].max
+  show_nations = stellar_object.balkanised? && stellar_object.factions.any?
   current_page = params[:cities_page].to_i.clamp(1, last_page)
-  pagy_cities, cities = pagy(stellar_object.cities.order(population: :desc),
+  pagy_cities, cities = pagy(stellar_object.cities.includes(faction: :parent).order(population: :desc),
                               limit: cities_per_page, page_key: 'cities_page',
                               request: { base_url: request.base_url,
                                          path: stellar_object_cities_path(stellar_object),
@@ -25,6 +26,9 @@
         <thead>
           <tr>
             <th scope="col">Name</th>
+            <% if show_nations %>
+              <th scope="col">Nation</th>
+            <% end %>
             <th scope="col">Type</th>
             <th scope="col">Capital</th>
             <th scope="col" class="text-right">Population</th>
@@ -35,6 +39,9 @@
           <% cities.each_with_index do |city, i| %>
             <tr>
               <td><%= city.name.presence || "City #{pagy_cities.from + i}" %></td>
+              <% if show_nations %>
+                <td><%= faction_reference(city.faction) if city.faction %></td>
+              <% end %>
               <td><%= city.type_label if city.city_type.present? %></td>
               <td><%= city.capital_label %></td>
               <td class="text-right"><%= number_with_delimiter(city.population) %></td>

@@ -2,12 +2,13 @@
   <div class="text-fg-muted text-sm"><%= StellarObjectsHelper::NO_POPULATION_TECH_LEVEL_MESSAGE %></div>
 <% else %>
   <% tl_code = stellar_object.tech_level_code %>
-  <% tl_data = stellar_object.data&.dig('tech_level') %>
+  <% tl_data = stellar_object.tech_level&.to_h %>
   <% tech = tl_code.present? ? TechLevel.find_by(code: tl_code) : nil %>
   <% tl_records = tl_data ? TechLevel.where(code: tl_data.values.grep(Integer).uniq).index_by(&:code) : {} %>
 
   <% if tl_data.present? || tech %>
     <div class="space-y-4">
+      <%= render 'factions/starport_host_note', stellar_object: stellar_object, scope: :nation %>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <%= render 'application/data_block',
                    label: 'Tech Level',

@@ -1,6 +1,7 @@
 class MarkdownPresenterBase
   include ActionView::Helpers::NumberHelper
   include JumpShadowMath
+  include FactionsHelper
 
   ATMOSPHERE_DESCRIPTIONS = StellarObjectsHelper::ATMOSPHERE_DESCRIPTIONS
   ATMOSPHERE_SURVIVAL_REQUIREMENTS = StellarObjectsHelper::ATMOSPHERE_SURVIVAL_REQUIREMENTS
@@ -385,8 +386,66 @@ class MarkdownPresenterBase
     if (cent = @obj.government_centralisation)
       rows << ['Centralisation', "#{cent} — #{GOVERNMENT_CENTRALISATION_DESCRIPTIONS[cent]}"]
     end
-    table_section('Government', rows)
+    table_section('Government', rows) + factions_section
   end
+
+  def factions_section
+    return [] unless @obj.is_a?(HasUwp) && @obj.balkanised?
+
+    world = BalkanisedWorld.new(@obj)
+    return [] unless world.any?
+
+    governments = UwpReferenceTables.current.governments_by_code
+    ['## Factions', '', '| Profile | Name | Government | Law | TL | Nations | Population | Starport |', '|---|---|---|---|---|---|---|---|'] +
+      world.blocs.map { |faction| faction_row(faction, governments) } + [''] +
+      relationship_lines(world) + world.blocs.flat_map { |faction| faction_detail_lines(world, faction) }
+  end
+
+  def faction_row(faction, governments)
+    cells = [faction.profile, faction.display_name, governments[faction.government_code]&.government_type,
+             code_or_dash(faction.law_level_code), code_or_dash(faction.tech_level_code), faction.nations.size,
+             "#{number_with_delimiter(faction.population)} (#{population_share_display(faction)})",
+             faction.hosts_starport? ? 'Yes' : 'No']
+    "| #{cells.join(' | ')} |"
+  end
+
+  def relationship_lines(world)
+    return [] if world.relationships.empty?
+
+    lines = ['### Relationships', '', '| Profile | Relationship | Description | Notes |', '|---|---|---|---|']
+    world.relationships.each do |relationship|
+      notes = relationship.notes.to_s.squish
+      lines << "| #{relationship.profile} | #{relationship.label} | #{relationship.description} | #{notes} |"
+    end
+    lines << ''
+  end
+
+  # The largest nations only: a world can have hundreds.
+  def faction_detail_lines(world, faction)
+    nations = world.largest_nations_of(faction)
+    notes = faction_notes(faction)
+    return [] if nations.empty? && notes.empty?
+
+    lines = ["### #{faction.display_name}", '', *notes]
+    return lines if nations.empty?
+
+    lines << "The #{nations.size} largest of #{faction.nations.size} nations:" << '' if faction.nations.size > nations.size
+    lines.push('| Nation | Name | Population | TL | Starport |', '|---|---|---|---|---|')
+    nations.each do |nation|
+      tech_levels = [nation.low_common_tech_level, nation.tech_level_code].compact.uniq.map { |code| HexDigit.hex_digit(code) }
+      lines << "| #{nation.designation} | #{nation.name} | #{number_with_delimiter(nation.population)} | " \
+               "#{tech_levels.join('–')} | #{nation.starport_host? ? 'Yes' : 'No'} |"
+    end
+    lines << ''
+  end
+
+  def faction_notes(faction)
+    notes = [faction.player_notes.presence]
+    notes << "Classified: #{faction.referee_notes}" if Current.owns_campaign? && faction.referee_notes.present?
+    notes.compact.flat_map { |text| [text.strip, ''] }
+  end
+
+  def code_or_dash(code) = code ? HexDigit.hex_digit(code) : '—'
 
   def law_level_section
     return message_section('Law Level', NO_POPULATION_LAW_LEVEL_MESSAGE) if @obj.no_law_level?

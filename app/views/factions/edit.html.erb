@@ -1,0 +1,4 @@
+<%= modal(title: "Edit #{@faction.nation? ? 'Nation' : 'Faction'} #{@faction.designation}", padding: true, advance: false, overlay: false) do %>
+  <%= render 'factions/form', faction: @faction, url: faction_path(@faction),
+             submit_label: @faction.nation? ? 'Save nation' : 'Save faction' %>
+<% end %>

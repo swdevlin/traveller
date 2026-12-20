@@ -1,4 +1,4 @@
-module Traveller.StellarObject exposing (CodeAndDesc, MoonRow, PlanetoidRow, GasGiantData, GovernmentDetailData, InnerStarData, IntCodeAndDesc, LawLevelDetailData, MoonsPage, PlanetoidBeltData, PlanetoidData, PlanetoidsPage, RingData, SharedPData, StarData(..), StellarObject(..), TechCapability, TechLevelDetailData, codecStarData, codecStellarObject, decodeStellarObject, getInnerStarData, getProfileString, getSafeJumpTime, getStarData, getStellarOrbit, isBrownDwarf, moonsPageDecoder, planetoidsPageDecoder)
+module Traveller.StellarObject exposing (CodeAndDesc, FactionData, FactionRelationshipData, MoonRow, PlanetoidRow, GasGiantData, GovernmentDetailData, InnerStarData, IntCodeAndDesc, LawLevelDetailData, MoonsPage, PlanetoidBeltData, PlanetoidData, PlanetoidsPage, RingData, SharedPData, StarData(..), StellarObject(..), TechCapability, TechLevelDetailData, codecStarData, codecStellarObject, decodeGovernmentDetail, decodeStellarObject, getInnerStarData, getProfileString, getSafeJumpTime, getStarData, getStellarOrbit, isBrownDwarf, moonsPageDecoder, planetoidsPageDecoder)
 
 import Codec exposing (Codec)
 import Json.Decode as JsDecode
@@ -43,6 +43,46 @@ type alias GovernmentDetailData =
     , description : Maybe String
     , structure : Maybe GovernmentStructure
     , characteristics : Maybe GovernmentCharacteristics
+    , factions : Maybe (List FactionData)
+    , relationships : Maybe (List FactionRelationshipData)
+    }
+
+
+{-| A faction of a balkanised world. `nations` are only its largest: `nationCount` is how many it has.
+-}
+type alias FactionData =
+    { displayName : String
+    , profile : String
+    , government : FactionGovernment
+    , lawLevel : Maybe FactionCode
+    , techLevel : Maybe FactionCode
+    , population : Int
+    , populationShare : Maybe Float
+    , hostsStarport : Bool
+    , nationCount : Int
+    , nations : List FactionNation
+    }
+
+
+type alias FactionGovernment =
+    { type_ : Maybe String }
+
+
+type alias FactionCode =
+    { code : Maybe Int }
+
+
+type alias FactionNation =
+    { designation : String
+    , name : Maybe String
+    , hostsStarport : Bool
+    }
+
+
+type alias FactionRelationshipData =
+    { profile : String
+    , label : String
+    , description : String
     }
 
 
@@ -709,6 +749,61 @@ codecGovernmentDetail =
         |> Codec.optionalNullableField "description" .description Codec.string
         |> Codec.optionalField "structure" .structure codecGovernmentStructure
         |> Codec.optionalField "characteristics" .characteristics codecGovernmentCharacteristics
+        |> Codec.optionalField "factions" .factions (Codec.list codecFaction)
+        |> Codec.optionalField "relationships" .relationships (Codec.list codecFactionRelationship)
+        |> Codec.buildObject
+
+
+decodeGovernmentDetail : JsDecode.Decoder GovernmentDetailData
+decodeGovernmentDetail =
+    Codec.decoder codecGovernmentDetail
+
+
+codecFaction : Codec FactionData
+codecFaction =
+    Codec.object FactionData
+        |> Codec.field "display_name" .displayName Codec.string
+        |> Codec.field "profile" .profile Codec.string
+        |> Codec.field "government" .government codecFactionGovernment
+        |> Codec.optionalNullableField "law_level" .lawLevel codecFactionCode
+        |> Codec.optionalNullableField "tech_level" .techLevel codecFactionCode
+        |> Codec.field "population" .population Codec.int
+        |> Codec.optionalNullableField "population_share" .populationShare Codec.float
+        |> Codec.field "hosts_starport" .hostsStarport Codec.bool
+        |> Codec.field "nation_count" .nationCount Codec.int
+        |> Codec.field "nations" .nations (Codec.list codecFactionNation)
+        |> Codec.buildObject
+
+
+codecFactionGovernment : Codec FactionGovernment
+codecFactionGovernment =
+    Codec.object FactionGovernment
+        |> Codec.optionalNullableField "type" .type_ Codec.string
+        |> Codec.buildObject
+
+
+codecFactionCode : Codec FactionCode
+codecFactionCode =
+    Codec.object FactionCode
+        |> Codec.optionalNullableField "code" .code Codec.int
+        |> Codec.buildObject
+
+
+codecFactionNation : Codec FactionNation
+codecFactionNation =
+    Codec.object FactionNation
+        |> Codec.field "designation" .designation Codec.string
+        |> Codec.optionalNullableField "name" .name Codec.string
+        |> Codec.field "hosts_starport" .hostsStarport Codec.bool
+        |> Codec.buildObject
+
+
+codecFactionRelationship : Codec FactionRelationshipData
+codecFactionRelationship =
+    Codec.object FactionRelationshipData
+        |> Codec.field "profile" .profile Codec.string
+        |> Codec.field "label" .label Codec.string
+        |> Codec.field "description" .description Codec.string
         |> Codec.buildObject
 
 

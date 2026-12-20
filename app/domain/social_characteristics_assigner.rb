@@ -73,11 +73,17 @@ class SocialCharacteristicsAssigner
       so.allegiance_id = allegiance_id if allegiance_id.present?
       update_social_fields(so, world_data)
       update_trade_codes(so, world_data['tradeCodes'])
+      # The world keeps the cities it had, so none of them can be matched to a new nation.
+      if world_data.key?('balkanisation')
+        FactionImporter.new(so.id, language: language_for(so)).replace!(world_data['balkanisation'])
+      end
       star_system_attrs = { main_world: so }
       star_system_attrs[:allegiance_id] = allegiance_id if allegiance_id.present?
       @star_system.update!(star_system_attrs)
     end
   end
+
+  def language_for(world) = Current.campaign && world.effective_language(Current.campaign)
 
   def update_trade_codes(so, codes)
     StellarObjectTradeCode.where(stellar_object: so).delete_all

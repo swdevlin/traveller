@@ -179,9 +179,11 @@ class StellarObjectsController < ApplicationController
           planetoid.assign_data_from_generator(planetoid_data)
           planetoid.planetoid_belt_id = @stellar_object.id
           planetoid.save!
+          replace_factions(planetoid, planetoid_data)
         end
       end
       @stellar_object.save!
+      replace_factions(@stellar_object, data)
     end
 
     # the UWP generator does not know orbit sequences, and assign_moons inserts without callbacks
@@ -309,6 +311,14 @@ class StellarObjectsController < ApplicationController
       return 'general' if section == 'orbital' && @stellar_object.orbiting.nil?
 
       section
+    end
+
+    # A generator too old to send factions leaves the world with those it had. The world also keeps its cities, so none of
+    # them can be matched to a new nation.
+    def replace_factions(world, data)
+      return unless data.key?('balkanisation')
+
+      FactionImporter.new(world.id, language: world.effective_language(current_campaign)).replace!(data['balkanisation'])
     end
 
     # The standard stellar object JSON, as served by the API.

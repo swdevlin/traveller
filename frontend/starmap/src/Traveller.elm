@@ -65,6 +65,7 @@ import Traveller.City exposing (CitiesPage, citiesPageDecoder)
 import Traveller.CommerceForm as CommerceForm
 import Traveller.TradeSynergy as TradeSynergy
 import Traveller.TradeSynergyPanel as TradeSynergyPanel
+import Traveller.Factions as Factions
 import Traveller.Government as Government
 import Traveller.HexAddress as HexAddress exposing (HexAddress, SectorHexAddress, createFromStarSystem, shiftAddressBy, toSectorAddress, toUniversalAddress)
 import Traveller.HexGeometry
@@ -10914,6 +10915,8 @@ update msg ( time, model ) =
                                         , legislative = govStructure |> Maybe.andThen .legislative |> fmtCodeAndDesc
                                         , authority = govChars |> Maybe.andThen .authority |> fmtCodeAndDesc
                                         , centralisation = govChars |> Maybe.andThen .centralisation |> fmtCodeAndDesc
+                                        , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map Factions.describe
+                                        , relationships = governmentDetail |> Maybe.andThen .relationships |> Maybe.withDefault [] |> List.map Factions.describeRelationship
                                         }
                                     , lawSubClassifications =
                                         { weaponsAndArmour = lawSubs |> Maybe.andThen .weaponsAndArmour |> fmtIntCodeAndDesc
@@ -11284,6 +11287,8 @@ update msg ( time, model ) =
                                 , legislative = govStructure |> Maybe.andThen .legislative |> fmtCodeAndDesc
                                 , authority = govChars |> Maybe.andThen .authority |> fmtCodeAndDesc
                                 , centralisation = govChars |> Maybe.andThen .centralisation |> fmtCodeAndDesc
+                                , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map Factions.describe
+                                , relationships = governmentDetail |> Maybe.andThen .relationships |> Maybe.withDefault [] |> List.map Factions.describeRelationship
                                 }
                             , lawSubClassifications =
                                 { weaponsAndArmour = lawSubs |> Maybe.andThen .weaponsAndArmour |> fmtIntCodeAndDesc

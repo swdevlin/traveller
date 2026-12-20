@@ -1,0 +1,17 @@
+<%# locals: faction, confirm %>
+<div class='action-group'>
+  <% if faction.nation? && !faction.starport_host? %>
+    <%= button_to host_starport_faction_path(faction), method: :patch, class: 'action', form: { data: { turbo_frame: '_top' } },
+                  title: 'Move the starport here', aria: { label: "Move the starport to #{faction.display_name}" },
+                  data: { turbo_confirm: host_starport_confirmation(faction) } do %>
+      <i class='fa-regular fa-flag' aria-hidden='true'></i>
+    <% end %>
+  <% end %>
+  <%= link_to edit_faction_path(faction), class: 'action', aria: { label: "Edit #{faction.display_name}" }, data: { turbo_frame: 'modal' } do %>
+    <i class='fa-regular fa-pen-to-square' aria-hidden='true'></i>
+  <% end %>
+  <%= button_to faction_path(faction), method: :delete, class: 'action danger',
+                aria: { label: "Delete #{faction.display_name}" }, data: { turbo_confirm: confirm } do %>
+    <i class='fa-regular fa-trash' aria-hidden='true'></i>
+  <% end %>
+</div>

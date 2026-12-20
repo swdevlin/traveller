@@ -62,6 +62,26 @@ StellarObject:
       properties:
         code: { type: string }
         name: { type: string }
+    government:
+      type: object
+      additionalProperties: true
+      description: |
+        Worlds only. On a balkanised world (code 7) it also lists the
+        factions that rule it, once the world has any.
+      properties:
+        label: { type: string }
+        code: { type: [integer, 'null'] }
+        type: { type: string }
+        description: { type: [string, 'null'] }
+        starport_nation:
+          type: [string, 'null']
+          description: Designation of the nation whose law and tech levels the UWP gives, such as II.I.
+        factions:
+          type: array
+          items: { $ref: '#/components/schemas/Faction' }
+        relationships:
+          type: array
+          items: { $ref: '#/components/schemas/FactionRelationship' }
     orbit_position:
       type: object
       properties:
@@ -134,3 +154,84 @@ Rogue:
     code: { type: [string, 'null'], description: Gas giants only. }
     diameter: { type: [number, 'null'], description: Gas giants only. }
     mass: { type: [number, 'null'], description: Gas giants only. }
+
+Faction:
+  type: object
+  description: One of the factions of a balkanised world.
+  required: [designation, display_name, profile, population, hosts_starport, nation_count, nations]
+  properties:
+    designation: { type: string, example: II }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    profile: { type: string, description: 'Designation, government code and strength.', example: II-B-G }
+    strength:
+      type: object
+      properties:
+        code: { type: [string, 'null'], enum: [O, F, M, N, S, P, G, null] }
+        description: { type: [string, 'null'] }
+    population: { type: integer }
+    population_share: { type: [number, 'null'], description: Share of the world's population, from 0 to 1. }
+    government:
+      type: object
+      properties:
+        code: { type: [integer, 'null'] }
+        type: { type: [string, 'null'] }
+        judicial: { type: [string, 'null'] }
+        executive: { type: [string, 'null'] }
+        legislative: { type: [string, 'null'] }
+        authority: { type: [string, 'null'] }
+        centralisation: { type: [string, 'null'] }
+    law_level: { type: [object, 'null'], additionalProperties: true }
+    tech_level: { type: [object, 'null'], additionalProperties: true, description: 'The highest common tech level is its `code`.' }
+    low_common_tech_level: { type: [integer, 'null'] }
+    culture: { type: [object, 'null'], additionalProperties: { type: integer } }
+    economics:
+      type: object
+      properties:
+        per_capita_gwp: { type: [number, 'null'] }
+        total_gwp: { type: [number, 'null'] }
+        inequality_rating: { type: [number, 'null'] }
+        development_score: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
+    tags: { $ref: '#/components/schemas/Tags' }
+    survey_records: { type: [string, 'null'] }
+    survey_records_html: { type: [string, 'null'] }
+    classified_records: { type: [string, 'null'], description: Referee only. }
+    classified_records_html: { type: [string, 'null'], description: Referee only. }
+    nation_count: { type: integer, description: How many nations the faction has in all. }
+    nations:
+      type: array
+      description: The faction's largest nations, at most ten. They share its government, law and culture.
+      maxItems: 10
+      items: { $ref: '#/components/schemas/FactionNation' }
+
+FactionNation:
+  type: object
+  required: [designation, display_name, population, hosts_starport]
+  properties:
+    designation: { type: string, example: II.I }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    population: { type: integer }
+    population_share: { type: [number, 'null'] }
+    tech_level: { type: [integer, 'null'] }
+    low_common_tech_level: { type: [integer, 'null'] }
+    per_capita_gwp: { type: [number, 'null'] }
+    development_score: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
+    tags: { $ref: '#/components/schemas/Tags' }
+    survey_records: { type: [string, 'null'] }
+    survey_records_html: { type: [string, 'null'] }
+    classified_records: { type: [string, 'null'], description: Referee only. }
+    classified_records_html: { type: [string, 'null'], description: Referee only. }
+
+FactionRelationship:
+  type: object
+  required: [factions, profile, code, label, description]
+  properties:
+    factions: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }
+    profile: { type: string, example: I+II=6 }
+    code: { type: integer, minimum: 0, maximum: 9 }
+    label: { type: string }
+    description: { type: string }
+    notes: { type: [string, 'null'] }

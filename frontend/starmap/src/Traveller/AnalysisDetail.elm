@@ -30,6 +30,7 @@ import Round
 import Svg
 import Svg.Attributes as SA
 import Traveller.City exposing (CitiesPage)
+import Traveller.Factions as Factions
 import Traveller.Records as Records exposing (Records)
 import Traveller.Sophont as Sophont exposing (Sophont)
 import Traveller.StarOrbitMap as StarOrbitMap
@@ -238,6 +239,8 @@ type alias AnalyisDetailPlanetoidData =
         , legislative : String
         , authority : String
         , centralisation : String
+        , factions : List Factions.Faction
+        , relationships : List ( String, String )
         }
     , lawSubClassifications :
         { weaponsAndArmour : String
@@ -593,6 +596,8 @@ governmentFields data =
     , ( "authority", data.government.authority )
     , ( "centralisation", data.government.centralisation )
     ]
+        ++ List.concatMap Factions.fields data.government.factions
+        ++ List.map (\( profile, value ) -> ( "relationship-" ++ profile, value )) data.government.relationships
 
 
 lawFields : AnalyisDetailPlanetoidData -> List ( String, String )
@@ -1351,7 +1356,26 @@ viewGovernmentDetail timeChars data =
 
               else
                 none
+            , column [ width fill ] (List.map (viewFaction show) g.factions)
+            , if List.isEmpty g.relationships then
+                none
+
+              else
+                column [ width fill ]
+                    [ viewSectionHeader "Relationships"
+                    , column groupAttrs
+                        (List.map (\( profile, _ ) -> textDisplay profile <| show ("relationship-" ++ profile)) g.relationships)
+                    ]
             ]
+
+
+viewFaction : (String -> String) -> Factions.Faction -> Html msg
+viewFaction show faction =
+    column [ width fill ]
+        [ viewSectionHeader faction.heading
+        , column groupAttrs
+            (List.map (\( label, _ ) -> textDisplay label <| show (Factions.key faction label)) faction.rows)
+        ]
 
 
 viewLawLevelDetail : Int -> AnalyisDetailPlanetoidData -> Html msg

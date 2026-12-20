@@ -1,0 +1,48 @@
+<%# locals: faction, url, submit_label %>
+<% editable = faction.editable_fields %>
+<%= form_with model: faction, url: url, data: { controller: 'stop-propagation', action: 'turbo:submit-end->stop-propagation#stop' } do |f| %>
+  <div class='space-y-2'>
+    <%= render 'application/form_errors', errors: faction.errors.where(:base) %>
+    <%= render 'application/name_generator_field', form: f %>
+
+    <%= render 'application/edit_field', form: f, attribute: :population, required: true do %>
+      <%= f.number_field :population, min: 0, step: 1, class: 'w-48 edit-base' %>
+    <% end %>
+
+    <% if editable.include?(:strength) %>
+      <%= render 'application/edit_field', form: f, attribute: :strength do %>
+        <%= f.select :strength, Faction::STRENGTHS.map { |code, label| ["#{code} – #{label}", code] },
+                     { include_blank: 'Select strength' }, class: 'edit-base' %>
+      <% end %>
+    <% end %>
+
+    <% if editable.include?(:government_code) %>
+      <%= render 'application/subsection', title: 'Government' %>
+      <%= render 'stellar_objects/edit_sections/government', form: f, stellar_object: faction %>
+    <% end %>
+
+    <% if editable.include?(:law_level_code) %>
+      <%= render 'application/subsection', title: 'Law' %>
+      <%= render 'stellar_objects/edit_sections/law_level', form: f, stellar_object: faction %>
+    <% end %>
+
+    <%= render 'application/subsection', title: 'Technology' %>
+    <%= render 'application/edit_field', form: f, attribute: :low_common_tech_level, field_label: 'Lowest common tech level' do %>
+      <%= f.number_field :low_common_tech_level, min: 0, max: 35, step: 1, class: 'edit-base sm:w-28 w-24' %>
+    <% end %>
+    <% if editable.include?(:tech_level_code) %>
+      <%= render 'stellar_objects/edit_sections/tech_level', form: f, stellar_object: faction %>
+    <% else %>
+      <p class='text-sm text-fg-muted'>
+        The starport is here, so the <%= faction.nation? ? 'tech levels are' : 'law and tech levels are' %> the world’s.
+        Edit them on <%= link_to faction.stellar_object.display_name, stellar_object_path(faction.stellar_object), class: 'no-underline hover:underline', data: { turbo_frame: '_top' } %>.
+      </p>
+    <% end %>
+
+    <%= render 'application/records_fields', form: f, record: faction, wrapper_class: 'edit-row-notes' %>
+
+    <div class='pt-2'>
+      <%= f.submit submit_label, class: 'btn btn-primary' %>
+    </div>
+  </div>
+<% end %>

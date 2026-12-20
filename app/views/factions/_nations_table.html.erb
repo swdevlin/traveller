@@ -1,0 +1,57 @@
+<%# locals: faction, nations, pagy %>
+<% add_nation = link_to new_stellar_object_faction_path(faction.stellar_object, parent_id: faction.id), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+  <i class='fa-regular fa-plus' aria-hidden='true'></i> Add
+<% end %>
+<% capitals = City.where(faction_id: nations.map(&:id), capital_designation: FactionImporter::NATIONAL_CAPITAL).index_by(&:faction_id) %>
+<turbo-frame id='nations-table' class='block'>
+  <%= render 'application/collapsible_table_card',
+             title: safe_join(['Nations ', tag.span(number_with_delimiter(pagy.count), class: 'identifier')]), actions: add_nation do %>
+    <div class='table-scroll'>
+      <table>
+        <thead>
+          <tr>
+            <th scope='col'>Designation</th>
+            <th scope='col'>Name</th>
+            <th scope='col' class='text-right'>Population</th>
+            <th scope='col' class='text-right'>Share</th>
+            <th scope='col' class='text-right'>High TL</th>
+            <th scope='col' class='text-right'>Low TL</th>
+            <th scope='col'>Capital</th>
+            <th scope='col' class='text-right'>GWP per capita</th>
+            <th scope='col' class='text-center'>Starport</th>
+            <th scope='col' class='text-right actions-cell'>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% nations.each do |nation| %>
+            <% nation.association(:parent).target = faction %>
+            <% nation.association(:stellar_object).target = faction.stellar_object %>
+            <tr>
+              <td class='font-mono'><%= nation.designation %></td>
+              <td><%= faction_link(nation) %></td>
+              <td class='text-right'><%= number_with_delimiter(nation.population) %></td>
+              <td class='text-right'><%= population_share_display(nation) %></td>
+              <td class='text-right font-mono'><%= HexDigit.hex_digit(nation.tech_level_code) if nation.tech_level_code %></td>
+              <td class='text-right font-mono'><%= HexDigit.hex_digit(nation.low_common_tech_level) if nation.low_common_tech_level %></td>
+              <td><%= capitals[nation.id]&.name %></td>
+              <td class='text-right'><%= format_gwp(nation.per_capita_gwp) if nation.per_capita_gwp %></td>
+              <td class='text-center'>
+                <% if nation.starport_host? %>
+                  <i class='fa-regular fa-check' role='img' aria-label='Hosts the starport' title='Hosts the starport'></i>
+                <% end %>
+              </td>
+              <td class='actions-cell'>
+                <%= render 'factions/row_actions', faction: nation, confirm: 'Delete this nation?' %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if pagy.pages > 1 %>
+        <div class='w-full pb-4'>
+          <%== pagy.series_nav %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>
