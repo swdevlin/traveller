@@ -112,6 +112,10 @@ aliases:
 volumes:
   - "traveller_storage:/rails/storage"
 
+# kamal-proxy serves these (named by status code, e.g. 503.html for `kamal app maintenance`)
+# when it answers a request itself. Uploaded on deploy, so changes need a deploy to take effect.
+error_pages_path: public
+
 # Bridge fingerprinted assets, like JS and CSS, between versions to avoid
 # hitting 404 on in-flight requests. Combines all files from new and old
 # version inside the asset_path.

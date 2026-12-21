@@ -60,6 +60,9 @@ production:
     <<: *sqlite
     database: storage/queue.sqlite3
     migrations_paths: db/queue_migrate
+    # During a Kamal deploy the old and new containers both run Solid Queue in Puma against
+    # this file on the shared volume; a longer busy timeout rides out the lock contention.
+    timeout: 15000
   cable:
     <<: *sqlite
     database: storage/cable.sqlite3
