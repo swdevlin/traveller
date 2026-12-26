@@ -53,8 +53,10 @@ Rails.application.routes.draw do
     end
   end
 
-  # Campaign-scoped routes — all prefixed with /c/:campaign_slug
-  scope '/c/:campaign_slug' do
+  # Campaign-scoped routes — all prefixed with /c/:campaign_slug. The constraint mirrors the
+  # Campaign slug format, so junk slugs (e.g. a crawler requesting an unrendered `${campaignSlug}`
+  # template literal) 404 instead of crashing the root redirect with URI::InvalidURIError.
+  scope '/c/:campaign_slug', constraints: { campaign_slug: /[a-z0-9][a-z0-9-]*/ } do
     get '/', to: redirect { |params, _req| "/c/#{params[:campaign_slug]}/sectors" }, as: :campaign_root
     get 'starmap', to: 'starmaps#show', as: :campaign_starmap
     # What the starmap loads as it is used. For the starmap only; the documented API is under /api.
