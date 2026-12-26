@@ -19,7 +19,7 @@
 <% end %>
 <turbo-frame id="cities-table">
   <%= render 'application/collapsible_table_card',
-             title: safe_join(['Major cities ', tag.span(city_count, class: 'identifier')]),
+             title: safe_join(['Major cities', tag.span(city_count, class: 'count')]),
              actions: add_city_button do %>
     <div class="table-scroll">
       <table>
@@ -31,7 +31,7 @@
             <% end %>
             <th scope="col">Type</th>
             <th scope="col">Capital</th>
-            <th scope="col" class="text-right">Population</th>
+            <th scope="col" class="number">Population</th>
             <th scope="col" class="text-right actions-cell">Actions</th>
           </tr>
         </thead>
@@ -44,7 +44,7 @@
               <% end %>
               <td><%= city.type_label if city.city_type.present? %></td>
               <td><%= city.capital_label %></td>
-              <td class="text-right"><%= number_with_delimiter(city.population) %></td>
+              <td class="number"><%= number_with_delimiter(city.population) %></td>
               <td class="actions-cell">
                 <div class="action-group">
                   <%= link_to edit_city_path(city, cities_page: pagy_cities.page), class: 'action', data: { turbo_frame: 'modal' } do %>
@@ -61,7 +61,7 @@
           <% end %>
         </tbody>
       </table>
-      <div class="w-full pb-4">
+      <div class="w-full pb-2">
         <%== pagy_cities.series_nav %>
       </div>
     </div>

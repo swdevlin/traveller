@@ -23,25 +23,25 @@
       <table>
         <thead>
           <tr>
-            <th class='text-right w-12'>#</th>
+            <th class='number w-12'>#</th>
             <th>System</th>
             <th>UWP</th>
-            <th class='text-right'>Transit Time (one-way)</th>
-            <th class='text-right'>Elapsed</th>
+            <th class='number'>Transit Time (one-way)</th>
+            <th class='number'>Elapsed</th>
           </tr>
         </thead>
         <tbody>
           <% @ordered_systems.each_with_index do |sys, i| %>
             <tr class='<%= 'text-highlight-fg font-medium' if i == 0 || i == @ordered_systems.size - 1 %>'>
-              <td class='text-right tabular-nums text-fg-muted'><%= i + 1 %></td>
+              <td class='number text-fg-muted'><%= i + 1 %></td>
               <td>
                 <%= render 'star_systems/system_link', star_system: sys %>
               </td>
               <td class='font-mono'><%= sys.main_world_uwp %></td>
-              <td class='text-right tabular-nums text-fg-muted'>
+              <td class='number text-fg-muted'>
                 <%= format_duration_hours(@jump_timings[i].transit_hours) %>
               </td>
-              <td class='text-right tabular-nums text-fg-muted'>
+              <td class='number text-fg-muted'>
                 <%= format_duration_hours(@jump_timings[i].elapsed_avg_hours) %>
               </td>
             </tr>

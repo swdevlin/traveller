@@ -63,7 +63,7 @@
         <thead>
         <tr>
           <th scope='col'>Sector</th>
-          <th scope='col' class='text-right'>Systems</th>
+          <th scope='col' class='number'>Systems</th>
           <th scope='col'>Allegiances</th>
           <th scope='col' class='text-center'>Charts</th>
           <th scope='col' class='text-center'>Reference</th>
@@ -89,7 +89,7 @@
                 <span class='pill ml-4'><%= sector.x %>/<%= sector.y %></span>
               </td>
 
-              <td class='text-right'><%= sector.star_system_count %></td>
+              <td class='number'><%= sector.star_system_count %></td>
 
               <td><%= render 'allegiances/inline_list', allegiances: (@allegiances_by_sector_id[sector.id] || []) %></td>
 
@@ -122,7 +122,7 @@
       </table>
     </div>
     <% if @pagy.pages > 1 %>
-      <div class="w-full pb-4">
+      <div class="w-full pb-2">
         <%== @pagy.series_nav %>
       </div>
     <% end %>

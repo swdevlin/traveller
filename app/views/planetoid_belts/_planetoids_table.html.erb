@@ -18,7 +18,7 @@
   <% end %>
 
   <%= render 'application/collapsible_table_card',
-             title: safe_join(['Planetoids ', tag.span(@planetoid_count, class: 'identifier')]),
+             title: safe_join(['Planetoids', tag.span(@planetoid_count, class: 'count')]),
              actions: safe_join([significant_form, add_planetoid_button]) do %>
     <div class="table-scroll">
       <table>
@@ -91,7 +91,7 @@
           <% end %>
         </tbody>
       </table>
-      <div class="w-full pb-4">
+      <div class="w-full pb-2">
         <%== pagy.series_nav %>
       </div>
     </div>

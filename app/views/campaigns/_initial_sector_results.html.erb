@@ -2,8 +2,7 @@
   <div class='table-banner'>
     <p>
       <% if query.present? && query.length >= 3 %>
-        Search results
-        <span class='pill ml-2'><%= sectors.length %></span>
+        Search results<span class='count'><%= sectors.length %></span>
       <% else %>
         Enter at least 3 characters to search
       <% end %>

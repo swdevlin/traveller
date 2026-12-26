@@ -7,13 +7,13 @@
   </td>
 
   <% if show_orbit_number? %>
-    <td class='text-right whitespace-nowrap'>
+    <td class='number'>
       <%= number_with_precision(star.orbit, precision: 1) if star.orbit > 0 %>
     </td>
   <% end %>
 
   <% if show_au? %>
-    <td class='text-right whitespace-nowrap'>
+    <td class='number'>
       <%= number_with_precision(star.au, precision: 1) if star.au > 0 %>
     </td>
   <% end %>
@@ -22,7 +22,7 @@
     <%= star.name %>
   </td>
 
-  <td class='text-right whitespace-nowrap'>
+  <td class='number'>
     <%= format_period(star.period) if star.period > 0 %>
   </td>
 

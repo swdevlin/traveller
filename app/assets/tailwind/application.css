@@ -1019,6 +1019,16 @@
     @apply bg-panel-muted text-fg-muted border-outline cursor-not-allowed opacity-60;
   }
 
+  /* Pagination under a table: tighter, with small buttons to match the table's title bar. */
+  .table-card .series-nav {
+    @apply mt-2 gap-1.5;
+  }
+
+  .table-card .series-nav a,
+  .table-card .series-nav span {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
   .iiss-form {
     @apply pt-2 text-right uppercase font-mono text-xs tracking-[0.22em] text-fg-muted;
   }
@@ -1228,7 +1238,7 @@
   .table-card .table-banner {
     @apply flex items-center gap-3
     bg-gradient-to-r from-panel-gradient-from via-panel-gradient-via to-panel-gradient-to
-    px-4 py-3 sm:px-6 sm:py-4;
+    px-4 py-2 sm:px-6 sm:py-2.5;
   }
 
   .table-card .table-banner > p {
@@ -1237,6 +1247,21 @@
 
   .table-card .table-banner .actions {
     @apply ml-auto flex items-center gap-3;
+  }
+
+  /* A row count after a table's title, such as "Major cities · 9". Codes use pills; counts do not. */
+  .table-card .table-banner .count {
+    @apply text-fg-muted;
+  }
+
+  .table-card .table-banner .count::before {
+    content: '·';
+    @apply mx-2;
+  }
+
+  /* Buttons in a table's title bar use the small button size; page-header buttons stay full size. */
+  .table-card .table-banner .btn-header {
+    @apply px-2.5 py-1.5;
   }
 
   .table-card .table-banner i {
@@ -1277,11 +1302,20 @@
   }
 
   .table-card th {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg;
+    @apply px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg;
   }
 
   .table-card td {
-    @apply px-4 py-3 align-middle text-fg;
+    @apply px-3 py-2 align-middle text-fg;
+  }
+
+  /* A numeric column: right-aligned, with monospace figures in the body so the digits line up from row to row. */
+  .table-card th.number {
+    @apply text-right;
+  }
+
+  .table-card td.number {
+    @apply text-right font-mono whitespace-nowrap;
   }
 
   /* Denser variant for wide admin tables: smaller type, tighter rows. */

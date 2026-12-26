@@ -33,7 +33,7 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     get admin_root_url
 
     assert_response :success
-    assert_select 'td.text-right', text: '3', count: 1
+    assert_select 'td.number', text: '3', count: 1
   end
 
   test 'shows referee and player page view counts for the last week' do
@@ -53,6 +53,6 @@ class Admin::DashboardControllerTest < ActionDispatch::IntegrationTest
     get admin_root_url
 
     assert_response :success
-    assert_select 'td.text-right', text: '1', count: 2
+    assert_select 'td.number', text: '1', count: 2
   end
 end

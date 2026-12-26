@@ -1,9 +1,8 @@
 <% if words.any? %>
   <div class='table-card' data-controller='clipboard'>
     <div class='table-banner'>
-      <p><%= WordGenerator.label(language) %></p>
+      <p><%= WordGenerator.label(language) %><span class='count'><%= number_with_delimiter(words.size) %></span></p>
       <div class='actions'>
-        <span class='text-xs text-fg-muted'><%= words.size %> words</span>
         <button type='button' class='icon-btn' title='Copy word list'
                 data-clipboard-target='copyBtn'
                 data-action='click->clipboard#copySource'>

@@ -13,13 +13,13 @@
       <thead>
       <tr>
         <th scope='col'>Subsector</th>
-        <th scope='col' class='text-right'>Star systems</th>
-        <th scope='col' class='text-right'>Stars</th>
+        <th scope='col' class='number'>Star systems</th>
+        <th scope='col' class='number'>Stars</th>
         <% if show_population_count? %>
-          <th scope='col' class='text-right'>Populated</th>
+          <th scope='col' class='number'>Populated</th>
         <% end %>
         <th scope='col'>Allegiances</th>
-        <th scope='col' class='text-right'>Rogues</th>
+        <th scope='col' class='number'>Rogues</th>
         <th scope='col'>Build</th>
         <th scope='col'>Tags</th>
         <th scope='col' class='text-right whitespace-nowrap w-16 actions-cell'>Actions</th>
@@ -35,15 +35,15 @@
               class='cursor-pointer'>
             <td><%= subsector.name %></td>
 
-            <td class='text-right whitespace-nowrap'><%= subsector.number_of_star_systems %></td>
-            <td class='text-right whitespace-nowrap'><%= subsector.number_of_stars %></td>
+            <td class='number'><%= subsector.number_of_star_systems %></td>
+            <td class='number'><%= subsector.number_of_stars %></td>
             <% if show_population_count? %>
-              <td class='text-right whitespace-nowrap'><%= subsector.number_of_populated_star_systems %></td>
+              <td class='number'><%= subsector.number_of_populated_star_systems %></td>
             <% end %>
 
             <td><%= render 'allegiances/inline_list', allegiances: subsector.allegiances %></td>
 
-            <td class='text-right whitespace-nowrap'><%= subsector.number_of_rogues %></td>
+            <td class='number'><%= subsector.number_of_rogues %></td>
 
             <td class='whitespace-nowrap'>
               <% if subsector.build.present? %>

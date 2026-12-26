@@ -6,7 +6,7 @@
       <thead>
       <tr>
         <% table.headers.each do |header| %>
-          <th scope='col' class='<%= 'text-right' if header.numeric %>'><%= header.label %></th>
+          <th scope='col' class='<%= 'number' if header.numeric %>'><%= header.label %></th>
         <% end %>
       </tr>
       </thead>
@@ -19,7 +19,7 @@
       <% table.rows.each do |cells| %>
         <tr>
           <% cells.each do |cell| %>
-            <td class='<%= 'text-right' if cell.numeric %>'>
+            <td class='<%= 'number' if cell.numeric %>'>
               <% if cell.subtext %>
                 <span class='font-medium'><%= cell.text %></span><br>
                 <span class='text-fg-muted'><%= cell.subtext %></span>
@@ -37,7 +37,7 @@
           <% if index.zero? %>
             <th scope='row'><%= cell.text %></th>
           <% else %>
-            <td class='<%= 'text-right' if cell.numeric %>'><%= cell.text %></td>
+            <td class='<%= 'number' if cell.numeric %>'><%= cell.text %></td>
           <% end %>
         <% end %>
       </tr>
