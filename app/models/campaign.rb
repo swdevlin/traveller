@@ -50,6 +50,7 @@ class Campaign < ApplicationRecord
                             :initial_sector_name, :bilateral_trade_number,
                             :jump_log_display, :jump_log_fill_colour, :jump_log_line_colour,
                             :jump_log_line_style, :jump_log_line_width,
+                            :multiply_nations_on_five, :multiply_nations_on_six,
                             :scout_service_name, :scout_service_abbreviation,
                             *PASSENGER_DM_SETTINGS, *FREIGHT_DM_SETTINGS, *MAIL_DM_SETTINGS
 
@@ -128,6 +129,16 @@ class Campaign < ApplicationRecord
   # time since its previous arrival there. Off by default.
   def advance_orbits_on_visit?
     ActiveModel::Type::Boolean.new.cast(advance_orbits_on_visit) || false
+  end
+
+  # WBH p. 156: optional multipliers for the number of nations in a faction of a balkanised world, when its 1D roll is
+  # a 5 or a 6. Off by default, as a 6 can give hundreds of nations.
+  def multiply_nations_on_five?
+    ActiveModel::Type::Boolean.new.cast(multiply_nations_on_five) || false
+  end
+
+  def multiply_nations_on_six?
+    ActiveModel::Type::Boolean.new.cast(multiply_nations_on_six) || false
   end
 
   def native_tech_level?

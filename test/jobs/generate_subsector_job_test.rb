@@ -23,6 +23,17 @@ class GenerateSubsectorJobTest < ActiveJob::TestCase
     stub.to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: systems.to_json)
   end
 
+  test 'sends the campaign and its nation multipliers as headers' do
+    campaigns(:one).update!(multiply_nations_on_five: '1')
+    stub_subsector_generator([])
+
+    GenerateSubsectorJob.perform_now(@subsector.id, "type: STANDARD\n")
+
+    assert_requested :post, "#{@base}/subsector", headers: {
+      'x-tenant-id' => campaigns(:one).id.to_s, 'x-nation-multiplier-five' => 'true', 'x-nation-multiplier-six' => 'false'
+    }
+  end
+
   test 'sets generated_at when generation succeeds' do
     stub_subsector_generator([])
     @subsector.update_columns(generated_at: nil)

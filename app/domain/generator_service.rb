@@ -9,8 +9,19 @@ class GeneratorService
     end
   end
 
-  def initialize(campaign_id: nil)
-    @campaign_id = campaign_id
+  # Sent with every request: whose it is, and the campaign's generation options that are not part of a build.
+  def self.campaign_headers(campaign)
+    return {} if campaign.nil?
+
+    {
+      'x-tenant-id' => campaign.id.to_s,
+      'x-nation-multiplier-five' => campaign.multiply_nations_on_five?.to_s,
+      'x-nation-multiplier-six' => campaign.multiply_nations_on_six?.to_s
+    }
+  end
+
+  def initialize(campaign: nil)
+    @campaign_headers = self.class.campaign_headers(campaign)
   end
 
   def generate_star_system(definition)
@@ -69,7 +80,7 @@ class GeneratorService
     http.read_timeout = 10
 
     headers = { 'Content-Type' => 'application/json', 'Accept' => 'application/json' }
-    headers['x-tenant-id'] = @campaign_id.to_s if @campaign_id.present?
+    headers.merge!(@campaign_headers)
     response = http.post(uri.request_uri, payload.to_json, headers)
 
     if response.is_a?(Net::HTTPBadRequest)
@@ -101,7 +112,7 @@ class GeneratorService
     http.read_timeout = 10
 
     headers = { 'Accept' => 'application/json' }
-    headers['x-tenant-id'] = @campaign_id.to_s if @campaign_id.present?
+    headers.merge!(@campaign_headers)
     response = http.get(uri.request_uri, headers)
 
     if response.is_a?(Net::HTTPBadRequest)
@@ -137,7 +148,7 @@ class GeneratorService
       'Content-Type' => 'application/json',
       'Accept' => 'application/json'
     }
-    headers['x-tenant-id'] = @campaign_id.to_s if @campaign_id.present?
+    headers.merge!(@campaign_headers)
 
     response = http.post(uri.request_uri, data.to_json, headers)
 

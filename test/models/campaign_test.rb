@@ -526,6 +526,16 @@ class CampaignTest < ActiveSupport::TestCase
     ActiveRecord::Base.connection.select_value("SELECT 1 FROM information_schema.schemata WHERE schema_name = #{quoted}").present?
   end
 
+  test 'the nation multipliers are off by default and set separately' do
+    campaign = campaigns(:one)
+    assert_not campaign.multiply_nations_on_five?
+    assert_not campaign.multiply_nations_on_six?
+
+    campaign.multiply_nations_on_five = '1'
+    assert campaign.multiply_nations_on_five?
+    assert_not campaign.multiply_nations_on_six?
+  end
+
   test 'advance_orbits_on_visit? is off by default and on once set' do
     campaign = campaigns(:one)
     campaign.advance_orbits_on_visit = nil

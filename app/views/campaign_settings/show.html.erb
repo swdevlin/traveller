@@ -88,6 +88,14 @@
       <%= render 'application/data_block',
                  label: 'Limit Populated World Eccentricity',
                  value: @campaign.limited_main_world_eccentricity? ? 'Yes' : 'No' %>
+
+      <%= render 'application/data_block',
+                 label: 'Multiply Nations on a 5',
+                 value: @campaign.multiply_nations_on_five? ? 'Yes' : 'No' %>
+
+      <%= render 'application/data_block',
+                 label: 'Multiply Nations on a 6',
+                 value: @campaign.multiply_nations_on_six? ? 'Yes' : 'No' %>
     </div>
 
     <%= render 'application/subsection', title: 'House Rules' %>
