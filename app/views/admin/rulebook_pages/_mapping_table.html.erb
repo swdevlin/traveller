@@ -3,8 +3,8 @@
   <table>
     <thead>
     <tr>
-      <th scope='col' class='text-right'>PDF Page</th>
-      <th scope='col' class='text-right'>Default Printed Page</th>
+      <th scope='col' class='number'>PDF Page</th>
+      <th scope='col' class='number'>Default Printed Page</th>
       <th scope='col'>Override</th>
       <th scope='col'>Effective Printed Page</th>
       <th scope='col'>Heading</th>
@@ -17,8 +17,8 @@
           data-controller='row-link'
           data-row-link-url-value='<%= admin_rulebook_rulebook_page_path(rulebook, page) %>'
           data-action='click->row-link#navigate'>
-        <td class='text-right font-mono'><%= page.pdf_page_number %></td>
-        <td class='text-right font-mono'><%= page.pdf_page_number - rulebook.page_number_offset %></td>
+        <td class='number'><%= page.pdf_page_number %></td>
+        <td class='number'><%= page.pdf_page_number - rulebook.page_number_offset %></td>
         <td>
           <% if page.printed_page_unnumbered? %>
             <span class='pill'>Unnumbered</span>
@@ -33,7 +33,7 @@
     </tbody>
   </table>
 
-  <div class='w-full pb-4'>
+  <div class='w-full pb-2'>
     <%== pagy.series_nav %>
   </div>
 </div>

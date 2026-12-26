@@ -1,0 +1,7 @@
+<%# locals: stellar_object, scope: what the world's figures cover %>
+<% host = stellar_object.starport_nation if stellar_object.is_a?(HasUwp) && stellar_object.balkanised? %>
+<% if host %>
+  <p class='text-sm text-fg-muted'>
+    Applies to <%= faction_reference(host) %>, which hosts the starport<%= scope == :faction ? safe_join([', and the rest of ', faction_link(host.parent)]) : '' %>.
+  </p>
+<% end %>

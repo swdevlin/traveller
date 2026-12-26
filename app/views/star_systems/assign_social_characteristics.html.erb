@@ -5,6 +5,9 @@
                   social_characteristics_preset_url_value: social_characteristics_presets_path
                 } do |f| %>
     <div class='space-y-4'>
+      <% if @star_system.factions? %>
+        <p class='text-sm text-fg-muted'>If the new main world already has factions and nations, they are replaced, with their names and notes.</p>
+      <% end %>
       <%# Preset row %>
       <div class='pb-2 border-b border-outline'>
         <label class='text-xs uppercase tracking-[0.22em] text-fg-muted'>Preset</label>

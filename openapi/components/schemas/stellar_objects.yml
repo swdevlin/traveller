@@ -62,6 +62,26 @@ StellarObject:
       properties:
         code: { type: string }
         name: { type: string }
+    government:
+      type: object
+      additionalProperties: true
+      description: |
+        Worlds only. On a balkanised world (code 7) it also lists the
+        factions that rule it, once the world has any.
+      properties:
+        label: { type: string }
+        code: { type: [integer, 'null'] }
+        type: { type: string }
+        description: { type: [string, 'null'] }
+        starport_nation:
+          type: [string, 'null']
+          description: Designation of the nation whose law and tech levels the UWP gives, such as II.I.
+        factions:
+          type: array
+          items: { $ref: '#/components/schemas/Faction' }
+        relationships:
+          type: array
+          items: { $ref: '#/components/schemas/FactionRelationship' }
     orbit_position:
       type: object
       properties:
@@ -134,3 +154,123 @@ Rogue:
     code: { type: [string, 'null'], description: Gas giants only. }
     diameter: { type: [number, 'null'], description: Gas giants only. }
     mass: { type: [number, 'null'], description: Gas giants only. }
+
+Faction:
+  type: object
+  description: One of the factions of a balkanised world.
+  required: [designation, display_name, profile, population, hosts_starport, nation_count, nations]
+  properties:
+    designation: { type: string, example: II }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    profile: { type: string, description: 'Designation, government code and strength.', example: II-B-G }
+    strength:
+      type: object
+      properties:
+        code: { type: [string, 'null'], enum: [O, F, M, N, S, P, G, null] }
+        description: { type: [string, 'null'] }
+    population:
+      type: object
+      properties:
+        code: { type: integer, description: The UWP digit for this many people. }
+        range: { type: [string, 'null'] }
+        count: { type: integer }
+        share: { type: [number, 'null'], description: "Share of the world's population, from 0 to 1." }
+        major_cities: { type: integer, description: How many major cities are in its nations. }
+        major_city_population: { type: integer }
+        cities:
+          type: array
+          description: The largest of those cities, at most ten.
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type_label: { type: [string, 'null'] }
+              capital_label: { type: [string, 'null'] }
+              population: { type: integer }
+              nation: { type: string, example: II.I }
+    government:
+      type: object
+      additionalProperties: true
+      description: The same layout as the government of a world.
+      properties:
+        code: { type: [integer, 'null'] }
+        type: { type: string }
+        description: { type: [string, 'null'] }
+    law_level: { type: object, additionalProperties: true, description: The same layout as the law level of a world. }
+    tech_level:
+      type: object
+      additionalProperties: true
+      description: The same layout as the tech level of a world. Its `code` is the highest common tech level.
+    low_common_tech_level: { type: [integer, 'null'] }
+    culture:
+      type: object
+      properties:
+        traits:
+          type: array
+          items: { type: object, additionalProperties: true }
+    economics:
+      type: object
+      properties:
+        per_capita_gwp: { type: [number, 'null'] }
+        total_gwp: { type: [number, 'null'] }
+        inequality_rating: { type: [number, 'null'] }
+        development_score: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
+    tags: { $ref: '#/components/schemas/Tags' }
+    survey_records: { type: [string, 'null'] }
+    survey_records_html: { type: [string, 'null'] }
+    classified_records: { type: [string, 'null'], description: Referee only. }
+    classified_records_html: { type: [string, 'null'], description: Referee only. }
+    nation_count: { type: integer, description: How many nations the faction has in all. }
+    nations:
+      type: array
+      description: The faction's largest nations, at most ten. They share its government, law and culture.
+      maxItems: 10
+      items: { $ref: '#/components/schemas/FactionNation' }
+
+FactionNation:
+  type: object
+  required: [designation, display_name, population, hosts_starport]
+  properties:
+    designation: { type: string, example: II.I }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    population: { type: integer }
+    population_share: { type: [number, 'null'] }
+    tech_level: { type: [integer, 'null'] }
+    low_common_tech_level: { type: [integer, 'null'] }
+    per_capita_gwp: { type: [number, 'null'] }
+    development_score: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
+    tags: { $ref: '#/components/schemas/Tags' }
+    survey_records: { type: [string, 'null'] }
+    survey_records_html: { type: [string, 'null'] }
+    classified_records: { type: [string, 'null'], description: Referee only. }
+    classified_records_html: { type: [string, 'null'], description: Referee only. }
+
+FactionNationRow:
+  type: object
+  description: A nation as the nations list of a faction gives it.
+  required: [designation, display_name, population, hosts_starport]
+  properties:
+    designation: { type: string, example: II.I }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    population: { type: integer }
+    tech_level: { type: [integer, 'null'], description: The nation's highest common tech level. }
+    capital: { type: [string, 'null'], description: The name of its national capital. }
+    per_capita_gwp: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
+
+FactionRelationship:
+  type: object
+  required: [factions, profile, code, label, description]
+  properties:
+    factions: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }
+    profile: { type: string, example: I+II=6 }
+    code: { type: integer, minimum: 0, maximum: 9 }
+    label: { type: string }
+    description: { type: string }
+    notes: { type: [string, 'null'] }

@@ -7,13 +7,13 @@
   </td>
 
   <% if show_orbit_number? %>
-    <td class='text-right whitespace-nowrap'>
+    <td class='number'>
       <%= number_with_precision(stellar_object.orbit, precision: 1) %>
     </td>
   <% end %>
 
   <% if show_au? %>
-    <td class='text-right whitespace-nowrap'>
+    <td class='number'>
       <%= number_with_precision(stellar_object.au, precision: 1) %>
     </td>
   <% end %>
@@ -29,7 +29,7 @@
     <%= stellar_object.name %>
   </td>
 
-  <td class='text-right whitespace-nowrap'>
+  <td class='number'>
     <% if stellar_object.respond_to?(:period) %>
       <%= format_period(stellar_object.period) %>
     <% end %>
@@ -55,7 +55,7 @@
     <% end %>
   </td>
 
-  <td class='text-right whitespace-nowrap'>
+  <td class='number'>
     <% moon_count = stellar_object.has_attribute?('moon_count') ? stellar_object[:moon_count].to_i : stellar_object.moons.size %>
     <%= moon_count if moon_count > 0 %>
   </td>

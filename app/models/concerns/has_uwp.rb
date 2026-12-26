@@ -1,5 +1,6 @@
 module HasUwp
   extend ActiveSupport::Concern
+  include HasSocialFields
 
   module AtmosphereAccessors
     def atmosphere
@@ -63,6 +64,7 @@ module HasUwp
     prepend GovernanceAccessors
     prepend TechLevelAccessors
     has_many :cities, foreign_key: :stellar_object_id, inverse_of: :stellar_object, dependent: :destroy
+    has_many :factions, foreign_key: :stellar_object_id, inverse_of: :stellar_object, dependent: :delete_all
     # Every character of the UWP is required when a body is added by hand.
     validates :starport_code, :atmosphere_code, :hydrographics_code, :population_code, :government_code,
               :law_level_code, :tech_level_code, presence: true, on: :manual
@@ -179,6 +181,17 @@ module HasUwp
     no_population? && !(government_code.present? && government_code.to_i > 0)
   end
 
+  # No one government rules the world, so its factions do.
+  def balkanised? = government_code == Government::BALKANISED && !no_population?
+
+  # The factions themselves, without the nations in them.
+  def blocs = factions.blocs.in_order
+
+  def nations = factions.where.not(parent_id: nil)
+
+  # The nation whose law and tech levels the UWP gives.
+  def starport_nation = factions.find_by(starport_host: true)
+
   def no_law_level?
     no_population? && !(law_level_code.present? && law_level_code.to_i > 0)
   end
@@ -275,133 +288,6 @@ module HasUwp
     (census * urbanization_percentage / 100.0).round
   end
 
-  def government_code
-    government&.code
-  end
-
-  def government_code=(val)
-    gov = government || Governance.new
-    gov.code = val.present? ? val.to_i : nil
-    self.government = gov
-  end
-
-  def government_authority      = government&.authority
-  def government_centralisation = government&.centralisation
-  def government_judicial       = government&.judicial
-  def government_executive      = government&.executive
-  def government_legislative    = government&.legislative
-
-  def government_authority=(val)
-    gov = government || Governance.new
-    gov.authority = val.presence
-    self.government = gov
-  end
-
-  def government_centralisation=(val)
-    gov = government || Governance.new
-    gov.centralisation = val.presence
-    self.government = gov
-  end
-
-  def government_judicial=(val)
-    gov = government || Governance.new
-    gov.judicial = val.presence
-    self.government = gov
-  end
-
-  def government_executive=(val)
-    gov = government || Governance.new
-    gov.executive = val.presence
-    self.government = gov
-  end
-
-  def government_legislative=(val)
-    gov = government || Governance.new
-    gov.legislative = val.presence
-    self.government = gov
-  end
-
-  def law_level_code
-    law_level&.code
-  end
-
-  def law_level_code=(val)
-    ll = law_level || LegalSystem.new
-    ll.code = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_private_law        = law_level&.private_law
-  def law_level_criminal_law       = law_level&.criminal_law
-  def law_level_economic_law       = law_level&.economic_law
-  def law_level_personal_rights    = law_level&.personal_rights
-  def law_level_weapons_and_armour = law_level&.weapons_and_armour
-  def law_level_uniformity         = law_level&.uniformity
-  def law_level_judicial_system    = law_level&.judicial_system
-  def law_level_death_penalty      = law_level&.death_penalty
-  def law_level_presumed_innocence = law_level&.presumed_innocence
-  def law_level_econometric_infractions_administrative = law_level&.econometric_infractions_administrative
-
-  def law_level_weapons_and_armour=(val)
-    ll = law_level || LegalSystem.new
-    ll.weapons_and_armour = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_criminal_law=(val)
-    ll = law_level || LegalSystem.new
-    ll.criminal_law = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_economic_law=(val)
-    ll = law_level || LegalSystem.new
-    ll.economic_law = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_private_law=(val)
-    ll = law_level || LegalSystem.new
-    ll.private_law = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_personal_rights=(val)
-    ll = law_level || LegalSystem.new
-    ll.personal_rights = val.present? ? val.to_i : nil
-    self.law_level = ll
-  end
-
-  def law_level_uniformity=(val)
-    ll = law_level || LegalSystem.new
-    ll.uniformity = val.presence
-    self.law_level = ll
-  end
-
-  def law_level_judicial_system=(val)
-    ll = law_level || LegalSystem.new
-    ll.judicial_system = val.presence
-    self.law_level = ll
-  end
-
-  def law_level_death_penalty=(val)
-    ll = law_level || LegalSystem.new
-    ll.death_penalty = val
-    self.law_level = ll
-  end
-
-  def law_level_presumed_innocence=(val)
-    ll = law_level || LegalSystem.new
-    ll.presumed_innocence = val
-    self.law_level = ll
-  end
-
-  def law_level_econometric_infractions_administrative=(val)
-    ll = law_level || LegalSystem.new
-    ll.econometric_infractions_administrative = val
-    self.law_level = ll
-  end
-
   def starport_code
     data&.dig('starport_code')
   end
@@ -454,92 +340,6 @@ module HasUwp
     self.berthing_cost = entry[:dice].zero? ? nil : roller.roll(n: entry[:dice], d: 6, note: 'Berthing cost') * entry[:multiplier]
     self.refined_fuel_cost = entry[:fuel] == :refined ? DEFAULT_REFINED_FUEL_COST : nil
     self.unrefined_fuel_cost = entry[:fuel] == :none ? nil : DEFAULT_UNREFINED_FUEL_COST
-  end
-
-  def tech_level_code = tech_level&.code
-
-  def tech_level_code=(val)
-    tl = tech_level || Technology.new
-    tl.code = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_energy           = tech_level&.energy
-  def tech_level_electronics      = tech_level&.electronics
-  def tech_level_manufacturing    = tech_level&.manufacturing
-  def tech_level_medical          = tech_level&.medical
-  def tech_level_environmental    = tech_level&.environmental
-  def tech_level_land             = tech_level&.land
-  def tech_level_sea              = tech_level&.sea
-  def tech_level_air              = tech_level&.air
-  def tech_level_space            = tech_level&.space
-  def tech_level_personal_military = tech_level&.personal_military
-  def tech_level_heavy_military   = tech_level&.heavy_military
-
-  def tech_level_energy=(val)
-    tl = tech_level || Technology.new
-    tl.energy = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_electronics=(val)
-    tl = tech_level || Technology.new
-    tl.electronics = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_manufacturing=(val)
-    tl = tech_level || Technology.new
-    tl.manufacturing = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_medical=(val)
-    tl = tech_level || Technology.new
-    tl.medical = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_environmental=(val)
-    tl = tech_level || Technology.new
-    tl.environmental = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_land=(val)
-    tl = tech_level || Technology.new
-    tl.land = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_sea=(val)
-    tl = tech_level || Technology.new
-    tl.sea = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_air=(val)
-    tl = tech_level || Technology.new
-    tl.air = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_space=(val)
-    tl = tech_level || Technology.new
-    tl.space = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_personal_military=(val)
-    tl = tech_level || Technology.new
-    tl.personal_military = val.present? ? val.to_i : nil
-    self.tech_level = tl
-  end
-
-  def tech_level_heavy_military=(val)
-    tl = tech_level || Technology.new
-    tl.heavy_military = val.present? ? val.to_i : nil
-    self.tech_level = tl
   end
 
   module ClassMethods

@@ -6,10 +6,10 @@
         <thead>
           <tr>
             <th scope='col'>ID</th>
-            <th scope='col' class='text-right'>AU</th>
+            <th scope='col' class='number'>AU</th>
             <th scope='col'>Name</th>
             <th scope='col'>UWP/SAM</th>
-            <th scope='col' class='text-right'>
+            <th scope='col' class='number'>
               <div class='flex items-center justify-end gap-2'>
                 <span>Transit Time</span>
                 <select data-transit-speed-target='selector'
@@ -49,7 +49,7 @@
                   &mdash;
                 <% end %>
               </td>
-              <td class='text-right whitespace-nowrap'>
+              <td class='number'>
                 <%= number_with_precision(entry[:au], precision: 2, strip_insignificant_zeros: true) %>
               </td>
               <td><%= body.name %></td>
@@ -60,7 +60,7 @@
                   &mdash;
                 <% end %>
               </td>
-              <td class='text-right whitespace-nowrap'
+              <td class='number'
                   data-transit-speed-target='time'
                   data-times='<%= times_json %>'>
               </td>

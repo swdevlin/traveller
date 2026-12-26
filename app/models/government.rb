@@ -1,6 +1,8 @@
 class Government < ApplicationRecord
   include TouchesStarSystems
 
+  BALKANISED = 7
+
   after_commit { UwpReferenceTables.expire }
 
   validates :code,

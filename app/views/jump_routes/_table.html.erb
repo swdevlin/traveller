@@ -7,7 +7,7 @@
         <th scope='col'>Style</th>
         <th scope='col'>Max Jump</th>
         <th scope='col'>Known</th>
-        <th scope='col' class='text-right'>Systems</th>
+        <th scope='col' class='number'>Systems</th>
         <th scope='col' class='text-right'>Actions</th>
       </tr>
       </thead>
@@ -44,7 +44,7 @@
             <% end %>
           </td>
 
-          <td class='text-right whitespace-nowrap'>
+          <td class='number'>
             <% count = jump_route.jump_route_links.size %>
             <%= count > 0 ? count + 1 : '—' %>
           </td>

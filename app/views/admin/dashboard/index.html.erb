@@ -45,10 +45,10 @@
           <tr>
             <th scope='col'>Campaign</th>
             <th scope='col'>Type</th>
-            <th scope='col' class='text-right'>Sectors</th>
-            <th scope='col' class='text-right'>Systems</th>
-            <th scope='col' class='text-right'>Referee</th>
-            <th scope='col' class='text-right'>Player</th>
+            <th scope='col' class='number'>Sectors</th>
+            <th scope='col' class='number'>Systems</th>
+            <th scope='col' class='number'>Referee</th>
+            <th scope='col' class='number'>Player</th>
             <th scope='col'>Created</th>
             <th scope='col'>Last accessed</th>
           </tr>
@@ -63,10 +63,10 @@
                 <span class='text-fg-muted'><%= campaign.name %></span>
               </td>
               <td><span class='pill'><%= campaign.campaign_type.humanize %></span></td>
-              <td class='text-right'><%= row[:sector_count] || 'n/a' %></td>
-              <td class='text-right'><%= row[:star_system_count] || 'n/a' %></td>
-              <td class='text-right'><%= row[:referee_views] || 'n/a' %></td>
-              <td class='text-right'><%= row[:player_views] || 'n/a' %></td>
+              <td class='number'><%= row[:sector_count] || 'n/a' %></td>
+              <td class='number'><%= row[:star_system_count] || 'n/a' %></td>
+              <td class='number'><%= row[:referee_views] || 'n/a' %></td>
+              <td class='number'><%= row[:player_views] || 'n/a' %></td>
               <td><%= campaign.created_at.to_date.iso8601 %></td>
               <td><%= campaign.last_active_at&.to_date&.iso8601 || 'Never' %></td>
             </tr>
@@ -74,7 +74,7 @@
           </tbody>
         </table>
       </div>
-      <div class='w-full pb-4'>
+      <div class='w-full pb-2'>
         <%== @pagy.series_nav %>
       </div>
     </div>

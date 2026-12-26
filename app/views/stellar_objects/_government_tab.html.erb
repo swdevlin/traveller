@@ -10,7 +10,7 @@
                    label: 'Government',
                    value: safe_join([tag.span(HexDigit.hex_digit(gov.code), class: 'identifier-sm'), gov.government_type], ' '),
                    value_wrap_class: 'flex flex-wrap items-center gap-2' %>
-        <%= render 'application/data_block', label: 'Description', value: gov.description %>
+        <%= render 'application/data_block', label: 'Description', value: gov.description, block_class: 'lg:col-span-3' %>
       </div>
 
       <% judicial = stellar_object.government_judicial
@@ -49,6 +49,8 @@
                      value_wrap_class: 'flex flex-wrap items-center gap-2' %>
         </div>
       <% end %>
+
+      <%= render 'factions/world_factions', stellar_object: stellar_object if stellar_object.is_a?(HasUwp) && stellar_object.balkanised? %>
     </div>
   <% else %>
     <div class="text-fg-muted text-sm">No government data recorded.</div>

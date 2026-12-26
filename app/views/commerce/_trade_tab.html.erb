@@ -85,10 +85,10 @@
             <tr>
               <th scope='col'>Good</th>
               <th scope='col'>Category</th>
-              <th scope='col' class='text-right'>Tons</th>
-              <th scope='col' class='text-right'>Base Price</th>
+              <th scope='col' class='number'>Tons</th>
+              <th scope='col' class='number'>Base Price</th>
               <% if @trade_purchase_results %>
-                <th scope='col' class='text-right'>Purchase Price</th>
+                <th scope='col' class='number'>Purchase Price</th>
               <% end %>
             </tr>
           </thead>
@@ -97,12 +97,12 @@
               <tr>
                 <td><%= good[:name] %></td>
                 <td><%= trade_good_category_label(good[:category]) %></td>
-                <td class='text-right'><%= good[:tons] || '—' %></td>
-                <td class='text-right'>
+                <td class='number'><%= good[:tons] || '—' %></td>
+                <td class='number'>
                   <%= good[:base_price] ? number_to_currency(good[:base_price], unit: 'Cr', precision: 0) : '—' %>
                 </td>
                 <% if @trade_purchase_results %>
-                  <td class='text-right'>
+                  <td class='number'>
                     <% if (calculator = @trade_purchase_results[good[:d66]]) %>
                       <%= render 'trade_price_cell', calculator: calculator %>
                     <% else %>
@@ -181,7 +181,7 @@
               <tr>
                 <th scope='col'>Good</th>
                 <th scope='col'>Category</th>
-                <th scope='col' class='text-right'>Sale Price</th>
+                <th scope='col' class='number'>Sale Price</th>
               </tr>
             </thead>
             <tbody>
@@ -190,7 +190,7 @@
                 <tr>
                   <td><%= calculator.good[:name] %></td>
                   <td><%= trade_good_category_label(calculator.good[:category]) %></td>
-                  <td class='text-right'><%= render 'trade_price_cell', calculator: calculator %></td>
+                  <td class='number'><%= render 'trade_price_cell', calculator: calculator %></td>
                 </tr>
               <% end %>
             </tbody>

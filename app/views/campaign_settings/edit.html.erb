@@ -212,6 +212,20 @@
                  checked: @campaign.limited_main_world_eccentricity?,
                  label: 'Limit Populated World Eccentricity' %>
 
+      <%= render 'application/boolean_toggle',
+                 form: form,
+                 attribute: :multiply_nations_on_five,
+                 checked: @campaign.multiply_nations_on_five?,
+                 label: 'Multiply Nations on a 5 (balkanised worlds)',
+                 hint: 'Optional rule: 5 × (10 − PCR) nations in a faction, rather than 5 (WBH p. 156)' %>
+
+      <%= render 'application/boolean_toggle',
+                 form: form,
+                 attribute: :multiply_nations_on_six,
+                 checked: @campaign.multiply_nations_on_six?,
+                 label: 'Multiply Nations on a 6 (balkanised worlds)',
+                 hint: 'Optional rule: 6 × (10 − PCR) × (population code − D3), which can be hundreds (WBH p. 156)' %>
+
       <%= render 'application/subsection', title: 'House Rules' %>
 
       <%= render 'application/boolean_toggle',

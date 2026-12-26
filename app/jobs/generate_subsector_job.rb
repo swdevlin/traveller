@@ -60,12 +60,10 @@ class GenerateSubsectorJob < ApplicationJob
     http = Net::HTTP.new(uri.host, uri.port)
     http.open_timeout = 50
     http.read_timeout = 600
-    campaign_id = Campaign.find_by(schema_name: Apartment::Tenant.current)&.id
     headers = {
       'Content-Type' => 'application/json',
-      'Accept' => 'application/json',
-      'x-tenant-id' => campaign_id.to_s
-    }
+      'Accept' => 'application/json'
+    }.merge(GeneratorService.campaign_headers(campaign))
 
     response = http.post(uri.request_uri, config.to_json, headers)
 
@@ -151,7 +149,7 @@ class GenerateSubsectorJob < ApplicationJob
       end
     end
 
-    rogue_builder = RogueObjectBuilder.new(generator_service: GeneratorService.new(campaign_id: campaign_id))
+    rogue_builder = RogueObjectBuilder.new(generator_service: GeneratorService.new(campaign: campaign))
     rogue_entries.each do |entry|
       parsec = Parsec.find_by(x: ul.x + entry[:x] - 1, y: ul.y - (entry[:y] - 1))
       next if parsec.nil?

@@ -62,6 +62,6 @@ class CitiesController < ApplicationController
     end
 
     def city_params
-      params.expect(city: [:name, :language, :population, :city_type, :capital_designation])
+      params.expect(city: [:name, :language, :population, :city_type, :capital_designation, :faction_id])
     end
 end

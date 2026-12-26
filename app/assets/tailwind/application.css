@@ -1019,6 +1019,16 @@
     @apply bg-panel-muted text-fg-muted border-outline cursor-not-allowed opacity-60;
   }
 
+  /* Pagination under a table: tighter, with small buttons to match the table's title bar. */
+  .table-card .series-nav {
+    @apply mt-2 gap-1.5;
+  }
+
+  .table-card .series-nav a,
+  .table-card .series-nav span {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
   .iiss-form {
     @apply pt-2 text-right uppercase font-mono text-xs tracking-[0.22em] text-fg-muted;
   }
@@ -1149,8 +1159,17 @@
     > [data-hint-select-target='panel'] {
       @apply absolute z-50 top-full mt-1 w-full overflow-hidden rounded-md border border-outline bg-dropdown shadow-xl;
 
-      > button {
+      > button,
+      > [role='group'] > button {
         @apply w-full text-left px-3 py-2.5 border-b border-outline hover:bg-dropdown-hover last:border-b-0;
+      }
+
+      > input[type='search'] {
+        @apply sticky top-0 w-full;
+      }
+
+      > [role='group'] > p {
+        @apply px-3 pt-3 pb-1 text-xs uppercase tracking-[0.18em] text-fg-muted;
       }
     }
   }
@@ -1219,7 +1238,7 @@
   .table-card .table-banner {
     @apply flex items-center gap-3
     bg-gradient-to-r from-panel-gradient-from via-panel-gradient-via to-panel-gradient-to
-    px-4 py-3 sm:px-6 sm:py-4;
+    px-4 py-2 sm:px-6 sm:py-2.5;
   }
 
   .table-card .table-banner > p {
@@ -1228,6 +1247,21 @@
 
   .table-card .table-banner .actions {
     @apply ml-auto flex items-center gap-3;
+  }
+
+  /* A row count after a table's title, such as "Major cities · 9". Codes use pills; counts do not. */
+  .table-card .table-banner .count {
+    @apply text-fg-muted;
+  }
+
+  .table-card .table-banner .count::before {
+    content: '·';
+    @apply mx-2;
+  }
+
+  /* Buttons in a table's title bar use the small button size; page-header buttons stay full size. */
+  .table-card .table-banner .btn-header {
+    @apply px-2.5 py-1.5;
   }
 
   .table-card .table-banner i {
@@ -1268,11 +1302,20 @@
   }
 
   .table-card th {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg;
+    @apply px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg;
   }
 
   .table-card td {
-    @apply px-4 py-3 align-middle text-fg;
+    @apply px-3 py-2 align-middle text-fg;
+  }
+
+  /* A numeric column: right-aligned, with monospace figures in the body so the digits line up from row to row. */
+  .table-card th.number {
+    @apply text-right;
+  }
+
+  .table-card td.number {
+    @apply text-right font-mono whitespace-nowrap;
   }
 
   /* Denser variant for wide admin tables: smaller type, tighter rows. */
@@ -1291,6 +1334,16 @@
   .table-card .pill {
     @apply inline-flex items-center rounded-full border border-outline bg-panel
     px-2 py-0.5 font-mono tracking-wide text-fg;
+  }
+
+  /* Marks the faction or nation that hosts the world's starport, after its name. */
+  .table-card .starport-marker {
+    @apply ml-2 text-xs text-fg-muted;
+  }
+
+  /* A secondary code beside a label, such as a government code: present but not competing with it. */
+  .table-card .pill.quiet {
+    @apply bg-transparent px-1.5 py-0 text-xs text-fg-muted;
   }
 
   .table-card .t-link {
@@ -2551,6 +2604,38 @@
 .analysis-city-row:hover > div,
 .analysis-moon-row:focus-visible > div { background: color-mix(in srgb, var(--console-accent) 10%, var(--color-panel)); }
 .analysis-moon-row:focus-visible > div:first-child { box-shadow: inset 2px 0 var(--console-accent); }
+/* The factions of a balkanised world: each row opens the faction. */
+.analysis-factions {
+  overflow-x: auto;
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--color-outline) 45%, transparent); }
+  th.text-right, td.text-right { text-align: right; }
+  th {
+    font-family: Tomorrow, ui-monospace, monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-fg-muted);
+  }
+  tbody tr { cursor: pointer; }
+  tbody tr:nth-child(even) { background: color-mix(in srgb, var(--console-accent) 3%, transparent); }
+  tbody tr:hover, tbody tr:focus-within { background: color-mix(in srgb, var(--console-accent) 10%, var(--color-panel)); }
+  button { font-weight: 600; text-align: left; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--console-accent); outline-offset: 2px; }
+  td.text-right { font-family: var(--font-mono); white-space: nowrap; }
+  .whitespace-nowrap { white-space: nowrap; }
+  .code {
+    display: inline-flex; margin-right: 8px; padding: 0 6px; border: 1px solid var(--color-outline); border-radius: 9999px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--color-fg-muted);
+  }
+  .share { color: var(--color-fg-muted); }
+  .starport-marker { margin-left: 8px; font-size: 11px; color: var(--color-fg-muted); }
+}
+/* Typewriter in the starmap's tables: the untyped rest of a cell keeps its width, and a pill or icon waits its turn. */
+.typewriter-rest, .typewriter-pending { visibility: hidden; }
+/* A faction's nations in the starmap: the faction table's look, but the rows do not open anything. */
+.analysis-nations tbody tr { cursor: default; }
 .analysis-tab-content .analysis-data-grid > div {
   align-self: stretch;
   padding-bottom: 6px;

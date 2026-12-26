@@ -11,7 +11,7 @@ type Government
     | FourRepresentativeDemocracy
     | FiveFeudalTechnocracy
     | SixCaptiveGovernmentColony
-    | SevenBalkanization
+    | SevenBalkanisation
     | EightCivilServiceBureaucracy
     | NineImpersonalBureaucracy
     | ACharismaticDictator
@@ -32,7 +32,7 @@ parser =
         , Parser.succeed FourRepresentativeDemocracy |. Parser.symbol "4"
         , Parser.succeed FiveFeudalTechnocracy |. Parser.symbol "5"
         , Parser.succeed SixCaptiveGovernmentColony |. Parser.symbol "6"
-        , Parser.succeed SevenBalkanization |. Parser.symbol "7"
+        , Parser.succeed SevenBalkanisation |. Parser.symbol "7"
         , Parser.succeed EightCivilServiceBureaucracy |. Parser.symbol "8"
         , Parser.succeed NineImpersonalBureaucracy |. Parser.symbol "9"
         , Parser.succeed ACharismaticDictator |. Parser.symbol "A"
@@ -73,8 +73,8 @@ description code =
         SixCaptiveGovernmentColony ->
             "Captive Government/Colony"
 
-        SevenBalkanization ->
-            "Balkanization"
+        SevenBalkanisation ->
+            "Balkanisation"
 
         EightCivilServiceBureaucracy ->
             "Civil Service Bureaucracy"

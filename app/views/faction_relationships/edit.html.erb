@@ -1,0 +1,3 @@
+<%= modal(title: "Relationship #{@relationship.faction_a.designation} and #{@relationship.faction_b.designation}", padding: true, advance: false, overlay: false) do %>
+  <%= render 'form', relationship: @relationship, url: faction_relationship_path(@relationship), submit_label: 'Update core' %>
+<% end %>

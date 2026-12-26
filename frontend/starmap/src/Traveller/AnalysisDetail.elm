@@ -7,6 +7,7 @@ module Traveller.AnalysisDetail exposing
     , AnalysisDetailHeader
     , CitiesTabConfig
     , MoonsTabConfig
+    , NationsTabConfig
     , PlanetoidsTabConfig
     , viewGasGiantAnalysisDetail
     , viewObjectAnalysisDetail
@@ -30,6 +31,8 @@ import Round
 import Svg
 import Svg.Attributes as SA
 import Traveller.City exposing (CitiesPage)
+import Traveller.Factions as Factions
+import Traveller.Nation exposing (Nation, NationsPage)
 import Traveller.Records as Records exposing (Records)
 import Traveller.Sophont as Sophont exposing (Sophont)
 import Traveller.StarOrbitMap as StarOrbitMap
@@ -90,6 +93,12 @@ type alias PlanetoidsTabConfig msg =
 
 type alias CitiesTabConfig msg =
     { page : RemoteData Http.Error CitiesPage
+    , onSetPage : Int -> msg
+    }
+
+
+type alias NationsTabConfig msg =
+    { page : RemoteData Http.Error NationsPage
     , onSetPage : Int -> msg
     }
 
@@ -238,6 +247,8 @@ type alias AnalyisDetailPlanetoidData =
         , legislative : String
         , authority : String
         , centralisation : String
+        , factions : List Factions.Faction
+        , relationships : List ( String, String )
         }
     , lawSubClassifications :
         { weaponsAndArmour : String
@@ -583,7 +594,153 @@ cultureKey i =
     "culture" ++ String.fromInt i
 
 
-governmentFields : AnalyisDetailPlanetoidData -> List ( String, String )
+{-| The cells of the factions table, row by row, for the typewriter. `viewFactionsTable` reads them by the same keys.
+-}
+factionFields : List Factions.Faction -> List ( String, String )
+factionFields =
+    List.concatMap
+        (\faction ->
+            List.map (Tuple.mapFirst (factionKey faction))
+                [ ( "name", faction.heading )
+                , ( "govCode", faction.codes.government )
+                , ( "govType", faction.governmentType )
+                , ( "law", faction.codes.lawLevel )
+                , ( "tech", faction.codes.techLevel )
+                , ( "nations", faction.nationCount )
+                , ( "population", faction.populationCount )
+                , ( "share", factionShare faction )
+                ]
+        )
+
+
+factionKey : Factions.Faction -> String -> String
+factionKey faction cell =
+    "faction-" ++ faction.designation ++ "-" ++ cell
+
+
+{-| The share after a faction's population, such as " · 64.8%", or nothing when it has none.
+-}
+factionShare : Factions.Faction -> String
+factionShare faction =
+    if faction.share == "—" then
+        ""
+
+    else
+        " · " ++ faction.share
+
+
+{-| A table cell's text typed so far, followed by the rest of it hidden, so the column is as wide as the whole text from
+the start and the table does not reflow as it types.
+-}
+typed : Reveal -> String -> String -> List (Html msg)
+typed show key full =
+    let
+        shown =
+            show key
+
+        rest =
+            String.dropLeft (String.length shown) full
+    in
+    if String.isEmpty rest then
+        [ text shown ]
+
+    else
+        [ text shown, Html.span [ HtmlAttrs.class "typewriter-rest" ] [ text rest ] ]
+
+
+{-| A code pill that types like the text around it, hidden until its code starts to show.
+-}
+typedCode : Reveal -> String -> String -> Html msg
+typedCode show key full =
+    Html.span
+        (HtmlAttrs.class "code"
+            :: (if String.isEmpty (show key) then
+                    [ HtmlAttrs.class "typewriter-pending" ]
+
+                else
+                    []
+               )
+        )
+        (typed show key full)
+
+
+{-| The starport marker once the name before it has typed out; until then it holds its place, hidden.
+-}
+typedStarportMarker : Bool -> { a | hostsStarport : Bool } -> List (Html msg)
+typedStarportMarker nameTyped host =
+    if nameTyped then
+        starportMarker host
+
+    else
+        [ Html.span [ HtmlAttrs.class "typewriter-pending" ] (starportMarker host) ]
+
+
+relationshipFields : List ( String, String ) -> List ( String, String )
+relationshipFields =
+    List.map (\( profile, value ) -> ( "relationship-" ++ profile, value ))
+
+
+{-| A world's government, or that of one of its factions.
+-}
+type alias HasGovernment a s g =
+    { a
+        | noGovernment : Bool
+        , social : { s | government : String }
+        , government :
+            { g
+                | description : String
+                , judicial : String
+                , executive : String
+                , legislative : String
+                , authority : String
+                , centralisation : String
+            }
+    }
+
+
+type alias HasLaw a s =
+    { a
+        | noLawLevel : Bool
+        , social : { s | lawLevel : String }
+        , lawSubClassifications :
+            { weaponsAndArmour : String
+            , criminalLaw : String
+            , economicLaw : String
+            , privateLaw : String
+            , personalRights : String
+            }
+        , lawCharacteristics :
+            { uniformity : String
+            , judicialSystem : String
+            , deathPenalty : String
+            , presumedInnocence : String
+            , econometricInfractionsAdministrative : String
+            }
+    }
+
+
+type alias HasTech a s =
+    { a
+        | noTechLevel : Bool
+        , social : { s | techLevel : String }
+        , techDetail :
+            { descriptor : String
+            , energy : String
+            , electronics : String
+            , manufacturing : String
+            , medical : String
+            , environmental : String
+            , land : String
+            , sea : String
+            , air : String
+            , space : String
+            , personalMilitary : String
+            , heavyMilitary : String
+            }
+    }
+
+
+governmentFields : HasGovernment a s g -> List ( String, String )
 governmentFields data =
     [ ( "government", data.social.government )
     , ( "description", data.government.description )
@@ -595,7 +752,7 @@ governmentFields data =
     ]
 
 
-lawFields : AnalyisDetailPlanetoidData -> List ( String, String )
+lawFields : HasLaw a s -> List ( String, String )
 lawFields data =
     [ ( "lawLevel", data.social.lawLevel )
     , ( "weaponsAndArmour", data.lawSubClassifications.weaponsAndArmour )
@@ -613,7 +770,7 @@ lawFields data =
 
 {-| Tech level and descriptor, then the capabilities keyed by their label.
 -}
-techFields : AnalyisDetailPlanetoidData -> List ( String, String )
+techFields : HasTech a s -> List ( String, String )
 techFields data =
     [ ( "techLevel", data.social.techLevel )
     , ( "descriptor", data.techDetail.descriptor )
@@ -621,7 +778,7 @@ techFields data =
         ++ techCapabilities data
 
 
-techCapabilities : AnalyisDetailPlanetoidData -> List ( String, String )
+techCapabilities : HasTech a s -> List ( String, String )
 techCapabilities data =
     let
         td =
@@ -1153,8 +1310,8 @@ viewCultureGauge trait =
 
 {-| Main view for object analysis detail overlay.
 -}
-viewObjectAnalysisDetail : (Sophont -> msg) -> Int -> msg -> msg -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> Int -> StarOrbitMap.ResizeConfig msg -> Maybe Int -> AnalysisDetail -> Html msg
-viewObjectAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig zIndex starMapResizeConfig recordId data =
+viewObjectAnalysisDetail : (Sophont -> msg) -> Int -> msg -> msg -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> NationsTabConfig msg -> Int -> StarOrbitMap.ResizeConfig msg -> Maybe Int -> AnalysisDetail -> Html msg
+viewObjectAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig nationsTabConfig zIndex starMapResizeConfig recordId data =
     case data of
         AnalyisDetailStar detailHeader starData ->
             StarOrbitMap.viewModal
@@ -1167,7 +1324,7 @@ viewObjectAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab i
                 starData.children
 
         _ ->
-            viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig zIndex recordId data
+            viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig nationsTabConfig zIndex recordId data
 
 
 starStatItems : AnalyisDetailStarData -> List StarOrbitMap.StatItem
@@ -1183,8 +1340,8 @@ starStatItems data =
     ]
 
 
-viewNonStarAnalysisDetail : (Sophont -> msg) -> Int -> msg -> msg -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> Int -> Maybe Int -> AnalysisDetail -> Html msg
-viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig zIndex recordId data =
+viewNonStarAnalysisDetail : (Sophont -> msg) -> Int -> msg -> msg -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> NationsTabConfig msg -> Int -> Maybe Int -> AnalysisDetail -> Html msg
+viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig nationsTabConfig zIndex recordId data =
     let
         profileLayout profile records content_ =
             row [ HtmlAttrs.class "analysis-layout" ]
@@ -1215,13 +1372,13 @@ viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab 
             case data of
                 AnalyisDetailTerrestialPlanet detailHeader sharedPData ->
                     ( detailHeader.header
-                    , profileLayout (viewPlanetaryProfile onSophont sharedPData) sharedPData.records (viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee True onSelectObject moonsTabConfig citiesTabConfig sharedPData)
+                    , profileLayout (viewPlanetaryProfile onSophont sharedPData) sharedPData.records (withFaction timeChars activeTab setTab isReferee nationsTabConfig sharedPData (viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee True onSelectObject moonsTabConfig citiesTabConfig sharedPData))
                     , planetaryModalWidth
                     )
 
                 AnalyisDetailPlanetoid detailHeader sharedPData ->
                     ( detailHeader.header
-                    , profileLayout (viewPlanetaryProfile onSophont sharedPData) sharedPData.records (viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee False onSelectObject moonsTabConfig citiesTabConfig sharedPData)
+                    , profileLayout (viewPlanetaryProfile onSophont sharedPData) sharedPData.records (withFaction timeChars activeTab setTab isReferee nationsTabConfig sharedPData (viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee False onSelectObject moonsTabConfig citiesTabConfig sharedPData))
                     , planetaryModalWidth
                     )
 
@@ -1233,7 +1390,7 @@ viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab 
 
                 AnalyisDetailPlanetoidBelt detailHeader sharePBData ->
                     ( detailHeader.header
-                    , profileLayout (viewBeltProfile sharePBData) sharePBData.planet.records (viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee onSelectObject planetoidsTabConfig citiesTabConfig sharePBData)
+                    , profileLayout (viewBeltProfile sharePBData) sharePBData.planet.records (withFaction timeChars activeTab setTab isReferee nationsTabConfig sharePBData.planet (viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee onSelectObject planetoidsTabConfig citiesTabConfig sharePBData))
                     , 1280
                     )
 
@@ -1285,12 +1442,220 @@ viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab 
         ]
 
 
-viewGovernmentDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
-viewGovernmentDetail timeChars data =
+{-| The government of a world, then its factions when it is balkanised.
+-}
+viewWorldGovernment : Int -> (String -> msg) -> AnalyisDetailPlanetoidData -> Html msg
+viewWorldGovernment timeChars setTab data =
     let
+        relationships =
+            data.government.relationships
+
         show =
-            Typewriter.reveal timeChars (governmentFields data)
+            Typewriter.reveal timeChars (governmentFields data ++ factionFields data.government.factions ++ relationshipFields relationships)
     in
+    column [ width fill ]
+        [ viewGovernmentDetail show data
+        , if data.noGovernment || List.isEmpty data.government.factions then
+            none
+
+          else
+            column [ width fill ]
+                [ viewSectionHeader "Factions"
+                , viewFactionsTable show setTab data.government.factions
+                ]
+        , if data.noGovernment || List.isEmpty relationships then
+            none
+
+          else
+            column [ width fill ]
+                [ viewSectionHeader "Relationships"
+                , column groupAttrs
+                    (List.map (\( profile, _ ) -> textDisplay profile <| show ("relationship-" ++ profile)) relationships)
+                ]
+        ]
+
+
+viewFactionsTable : Reveal -> (String -> msg) -> List Factions.Faction -> Html msg
+viewFactionsTable show setTab factions =
+    let
+        number =
+            HtmlAttrs.class "text-right"
+
+        header attrs label =
+            Html.th (HtmlAttrs.attribute "scope" "col" :: attrs) [ text label ]
+
+        factionRow faction =
+            let
+                open =
+                    setTab (Factions.tabId faction "gov")
+
+                key =
+                    factionKey faction
+
+                typedCell attrs cellName full =
+                    Html.td attrs (typed show (key cellName) full)
+            in
+            Html.tr [ Html.Events.onClick open ]
+                [ Html.td [ HtmlAttrs.class "whitespace-nowrap" ]
+                    (Html.button
+                        [ HtmlAttrs.type_ "button"
+                        , Html.Events.stopPropagationOn "click" (Json.Decode.succeed ( open, True ))
+                        ]
+                        (typed show (key "name") faction.heading)
+                        :: typedStarportMarker (show (key "name") == faction.heading) faction
+                    )
+                , Html.td [ HtmlAttrs.class "whitespace-nowrap" ]
+                    (typedCode show (key "govCode") faction.codes.government
+                        :: typed show (key "govType") faction.governmentType
+                    )
+                , typedCell [ number ] "law" faction.codes.lawLevel
+                , typedCell [ number ] "tech" faction.codes.techLevel
+                , typedCell [ number ] "nations" faction.nationCount
+                , Html.td [ number ]
+                    (typed show (key "population") faction.populationCount
+                        ++ [ Html.span [ HtmlAttrs.class "share" ] (typed show (key "share") (factionShare faction)) ]
+                    )
+                ]
+    in
+    Html.div [ HtmlAttrs.class "analysis-factions" ]
+        [ Html.table []
+            [ Html.thead []
+                [ Html.tr []
+                    [ header [] "Faction"
+                    , header [] "Government"
+                    , header [ number ] "Law"
+                    , header [ number ] "TL"
+                    , header [ number ] "Nations"
+                    , header [ number ] "Population"
+                    ]
+                ]
+            , Html.tbody [] (List.map factionRow factions)
+            ]
+        ]
+
+
+{-| A control tower after the name of the faction or nation that hosts the starport, as in the Rails tables.
+-}
+starportMarker : { a | hostsStarport : Bool } -> List (Html msg)
+starportMarker host =
+    if host.hostsStarport then
+        [ Html.i
+            [ HtmlAttrs.class "fa-regular fa-tower-control starport-marker"
+            , HtmlAttrs.attribute "role" "img"
+            , HtmlAttrs.attribute "aria-label" "Hosts the starport"
+            , HtmlAttrs.title "Hosts the starport"
+            ]
+            []
+        ]
+
+    else
+        []
+
+
+{-| Shows a faction in place of the world's own tabs while one of its tabs is open.
+-}
+withFaction : Int -> String -> (String -> msg) -> Bool -> NationsTabConfig msg -> AnalyisDetailPlanetoidData -> Html msg -> Html msg
+withFaction timeChars activeTab setTab isReferee nationsTabConfig data worldView =
+    case Factions.selected activeTab data.government.factions of
+        Just ( faction, section ) ->
+            viewFactionDetail timeChars section setTab isReferee nationsTabConfig faction
+
+        Nothing ->
+            worldView
+
+
+viewFactionDetail : Int -> String -> (String -> msg) -> Bool -> NationsTabConfig msg -> Factions.Faction -> Html msg
+viewFactionDetail timeChars section setTab isReferee nationsTabConfig faction =
+    let
+        tab id label code =
+            { id = Factions.tabId faction id, label = label, code = code }
+
+        tabs =
+            [ { id = "gov", label = "World", code = "fa:fa-regular fa-arrow-left" }
+            , { id = "-", label = "", code = "–" }
+            , tab "pop" "Pop" faction.codes.population
+            , tab "gov" "Gov" faction.codes.government
+            , tab "law" "Law" faction.codes.lawLevel
+            , tab "tech" "Tech" faction.codes.techLevel
+            , tab "nations" "Nations" faction.nationCount
+            , tab "notes" "Notes" "fa:fa-regular fa-note-sticky"
+            ]
+    in
+    column [ width fill ]
+        [ viewTabBar (Factions.tabId faction section) setTab tabs
+        , el [ HtmlAttrs.class "analysis-tab-content", width fill ]
+            (column [ width fill ]
+                [ viewSectionHeader faction.heading
+                , case section of
+                    "law" ->
+                        viewLawLevelDetail timeChars faction
+
+                    "tech" ->
+                        viewTechLevelDetail timeChars faction
+
+                    "notes" ->
+                        Records.viewForReferee isReferee faction.records
+
+                    "nations" ->
+                        viewNationsTab timeChars nationsTabConfig faction
+
+                    "pop" ->
+                        viewFactionPopulation timeChars isReferee faction
+
+                    _ ->
+                        viewGovernmentDetail (Typewriter.reveal timeChars (governmentFields faction)) faction
+                ]
+            )
+        ]
+
+
+viewFactionPopulation : Int -> Bool -> Factions.Faction -> Html msg
+viewFactionPopulation timeChars isReferee faction =
+    let
+        cityKey label =
+            "city-" ++ label
+
+        show =
+            Typewriter.reveal timeChars
+                (faction.populationRows ++ List.map (Tuple.mapFirst cityKey) faction.cities)
+
+        gauge trait =
+            viewCultureGauge
+                { label = trait.label
+                , value = trait.value
+                , min = trait.min
+                , max = trait.max
+                , lowLabel = trait.lowLabel
+                , highLabel = trait.highLabel
+                , dm = trait.dm
+                }
+    in
+    column [ width fill ]
+        [ column groupAttrs (List.map (\( label, _ ) -> textDisplay label (show label)) faction.populationRows)
+        , if List.isEmpty faction.cities then
+            none
+
+          else
+            column [ width fill ]
+                [ viewSectionHeader "Largest Cities"
+                , column groupAttrs (List.map (\( label, _ ) -> textDisplay label (show (cityKey label))) faction.cities)
+                ]
+        , if isReferee && not (List.isEmpty faction.cultureTrait) then
+            column [ width fill ]
+                [ viewSectionHeader "Culture"
+                , column [ spacing 12, width fill, paddingEach { zeroEach | top = 8 } ]
+                    [ row [ spacing 16, width fill ] (List.map gauge (List.take 4 faction.cultureTrait))
+                    , row [ spacing 16, width fill ] (List.map gauge (List.drop 4 faction.cultureTrait))
+                    ]
+                ]
+
+          else
+            none
+        ]
+
+
+viewGovernmentDetail : Reveal -> HasGovernment a s g -> Html msg
+viewGovernmentDetail show data =
     if data.noGovernment then
         column [ width fill ] [ textDisplay "Government" "No government (population 0)." ]
 
@@ -1354,7 +1719,7 @@ viewGovernmentDetail timeChars data =
             ]
 
 
-viewLawLevelDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
+viewLawLevelDetail : Int -> HasLaw a s -> Html msg
 viewLawLevelDetail timeChars data =
     let
         show =
@@ -1446,7 +1811,7 @@ viewLawLevelDetail timeChars data =
             ]
 
 
-viewTechLevelDetail : Int -> AnalyisDetailPlanetoidData -> Html msg
+viewTechLevelDetail : Int -> HasTech a s -> Html msg
 viewTechLevelDetail timeChars data =
     let
         show =
@@ -1805,7 +2170,7 @@ viewPlanetoidAnalysisDetail onSophont timeChars activeTab setTab isReferee showM
                         ]
 
                 "gov" ->
-                    viewGovernmentDetail timeChars data
+                    viewWorldGovernment timeChars setTab data
 
                 "law" ->
                     viewLawLevelDetail timeChars data
@@ -2365,30 +2730,165 @@ viewCitiesTab citiesTabConfig =
                        )
                 )
 
+    in
+    viewPagedTab "cities"
+        citiesTabConfig.page
+        (.cities >> List.isEmpty)
+        (\page ->
+            column [ width fill ]
+                [ citiesTable page.cities
+                , viewPager page.page page.pages citiesTabConfig.onSetPage
+                ]
+        )
+
+
+{-| A tab listing records a page at a time from the API: says when the page is loading, failed or empty, and shows it
+otherwise. `noun` is plural, such as "cities".
+-}
+viewPagedTab : String -> RemoteData Http.Error page -> (page -> Bool) -> (page -> Html msg) -> Html msg
+viewPagedTab noun remotePage isEmpty viewPage =
+    let
         mutedText str =
             el [ HtmlAttrs.style "font-size" "13px", fontVar "--color-fg-muted" ] (text str)
     in
     column [ width fill ]
-        [ case citiesTabConfig.page of
+        [ case remotePage of
             NotAsked ->
-                mutedText "Select this tab to load cities."
+                mutedText ("Select this tab to load " ++ noun ++ ".")
 
             Loading ->
-                mutedText "Loading cities…"
+                mutedText ("Loading " ++ noun ++ "…")
 
             Failure _ ->
-                mutedText "Could not load cities."
+                mutedText ("Could not load " ++ noun ++ ".")
 
             Success page ->
-                if List.isEmpty page.cities then
-                    mutedText "No cities recorded."
+                if isEmpty page then
+                    mutedText ("No " ++ noun ++ " recorded.")
 
                 else
-                    column [ width fill ]
-                        [ citiesTable page.cities
-                        , viewPager page.page page.pages citiesTabConfig.onSetPage
-                        ]
+                    viewPage page
         ]
+
+
+{-| The nations of a faction, as the Rails nations table lists them. They share its government.
+-}
+viewNationsTab : Int -> NationsTabConfig msg -> Factions.Faction -> Html msg
+viewNationsTab timeChars nationsTabConfig faction =
+    let
+        number =
+            HtmlAttrs.class "text-right"
+
+        header attrs label =
+            Html.th (HtmlAttrs.attribute "scope" "col" :: attrs) [ text label ]
+
+        -- The cells of one row, in the order they type out; rows are keyed by their place on the page.
+        cells : Nation -> List ( String, String )
+        cells nation =
+            [ ( "name", nation.displayName )
+            , ( "govCode", faction.codes.government )
+            , ( "govType", faction.governmentType )
+            , ( "population", format { usLocale | decimals = Exact 0, thousandSeparator = " " } (toFloat nation.population) )
+            , ( "tech", Maybe.map toHexChar nation.techLevel |> Maybe.withDefault "" )
+            , ( "capital", Maybe.withDefault "" nation.capital )
+            , ( "gwp", Maybe.map humanGwp nation.perCapitaGwp |> Maybe.withDefault "" )
+            ]
+
+        key index cellName =
+            "nation-" ++ String.fromInt index ++ "-" ++ cellName
+
+        nationRow : Reveal -> Int -> Nation -> Html msg
+        nationRow show index nation =
+            let
+                full cellName =
+                    List.Extra.find (Tuple.first >> (==) cellName) (cells nation) |> Maybe.map Tuple.second |> Maybe.withDefault ""
+
+                typedCell attrs cellName =
+                    Html.td attrs (typed show (key index cellName) (full cellName))
+            in
+            Html.tr []
+                [ Html.td [ HtmlAttrs.class "whitespace-nowrap" ]
+                    (typed show (key index "name") nation.displayName
+                        ++ typedStarportMarker (show (key index "name") == nation.displayName) nation
+                    )
+                , Html.td [ HtmlAttrs.class "whitespace-nowrap" ]
+                    (typedCode show (key index "govCode") faction.codes.government
+                        :: typed show (key index "govType") faction.governmentType
+                    )
+                , typedCell [ number ] "population"
+                , typedCell [ number ] "tech"
+                , typedCell [] "capital"
+                , typedCell [ number ] "gwp"
+                ]
+
+        rows nations =
+            let
+                show =
+                    Typewriter.reveal timeChars
+                        (List.indexedMap (\index nation -> List.map (Tuple.mapFirst (key index)) (cells nation)) nations
+                            |> List.concat
+                        )
+            in
+            List.indexedMap (nationRow show) nations
+    in
+    viewPagedTab "nations"
+        nationsTabConfig.page
+        (.nations >> List.isEmpty)
+        (\page ->
+            column [ width fill ]
+                [ Html.div [ HtmlAttrs.class "analysis-factions analysis-nations" ]
+                    [ Html.table []
+                        [ Html.thead []
+                            [ Html.tr []
+                                [ header [] "Name"
+                                , header [] "Government"
+                                , header [ number ] "Population"
+                                , header [ number ] "TL"
+                                , header [] "Capital"
+                                , header [ number ] "GWP per capita"
+                                ]
+                            ]
+                        , Html.tbody [] (rows page.nations)
+                        ]
+                    ]
+                , viewPager page.page page.pages nationsTabConfig.onSetPage
+                ]
+        )
+
+
+{-| A figure such as 3900 as "3.9 K", to two significant figures, as the Rails `format_gwp` helper gives it.
+-}
+humanGwp : Float -> String
+humanGwp value =
+    let
+        ( scaled, unit ) =
+            if value >= 1.0e12 then
+                ( value / 1.0e12, " Tr" )
+
+            else if value >= 1.0e9 then
+                ( value / 1.0e9, " B" )
+
+            else if value >= 1.0e6 then
+                ( value / 1.0e6, " M" )
+
+            else if value >= 1.0e3 then
+                ( value / 1.0e3, " K" )
+
+            else
+                ( value, "" )
+
+        twoFigures =
+            if scaled <= 0 then
+                scaled
+
+            else
+                let
+                    step =
+                        10 ^ toFloat (floor (logBase 10 scaled) - 1)
+                in
+                toFloat (round (scaled / step)) * step
+    in
+    format { usLocale | decimals = Max 1 } twoFigures ++ unit
 
 
 viewPlanetoidBeltAnalysisDetail : (Sophont -> msg) -> Int -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> AnalyisDetailPlanetoidBeltData -> Html msg
@@ -2661,7 +3161,7 @@ viewPlanetoidBeltAnalysisDetail onSophont timeChars activeTab setTab isReferee o
                         ]
 
                 "gov" ->
-                    viewGovernmentDetail timeChars pd
+                    viewWorldGovernment timeChars setTab pd
 
                 "law" ->
                     viewLawLevelDetail timeChars pd

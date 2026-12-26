@@ -49,6 +49,23 @@ class Api::StellarObjectsController < Api::BaseController
     @pagy, @cities = pagy(scope, limit: 10, params: request.query_parameters)
   end
 
+  # The nations of one faction of a balkanised world, largest first. The faction is named by its designation, such as II.
+  def nations
+    stellar_object = StellarObject.find_by(id: params[:id])
+    return render json: { error: 'stellar object not found' }, status: :not_found unless stellar_object
+
+    authenticated_by_session?
+    return render json: { error: 'stellar object not found' }, status: :not_found unless player_visible_star_system?(stellar_object.star_system)
+    return render json: { error: 'stellar object not found' }, status: :not_found unless stellar_object.respond_to?(:blocs)
+
+    @faction = stellar_object.blocs.find { |bloc| bloc.designation == params[:designation] }
+    return render json: { error: 'faction not found' }, status: :not_found unless @faction
+
+    @pagy, @nations = pagy(@faction.nations.largest_first, limit: 10, params: request.query_parameters)
+    @capitals = City.where(faction_id: @nations.map(&:id), capital_designation: FactionImporter::NATIONAL_CAPITAL)
+                    .index_by(&:faction_id)
+  end
+
   private
 
   # What the moons action pages through; the starmap's own controller narrows it.

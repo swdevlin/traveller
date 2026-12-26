@@ -10,8 +10,8 @@
               <th scope='col'>ID</th>
               <th scope='col'>Name</th>
               <th scope='col'>UWP</th>
-              <th scope='col' class='text-right'>Avg Temp</th>
-              <th scope='col' class='text-right'>HZCO Δ</th>
+              <th scope='col' class='number'>Avg Temp</th>
+              <th scope='col' class='number'>HZCO Δ</th>
               <th scope='col' class='actions-cell'></th>
             </tr>
           </thead>
@@ -26,14 +26,14 @@
                 </td>
                 <td class='whitespace-nowrap'><%= world.display_name %></td>
                 <td class='font-mono whitespace-nowrap'><%= world.uwp %></td>
-                <td class='text-right whitespace-nowrap'>
+                <td class='number'>
                   <% if world.temperature.present? %>
                     <%= format_temperature_celsius(world.temperature) %> °C
                   <% else %>
                     <span class='text-fg-muted'>—</span>
                   <% end %>
                 </td>
-                <td class='text-right whitespace-nowrap'>
+                <td class='number'>
                   <% if world.effective_hzco_deviation.present? %>
                     <%= number_with_precision(world.effective_hzco_deviation, precision: 2, strip_insignificant_zeros: true) %>
                   <% else %>

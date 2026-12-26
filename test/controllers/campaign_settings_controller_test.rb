@@ -108,4 +108,17 @@ class CampaignSettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'Aslan Hierate Survey', @campaign.scout_service_name
     assert_equal 'AHS', @campaign.scout_service_abbreviation
   end
+
+  test 'update stores the nation multipliers' do
+    sign_in_as users(:one)
+
+    patch campaign_settings_url, params: {
+      campaign: { name: @campaign.name, multiply_nations_on_five: '1', multiply_nations_on_six: '0' }
+    }
+
+    assert_redirected_to campaign_settings_url
+    @campaign.reload
+    assert @campaign.multiply_nations_on_five?
+    assert_not @campaign.multiply_nations_on_six?
+  end
 end

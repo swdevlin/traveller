@@ -6,7 +6,7 @@
         <tr>
           <th>System</th>
           <th>Hex</th>
-          <th class='text-right'>Dist</th>
+          <th class='number'>Dist</th>
           <th>UWP</th>
           <th>Importance</th>
           <th>WTN</th>
@@ -27,10 +27,10 @@
               <%= link_to sys.display_name, star_system_path(sys), class: 'no-underline hover:underline hover:underline-offset-2', target: '_top' %>
             </td>
             <td><span class='identifier'><%= parsec.hex_code %></span></td>
-            <td class='text-right'><%= dist %></td>
+            <td class='number'><%= dist %></td>
             <td><span class='font-mono text-xs'><%= sys.main_world_uwp || '—' %></span></td>
-            <td class='text-right'><%= sys.main_world_importance %></td>
-            <td class='text-right'><%= sys.main_world_wtn %></td>
+            <td class='number'><%= sys.main_world_importance %></td>
+            <td class='number'><%= sys.main_world_wtn %></td>
             <td>
               <% if sys.travel_zone %>
                 <span class='identifier-sm' style='border-color:<%= sys.travel_zone.colour %>;color:<%= sys.travel_zone.colour %>'>

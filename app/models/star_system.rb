@@ -250,6 +250,10 @@ class StarSystem < ApplicationRecord
     City.joins(:stellar_object).where(stellar_objects: { star_system_id: id }).group(:stellar_object_id).count
   end
 
+  def factions?
+    Faction.joins(:stellar_object).exists?(stellar_objects: { star_system_id: id })
+  end
+
   def planetoid_counts_by_belt_id
     Planetoid.where(star_system_id: id).group("(data ->> 'planetoid_belt_id')::int").count
   end

@@ -209,6 +209,48 @@
                       capital_label: { type: [string, 'null'] }
                       population: { type: [integer, 'null'] }
       '404': { $ref: '#/components/responses/StellarObjectNotFound' }
+/stellar_objects/{id}/factions/{designation}/nations:
+  get:
+    operationId: listFactionNations
+    tags: [Stellar objects]
+    summary: List the nations of a faction
+    description: |
+      The nations of one faction of a balkanised world, in descending order
+      of population. The faction is named by its designation, such as `II`.
+      Nations share their faction's government, law and culture. Page size
+      is 10.
+    parameters:
+      - { $ref: '#/components/parameters/StellarObjectId' }
+      - name: designation
+        in: path
+        required: true
+        description: The faction's designation, a Roman numeral.
+        schema: { type: string, example: II }
+      - { $ref: '#/components/parameters/Page' }
+    responses:
+      '200':
+        description: A page of nations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count, page, pages, nations]
+              properties:
+                count: { type: integer, description: How many nations the faction has in all. }
+                page: { type: integer }
+                pages: { type: integer }
+                nations:
+                  type: array
+                  items: { $ref: '#/components/schemas/FactionNationRow' }
+      '404':
+        description: >-
+          The object does not exist, is not a world that can have factions, is
+          in a system the players have not discovered, or has no faction with
+          this designation.
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Error' }
+            example: { error: 'faction not found' }
 /rogues:
   get:
     operationId: listRogues

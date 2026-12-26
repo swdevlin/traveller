@@ -1,0 +1,43 @@
+<%# locals: form, world, nation. A searchable list, since a world can have hundreds of nations. %>
+<% factions = BalkanisedWorld.new(world) %>
+<% if factions.any? %>
+  <div class='edit-row'>
+    <div class='edit-label' id='city-nation-label'>Nation</div>
+    <div data-controller='hint-select' class='hint-select edit-field w-72'>
+      <%= form.hidden_field :faction_id, data: { hint_select_target: 'input' } %>
+
+      <button type='button' class='edit-base' aria-describedby='city-nation-label'
+              data-hint-select-target='trigger' data-action='click->hint-select#toggle'>
+        <span>
+          <span data-hint-select-target='label'><%= nation&.display_name || 'None' %></span>
+          <span data-hint-select-target='meta' class='text-fg-muted'><%= "(#{nation.designation})" if nation&.name.present? %></span>
+        </span>
+        <i class='fa-solid fa-chevron-down'></i>
+      </button>
+
+      <div class='hidden w-max min-w-full max-w-md max-h-72 overflow-y-auto' data-hint-select-target='panel'>
+        <input type='search' class='edit-base' placeholder='Search nations' aria-label='Search nations' autocomplete='off'
+               data-hint-select-target='search' data-action='input->hint-select#filter keydown.enter->hint-select#selectFirst:prevent'>
+        <button type='button' data-action='click->hint-select#select' data-value='' data-label='None' data-meta=''>
+          <span class='text-sm text-fg-bright'>None</span>
+        </button>
+        <% factions.blocs.each do |faction| %>
+          <div role='group' aria-label='<%= faction.display_name %>' data-hint-select-target='group'>
+            <p><%= faction.name.present? ? "#{faction.designation} – #{faction.name}" : faction.display_name %></p>
+            <% factions.nations_of(faction).each do |option| %>
+              <button type='button' data-action='click->hint-select#select' data-hint-select-target='option'
+                      data-value='<%= option.id %>' data-label='<%= option.display_name %>'
+                      data-meta='<%= "(#{option.designation})" if option.name.present? %>'>
+                <span class='text-sm text-fg-bright'><%= option.display_name %></span>
+                <% if option.name.present? %>
+                  <span class='text-sm text-fg-muted'>(<%= option.designation %>)</span>
+                <% end %>
+              </button>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <%= render 'application/field_error', form: form, attribute: :faction_id %>
+  </div>
+<% end %>

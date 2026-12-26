@@ -1,0 +1,111 @@
+<%# locals: stellar_object. The factions of a balkanised world, and how they regard each other. %>
+<% world = BalkanisedWorld.new(stellar_object) %>
+
+<% governments = Government.where(code: world.blocs.map(&:government_code)).index_by(&:code) %>
+<% faction_actions = capture do %>
+  <% if world.none? %>
+    <%= button_to generate_stellar_object_factions_path(stellar_object), class: 'btn-header', title: 'Generate factions',
+                  form_class: 'inline-flex m-0', data: { turbo_submits_with: 'Generating…' } do %>
+      <i class='fa-regular fa-dice' aria-hidden='true'></i> Generate
+    <% end %>
+  <% end %>
+  <%= link_to new_stellar_object_faction_path(stellar_object), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+    <i class='fa-regular fa-plus' aria-hidden='true'></i> Add
+  <% end %>
+<% end %>
+<%= render 'application/collapsible_table_card',
+           title: safe_join(['Factions', tag.span(world.blocs.size, class: 'count')]), actions: faction_actions do %>
+  <div class='table-scroll'>
+    <table>
+      <thead>
+        <tr>
+          <th scope='col'>Faction</th>
+          <th scope='col'>Government</th>
+          <th scope='col' class='number'>Law</th>
+          <th scope='col' class='number'>TL</th>
+          <th scope='col' class='number'>Nations</th>
+          <th scope='col' class='number'>Population</th>
+          <th scope='col' class='text-right actions-cell'>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% world.blocs.each do |faction| %>
+          <tr class='cursor-pointer' data-controller='row-link' data-row-link-url-value='<%= faction_path(faction) %>'
+              data-action='click->row-link#navigate'>
+            <td class='whitespace-nowrap'><%= faction_link(faction) %><%= starport_marker(faction) %></td>
+            <td class='whitespace-nowrap'>
+              <% if faction.government_code %>
+                <span class='pill quiet mr-2'><%= HexDigit.hex_digit(faction.government_code) %></span><%= governments[faction.government_code]&.government_type %>
+              <% end %>
+            </td>
+            <td class='number'><%= HexDigit.hex_digit(faction.law_level_code) if faction.law_level_code %></td>
+            <td class='number'><%= HexDigit.hex_digit(faction.tech_level_code) if faction.tech_level_code %></td>
+            <td class='number'><%= number_with_delimiter(faction.nations.size) %></td>
+            <td class='number'>
+              <%= number_with_delimiter(faction.population) %>
+              <% if (share = population_share_display(faction)) %>
+                <span class='text-fg-muted'>· <%= share %></span>
+              <% end %>
+            </td>
+            <td class='actions-cell'>
+              <%= render 'factions/row_actions', faction: faction,
+                         confirm: 'Delete this faction, its nations and its relationships?' %>
+            </td>
+          </tr>
+        <% end %>
+        <% if world.none? %>
+          <tr><td colspan='7' class='text-fg-muted'>No factions recorded.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<% if world.any? %>
+  <% pairs = world.blocs.size * (world.blocs.size - 1) / 2 %>
+  <% add_relationship = nil %>
+  <% if world.relationships.size < pairs %>
+    <% add_relationship = link_to new_stellar_object_faction_relationship_path(stellar_object), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+      <i class='fa-regular fa-plus' aria-hidden='true'></i> Add
+    <% end %>
+  <% end %>
+  <%= render 'application/collapsible_table_card',
+             title: safe_join(['Relationships', tag.span(world.relationships.size, class: 'count')]),
+             actions: add_relationship do %>
+    <div class='table-scroll'>
+      <table>
+        <thead>
+          <tr>
+            <th scope='col'>Factions</th>
+            <th scope='col'>Relationship</th>
+            <th scope='col'>Notes</th>
+            <th scope='col' class='text-right actions-cell'>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% world.relationships.each do |relationship| %>
+            <tr>
+              <td><%= faction_link(relationship.faction_a) %> and <%= faction_link(relationship.faction_b) %></td>
+              <td>
+                <span class='pill quiet mr-2'><%= relationship.code %></span><%= relationship.label %>
+                <div class='text-xs text-fg-muted'><%= relationship.description %></div>
+              </td>
+              <td><%= render_markdown(relationship.notes) if relationship.notes.present? %></td>
+              <td class='actions-cell'>
+                <div class='action-group'>
+                  <%= link_to edit_faction_relationship_path(relationship), class: 'action', aria: { label: "Edit #{relationship.profile}" }, data: { turbo_frame: 'modal' } do %>
+                    <i class='fa-regular fa-pen-to-square' aria-hidden='true'></i>
+                  <% end %>
+                  <%= button_to faction_relationship_path(relationship), method: :delete, class: 'action danger',
+                                aria: { label: "Delete #{relationship.profile}" }, data: { turbo_confirm: 'Delete this relationship?' } do %>
+                    <i class='fa-regular fa-trash' aria-hidden='true'></i>
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% end %>

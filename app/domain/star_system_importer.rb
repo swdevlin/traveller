@@ -209,13 +209,18 @@ class StarSystemImporter
     Array(data['bases']).reject(&:blank?).presence
   end
 
-def assign_cities(stellar_object, so_data)
+  def assign_cities_and_factions(stellar_object, so_data)
     return unless stellar_object.respond_to?(:cities)
-    return if Array(so_data['population']&.dig('majorCityPopulations')).blank?
+
+    balkanisation = so_data['balkanisation']
+    return if Array(so_data['population']&.dig('majorCityPopulations')).blank? && balkanisation.blank?
 
     language = effective_campaign && stellar_object.effective_language(effective_campaign)
     records = GeneratorMappings.city_records_for(stellar_object.id, so_data['population'], language, Time.current)
-    City.insert_all!(records) if records.any?
+    city_ids = GeneratorMappings.insert_cities(records).fetch(stellar_object.id, [])
+    return if balkanisation.blank?
+
+    FactionImporter.new(stellar_object.id, city_ids: city_ids, language: language).replace!(balkanisation)
   end
 
   def import_rings(planet, rings)
@@ -259,7 +264,7 @@ def assign_cities(stellar_object, so_data)
         so.orbiting = star
         so.assign_data_from_generator(so_data)
         so.save!
-        assign_cities(so, so_data)
+        assign_cities_and_factions(so, so_data)
         tidal_lock_orbit_seq = so_data['tidalLockTarget']
         if tidal_lock_orbit_seq.present?
           @deferred_tidal_lock_assignments << { object: so, orbit_sequence: tidal_lock_orbit_seq }

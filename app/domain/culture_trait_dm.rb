@@ -30,4 +30,10 @@ module CultureTraitDm
     magnitude = magnitude(value)
     magnitude && "±#{magnitude}"
   end
+
+  # A trait from CULTURE_TRAIT_DATA with its value, as the API sends it.
+  def self.detail(trait, value)
+    { label: trait[:label], code: trait[:code], value: value, low_label: trait[:low_label], high_label: trait[:high_label],
+      min: trait[:min], max: trait[:max], dm: magnitude(value) }
+  end
 end

@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class StellarObjectsControllerTest < AuthenticatedIntegrationTest
+  include BalkanisedWorldHelper
+
   setup do
     @parsec = parsecs(:one)
     @star_system = star_systems(:in_one)
@@ -350,6 +352,17 @@ class StellarObjectsControllerTest < AuthenticatedIntegrationTest
 
     assert_equal 'Characteristics regenerated successfully.', flash[:notice]
     assert_empty planet.moons
+  end
+
+  test 'regenerating a terrestrial planet replaces its factions' do
+    planet = stellar_objects(:planet_near_primary)
+    planet.factions.create!(name: 'The League', population: 1, government_code: 1)
+    stub_uwp_generator(**PLANET_PAYLOAD, 'moons' => [], 'balkanisation' => balkanisation_payload)
+
+    post regenerate_characteristics_stellar_object_url(planet)
+
+    assert_equal 'Characteristics regenerated successfully.', flash[:notice]
+    assert_equal [nil, nil], planet.blocs.pluck(:name)
   end
 
   test 'regenerating a terrestrial planet keeps its name' do

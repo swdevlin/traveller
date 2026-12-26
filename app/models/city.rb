@@ -1,5 +1,6 @@
 class City < ApplicationRecord
   belongs_to :stellar_object, touch: true
+  belongs_to :faction, optional: true # the nation it is in, on a balkanised world
 
   TYPES = {
     'Ar' => { label: 'Arcology, sealed city', min_tl: 8 },
@@ -33,7 +34,7 @@ class City < ApplicationRecord
   validates :population, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :city_type, inclusion: { in: TYPES.keys }, allow_blank: true
   validates :capital_designation, inclusion: { in: CAPITAL_DESIGNATIONS.keys }, allow_blank: true
-
+  validate :faction_is_a_nation_of_the_world
 
   def type_label
     city_type.present? ? TYPES.dig(city_type, :label) : 'Standard'
@@ -45,5 +46,13 @@ class City < ApplicationRecord
 
   def effective_language(campaign)
     language.presence || stellar_object.effective_language(campaign)
+  end
+
+  private
+
+  def faction_is_a_nation_of_the_world
+    return if faction.nil? || (faction.nation? && faction.stellar_object_id == stellar_object_id)
+
+    errors.add(:faction_id, 'must be a nation of this world')
   end
 end

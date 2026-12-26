@@ -1,0 +1,55 @@
+<%# locals: faction, nations, pagy %>
+<% add_nation = link_to new_stellar_object_faction_path(faction.stellar_object, parent_id: faction.id), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+  <i class='fa-regular fa-plus' aria-hidden='true'></i> Add
+<% end %>
+<% government_type = Government.find_by(code: faction.government_code)&.government_type if faction.government_code %>
+<% capitals = City.where(faction_id: nations.map(&:id), capital_designation: FactionImporter::NATIONAL_CAPITAL).index_by(&:faction_id) %>
+<turbo-frame id='nations-table' class='block'>
+  <%= render 'application/collapsible_table_card',
+             title: safe_join(['Nations', tag.span(number_with_delimiter(pagy.count), class: 'count')]), actions: add_nation do %>
+    <div class='table-scroll'>
+      <table>
+        <thead>
+          <tr>
+            <th scope='col'>Designation</th>
+            <th scope='col'>Name</th>
+            <th scope='col'>Government</th>
+            <th scope='col' class='number'>Population</th>
+            <th scope='col' class='number'>TL</th>
+            <th scope='col'>Capital</th>
+            <th scope='col' class='number'>GWP per capita</th>
+            <th scope='col' class='text-right actions-cell'>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% nations.each do |nation| %>
+            <% nation.association(:parent).target = faction %>
+            <% nation.association(:stellar_object).target = faction.stellar_object %>
+            <tr class='cursor-pointer' data-controller='row-link' data-row-link-url-value='<%= faction_path(nation) %>'
+                data-action='click->row-link#navigate'>
+              <td class='font-mono'><%= nation.designation %></td>
+              <td class='whitespace-nowrap'><%= faction_link(nation) %><%= starport_marker(nation) %></td>
+              <td class='whitespace-nowrap'>
+                <% if nation.government_code %>
+                  <span class='pill quiet mr-2'><%= HexDigit.hex_digit(nation.government_code) %></span><%= government_type %>
+                <% end %>
+              </td>
+              <td class='number'><%= number_with_delimiter(nation.population) %></td>
+              <td class='number'><%= HexDigit.hex_digit(nation.tech_level_code) if nation.tech_level_code %></td>
+              <td><%= capitals[nation.id]&.name %></td>
+              <td class='number'><%= format_gwp(nation.per_capita_gwp) if nation.per_capita_gwp %></td>
+              <td class='actions-cell'>
+                <%= render 'factions/row_actions', faction: nation, confirm: 'Delete this nation?' %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if pagy.pages > 1 %>
+        <div class='w-full pb-2'>
+          <%== pagy.series_nav %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>

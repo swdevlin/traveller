@@ -126,7 +126,7 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     get admin_metrics_url
 
     assert_response :success
-    %w[2 5 3].each { |count| assert_select 'tbody td.text-right', text: count, count: 1 }
+    %w[2 5 3].each { |count| assert_select 'tbody td.number', text: count, count: 1 }
   end
 
   test 'counts starmap users distinctly' do
@@ -139,7 +139,7 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:admin)
     get admin_metrics_url
 
-    assert_select 'tbody td.text-right', text: '3', count: 1
+    assert_select 'tbody td.number', text: '3', count: 1
   end
 
   test 'counts help views and distinct campaigns per page' do
@@ -155,7 +155,7 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select 'tbody tr', text: /Star Systems Show\s*4\s*2/
     assert_select 'tbody tr', text: /Help index\s*1\s*1/
-    assert_select 'tfoot td.text-right', text: '5', count: 1
+    assert_select 'tfoot td.number', text: '5', count: 1
   end
 
   test 'the window limits the counts' do

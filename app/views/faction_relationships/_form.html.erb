@@ -1,0 +1,29 @@
+<%# locals: relationship, url, submit_label %>
+<%= form_with model: relationship, url: url, data: { controller: 'stop-propagation', action: 'turbo:submit-end->stop-propagation#stop' } do |f| %>
+  <div class='space-y-2'>
+    <% if relationship.new_record? %>
+      <% factions = @stellar_object.blocs.map { |faction| [faction.name.present? ? "#{faction.designation} – #{faction.name}" : faction.display_name, faction.id] } %>
+      <% { faction_a_id: 'Faction', faction_b_id: 'And' }.each do |attribute, label| %>
+        <%= render 'application/edit_field', form: f, attribute: attribute, field_label: label, required: true do %>
+          <%= f.select attribute, factions, { include_blank: 'Select faction' }, class: 'edit-base' %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= render 'application/edit_field', form: f, attribute: :code, field_label: 'Relationship', required: true do %>
+      <%= f.select :code, FactionRelationship::LEVELS.map { |code, (label, description)| ["#{code} – #{label}: #{description}", code] },
+                   { include_blank: 'Select relationship' }, class: 'edit-base w-full' %>
+    <% end %>
+
+    <div class='edit-row-notes'>
+      <%= f.label :notes, class: 'edit-label' %>
+      <p class='mt-1 text-sm text-fg-muted'>Markdown. Visible to players and the referee.</p>
+      <%= f.text_area :notes, rows: 4, class: 'edit-base mt-2 w-full resize-y' %>
+      <%= render 'application/field_error', form: f, attribute: :notes %>
+    </div>
+
+    <div class='pt-2'>
+      <%= f.submit submit_label, class: 'btn btn-primary' %>
+    </div>
+  </div>
+<% end %>

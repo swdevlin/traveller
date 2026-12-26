@@ -21,7 +21,7 @@ namespace :starport_capacity do
 
     campaigns.each.with_index(1) do |campaign, campaign_index|
       Apartment::Tenant.switch(campaign.schema_name) do
-        service = GeneratorService.new(campaign_id: campaign.id)
+        service = GeneratorService.new(campaign: campaign)
         worlds = StellarObject
                  .where(type: STARPORT_CAPACITY_TYPES)
                  .where(id: StarSystem.where.not(main_world_id: nil).select(:main_world_id))

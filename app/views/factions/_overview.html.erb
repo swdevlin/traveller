@@ -1,0 +1,26 @@
+<%# locals: faction %>
+<div class='space-y-6'>
+  <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+    <%= render 'application/data_block', label: 'Profile', value: faction.profile, value_style: :mono unless faction.nation? %>
+    <% if faction.strength.present? %>
+      <%= render 'application/data_block', label: 'Strength', value: coded_value(faction.strength, Faction::STRENGTHS[faction.strength]) %>
+    <% end %>
+    <%= render 'application/data_block', label: 'Highest Common Tech Level',
+               value: faction.tech_level_code ? HexDigit.hex_digit(faction.tech_level_code) : '—' %>
+    <%= render 'application/data_block', label: 'Lowest Common Tech Level',
+               value: faction.low_common_tech_level ? HexDigit.hex_digit(faction.low_common_tech_level) : '—' %>
+    <%= render 'application/data_block', label: 'Hosts the Starport', value: faction.hosts_starport? ? 'Yes' : 'No' %>
+  </div>
+
+  <% if faction.per_capita_gwp %>
+    <%= render 'application/subsection', title: 'Economics' %>
+    <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <%= render 'application/data_block', label: 'Per Capita GWP', value: format_gwp(faction.per_capita_gwp) %>
+      <% if faction.total_gwp %>
+        <%= render 'application/data_block', label: 'Total GWP', value: format_gwp(faction.total_gwp) %>
+      <% end %>
+      <%= render 'application/data_block', label: 'Inequality Rating', value: faction.inequality_rating %>
+      <%= render 'application/data_block', label: 'Development Score', value: format_precision(faction.development_score) if faction.development_score %>
+    </div>
+  <% end %>
+</div>

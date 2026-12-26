@@ -1,4 +1,4 @@
-module Traveller.StellarObject exposing (CodeAndDesc, MoonRow, PlanetoidRow, GasGiantData, GovernmentDetailData, InnerStarData, IntCodeAndDesc, LawLevelDetailData, MoonsPage, PlanetoidBeltData, PlanetoidData, PlanetoidsPage, RingData, SharedPData, StarData(..), StellarObject(..), TechCapability, TechLevelDetailData, codecStarData, codecStellarObject, decodeStellarObject, getInnerStarData, getProfileString, getSafeJumpTime, getStarData, getStellarOrbit, isBrownDwarf, moonsPageDecoder, planetoidsPageDecoder)
+module Traveller.StellarObject exposing (CodeAndDesc, FactionData, FactionRelationshipData, MoonRow, PlanetoidRow, GasGiantData, GovernmentDetailData, InnerStarData, IntCodeAndDesc, LawLevelDetailData, MoonsPage, PlanetoidBeltData, PlanetoidData, PlanetoidsPage, RingData, SharedPData, StarData(..), StellarObject(..), TechCapability, TechLevelDetailData, codecStarData, codecStellarObject, decodeGovernmentDetail, decodeStellarObject, getInnerStarData, getProfileString, getSafeJumpTime, getStarData, getStellarOrbit, isBrownDwarf, moonsPageDecoder, planetoidsPageDecoder)
 
 import Codec exposing (Codec)
 import Json.Decode as JsDecode
@@ -43,6 +43,71 @@ type alias GovernmentDetailData =
     , description : Maybe String
     , structure : Maybe GovernmentStructure
     , characteristics : Maybe GovernmentCharacteristics
+    , factions : Maybe (List FactionData)
+    , relationships : Maybe (List FactionRelationshipData)
+    }
+
+
+{-| A faction of a balkanised world, with the same detail as a world has. `nations` and `cities` are only its
+largest: the counts are of them all.
+-}
+type alias FactionData =
+    { designation : String
+    , displayName : String
+    , profile : String
+    , strength : Maybe String
+    , hostsStarport : Bool
+    , population : FactionPopulation
+    , cultureTrait : List CultureTrait
+    , governmentCode : Maybe Int
+    , government : FactionGovernment
+    , lawLevelCode : Maybe Int
+    , lawLevel : LawLevelDetailData
+    , techLevelCode : Maybe Int
+    , lowCommonTechLevel : Maybe Int
+    , techLevel : TechLevelDetailData
+    , nationCount : Int
+    , nations : List FactionNation
+    , records : Records
+    }
+
+
+type alias FactionPopulation =
+    { code : Int
+    , count : Int
+    , share : Maybe Float
+    , majorCities : Int
+    , majorCityPopulation : Int
+    , cities : List FactionCity
+    }
+
+
+type alias FactionCity =
+    { name : String
+    , nation : String
+    , population : Int
+    }
+
+
+type alias FactionGovernment =
+    { type_ : Maybe String
+    , description : Maybe String
+    , structure : Maybe GovernmentStructure
+    , characteristics : Maybe GovernmentCharacteristics
+    }
+
+
+type alias FactionNation =
+    { designation : String
+    , name : Maybe String
+    , hostsStarport : Bool
+    }
+
+
+type alias FactionRelationshipData =
+    { profile : String
+    , label : String
+    , description : String
     }
 
 
@@ -709,6 +774,99 @@ codecGovernmentDetail =
         |> Codec.optionalNullableField "description" .description Codec.string
         |> Codec.optionalField "structure" .structure codecGovernmentStructure
         |> Codec.optionalField "characteristics" .characteristics codecGovernmentCharacteristics
+        |> Codec.optionalField "factions" .factions (Codec.list codecFaction)
+        |> Codec.optionalField "relationships" .relationships (Codec.list codecFactionRelationship)
+        |> Codec.buildObject
+
+
+decodeGovernmentDetail : JsDecode.Decoder GovernmentDetailData
+decodeGovernmentDetail =
+    Codec.decoder codecGovernmentDetail
+
+
+{-| Only ever decoded. The codes sit beside the detail they belong to, in the layout the world itself has.
+-}
+codecFaction : Codec FactionData
+codecFaction =
+    let
+        required path decoder =
+            JsDecode.map2 (|>) (JsDecode.at path decoder)
+
+        optional path decoder =
+            JsDecode.map2 (|>) (JsDecode.maybe (JsDecode.at path decoder))
+    in
+    Codec.build (\_ -> JsEncode.null)
+        (JsDecode.succeed FactionData
+            |> required [ "designation" ] JsDecode.string
+            |> required [ "display_name" ] JsDecode.string
+            |> required [ "profile" ] JsDecode.string
+            |> optional [ "strength", "description" ] JsDecode.string
+            |> required [ "hosts_starport" ] JsDecode.bool
+            |> required [ "population" ] (Codec.decoder codecFactionPopulation)
+            |> required [ "culture", "traits" ] (JsDecode.list Population.decodeCultureTrait)
+            |> optional [ "government", "code" ] JsDecode.int
+            |> required [ "government" ] (Codec.decoder codecFactionGovernment)
+            |> optional [ "law_level", "code" ] JsDecode.int
+            |> required [ "law_level" ] (Codec.decoder codecLawLevelDetail)
+            |> optional [ "tech_level", "code" ] JsDecode.int
+            |> optional [ "low_common_tech_level" ] JsDecode.int
+            |> required [ "tech_level" ] (Codec.decoder codecTechLevelDetail)
+            |> required [ "nation_count" ] JsDecode.int
+            |> required [ "nations" ] (JsDecode.list (Codec.decoder codecFactionNation))
+            |> required []
+                (JsDecode.map2 Records.fromHtml
+                    (JsDecode.maybe (JsDecode.field "survey_records_html" JsDecode.string))
+                    (JsDecode.maybe (JsDecode.field "classified_records_html" JsDecode.string))
+                )
+        )
+
+
+codecFactionPopulation : Codec FactionPopulation
+codecFactionPopulation =
+    Codec.object FactionPopulation
+        |> Codec.field "code" .code Codec.int
+        |> Codec.field "count" .count Codec.int
+        |> Codec.optionalNullableField "share" .share Codec.float
+        |> Codec.field "major_cities" .majorCities Codec.int
+        |> Codec.field "major_city_population" .majorCityPopulation Codec.int
+        |> Codec.field "cities" .cities (Codec.list codecFactionCity)
+        |> Codec.buildObject
+
+
+codecFactionCity : Codec FactionCity
+codecFactionCity =
+    Codec.object FactionCity
+        |> Codec.field "name" .name Codec.string
+        |> Codec.field "nation" .nation Codec.string
+        |> Codec.field "population" .population Codec.int
+        |> Codec.buildObject
+
+
+codecFactionGovernment : Codec FactionGovernment
+codecFactionGovernment =
+    Codec.object FactionGovernment
+        |> Codec.optionalNullableField "type" .type_ Codec.string
+        |> Codec.optionalNullableField "description" .description Codec.string
+        |> Codec.optionalField "structure" .structure codecGovernmentStructure
+        |> Codec.optionalField "characteristics" .characteristics codecGovernmentCharacteristics
+        |> Codec.buildObject
+
+
+codecFactionNation : Codec FactionNation
+codecFactionNation =
+    Codec.object FactionNation
+        |> Codec.field "designation" .designation Codec.string
+        |> Codec.optionalNullableField "name" .name Codec.string
+        |> Codec.field "hosts_starport" .hostsStarport Codec.bool
+        |> Codec.buildObject
+
+
+codecFactionRelationship : Codec FactionRelationshipData
+codecFactionRelationship =
+    Codec.object FactionRelationshipData
+        |> Codec.field "profile" .profile Codec.string
+        |> Codec.field "label" .label Codec.string
+        |> Codec.field "description" .description Codec.string
         |> Codec.buildObject
 
 

@@ -1,4 +1,4 @@
-module Traveller.Population exposing (CultureTrait, Population(..), StellarPopulation, codec, concentration_rating_description, isNone, isNoneCode, population, populationDescription)
+module Traveller.Population exposing (CultureTrait, Population(..), StellarPopulation, codec, concentration_rating_description, decodeCultureTrait, isNone, isNoneCode, population, populationDescription)
 
 import Codec exposing (Codec)
 import Json.Decode as JsDecode

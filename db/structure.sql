@@ -507,7 +507,8 @@ CREATE TABLE public.cities (
     updated_at timestamp(6) without time zone NOT NULL,
     city_type character varying,
     capital_designation character varying,
-    language character varying
+    language character varying,
+    faction_id bigint
 );
 
 
@@ -562,6 +563,81 @@ CREATE SEQUENCE public.facilities_id_seq
 --
 
 ALTER SEQUENCE public.facilities_id_seq OWNED BY public.facilities.id;
+
+
+--
+-- Name: faction_relationships; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.faction_relationships (
+    id bigint NOT NULL,
+    faction_a_id bigint NOT NULL,
+    faction_b_id bigint NOT NULL,
+    code integer NOT NULL,
+    notes text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: faction_relationships_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.faction_relationships_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: faction_relationships_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.faction_relationships_id_seq OWNED BY public.faction_relationships.id;
+
+
+--
+-- Name: factions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.factions (
+    id bigint NOT NULL,
+    stellar_object_id bigint NOT NULL,
+    parent_id bigint,
+    name character varying,
+    language character varying,
+    "position" integer NOT NULL,
+    strength character varying,
+    population bigint DEFAULT 0 NOT NULL,
+    starport_host boolean DEFAULT false NOT NULL,
+    data jsonb DEFAULT '{}'::jsonb NOT NULL,
+    player_notes text,
+    referee_notes text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: factions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.factions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: factions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.factions_id_seq OWNED BY public.factions.id;
 
 
 --
@@ -2172,6 +2248,20 @@ ALTER TABLE ONLY public.facilities ALTER COLUMN id SET DEFAULT nextval('public.f
 
 
 --
+-- Name: faction_relationships id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faction_relationships ALTER COLUMN id SET DEFAULT nextval('public.faction_relationships_id_seq'::regclass);
+
+
+--
+-- Name: factions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factions ALTER COLUMN id SET DEFAULT nextval('public.factions_id_seq'::regclass);
+
+
+--
 -- Name: faultline_error_contexts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2553,6 +2643,22 @@ ALTER TABLE ONLY public.cities
 
 ALTER TABLE ONLY public.facilities
     ADD CONSTRAINT facilities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: faction_relationships faction_relationships_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faction_relationships
+    ADD CONSTRAINT faction_relationships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: factions factions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factions
+    ADD CONSTRAINT factions_pkey PRIMARY KEY (id);
 
 
 --
@@ -3024,6 +3130,13 @@ CREATE INDEX index_circulars_on_published_and_created_at ON public.circulars USI
 
 
 --
+-- Name: index_cities_on_faction_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_cities_on_faction_id ON public.cities USING btree (faction_id);
+
+
+--
 -- Name: index_cities_on_stellar_object_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3042,6 +3155,41 @@ CREATE INDEX index_cities_on_stellar_object_id_and_population ON public.cities U
 --
 
 CREATE UNIQUE INDEX index_facilities_on_code ON public.facilities USING btree (code);
+
+
+--
+-- Name: index_faction_relationships_on_faction_a_id_and_faction_b_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_faction_relationships_on_faction_a_id_and_faction_b_id ON public.faction_relationships USING btree (faction_a_id, faction_b_id);
+
+
+--
+-- Name: index_faction_relationships_on_faction_b_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_faction_relationships_on_faction_b_id ON public.faction_relationships USING btree (faction_b_id);
+
+
+--
+-- Name: index_factions_on_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_factions_on_parent_id ON public.factions USING btree (parent_id);
+
+
+--
+-- Name: index_factions_on_starport_host; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_factions_on_starport_host ON public.factions USING btree (stellar_object_id) WHERE starport_host;
+
+
+--
+-- Name: index_factions_on_stellar_object_id_and_parent_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_factions_on_stellar_object_id_and_parent_id_and_position ON public.factions USING btree (stellar_object_id, parent_id, "position");
 
 
 --
@@ -3689,6 +3837,14 @@ CREATE TRIGGER trigger_parsecs_set_hex_coordinates BEFORE INSERT OR UPDATE OF x,
 
 
 --
+-- Name: cities fk_rails_01aa3d67cf; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cities
+    ADD CONSTRAINT fk_rails_01aa3d67cf FOREIGN KEY (faction_id) REFERENCES public.factions(id) ON DELETE SET NULL;
+
+
+--
 -- Name: regions fk_rails_03ddd62ded; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3761,6 +3917,14 @@ ALTER TABLE ONLY public.planet_maps
 
 
 --
+-- Name: factions fk_rails_49b92cc2fc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factions
+    ADD CONSTRAINT fk_rails_49b92cc2fc FOREIGN KEY (parent_id) REFERENCES public.factions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sector_border_segments fk_rails_55d1b44aeb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3785,6 +3949,14 @@ ALTER TABLE ONLY public.stellar_objects
 
 
 --
+-- Name: factions fk_rails_6e277405da; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.factions
+    ADD CONSTRAINT fk_rails_6e277405da FOREIGN KEY (stellar_object_id) REFERENCES public.stellar_objects(id) ON DELETE CASCADE;
+
+
+--
 -- Name: oauth_access_tokens fk_rails_732cb83ab7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3806,6 +3978,14 @@ ALTER TABLE ONLY public.sessions
 
 ALTER TABLE ONLY public.jump_route_links
     ADD CONSTRAINT fk_rails_7687ee4734 FOREIGN KEY (to_star_system_id) REFERENCES public.star_systems(id) ON DELETE CASCADE;
+
+
+--
+-- Name: faction_relationships fk_rails_8376a451fd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faction_relationships
+    ADD CONSTRAINT fk_rails_8376a451fd FOREIGN KEY (faction_a_id) REFERENCES public.factions(id) ON DELETE CASCADE;
 
 
 --
@@ -3937,6 +4117,14 @@ ALTER TABLE ONLY public.active_storage_attachments
 
 
 --
+-- Name: faction_relationships fk_rails_c5c89dd0b0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faction_relationships
+    ADD CONSTRAINT fk_rails_c5c89dd0b0 FOREIGN KEY (faction_b_id) REFERENCES public.factions(id) ON DELETE CASCADE;
+
+
+--
 -- Name: jump_route_links fk_rails_ccbcb39bca; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4047,6 +4235,7 @@ ALTER TABLE ONLY public.jump_routes
 SET search_path TO "public", "shared_extensions";
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219100000'),
 ('20261217100000'),
 ('20261214100000'),
 ('20261124110000'),

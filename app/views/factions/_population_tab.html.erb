@@ -1,0 +1,63 @@
+<%# locals: faction %>
+<% cities = faction.major_cities.largest_first.order(:id).includes(faction: :parent).to_a %>
+<% concentration = faction.stellar_object.population_concentration_rating %>
+<div class='space-y-6'>
+  <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+    <%= render 'application/data_block', label: 'Population',
+               value: coded_value(HexDigit.hex_digit(faction.population_code), number_with_delimiter(faction.population)) %>
+    <%= render 'application/data_block', label: 'Share of World', value: population_share_display(faction) || '—' %>
+    <% if concentration %>
+      <%= render 'application/data_block', label: 'Concentration (World)',
+                 value: coded_value(concentration, concentration_rating_description(concentration)) %>
+    <% end %>
+    <%= render 'application/data_block', label: 'Major City Population', value: number_with_delimiter(cities.sum(&:population)) %>
+  </div>
+
+  <% if faction.culture.present? %>
+    <%= render 'application/subsection', title: 'Culture' %>
+    <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <% HasUwp::CULTURE_TRAIT_DATA.each do |trait| %>
+        <% next unless (value = faction.culture_trait(trait)) %>
+        <%= render 'application/data_block', label: trait[:label],
+                   value: render('application/trait_gauge', value: value, **trait.slice(:min, :max, :low_label, :high_label, :description)),
+                   value_wrap_class: 'flex flex-wrap items-center gap-2' %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= render 'application/subsection', title: 'Major Cities' %>
+  <% if cities.any? %>
+    <div class='table-card'>
+      <div class='table-scroll'>
+        <table>
+          <thead>
+            <tr>
+              <th scope='col'>Name</th>
+              <% unless faction.nation? %>
+                <th scope='col'>Nation</th>
+              <% end %>
+              <th scope='col'>Type</th>
+              <th scope='col'>Capital</th>
+              <th scope='col' class='number'>Population</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% cities.each_with_index do |city, i| %>
+              <tr>
+                <td><%= city.name.presence || "City #{i + 1}" %></td>
+                <% unless faction.nation? %>
+                  <td><%= faction_reference(city.faction) %></td>
+                <% end %>
+                <td><%= city.type_label if city.city_type.present? %></td>
+                <td><%= city.capital_label %></td>
+                <td class='number'><%= number_with_delimiter(city.population) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% else %>
+    <p class='text-sm text-fg-muted'>No major cities recorded.</p>
+  <% end %>
+</div>

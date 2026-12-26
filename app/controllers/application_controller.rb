@@ -102,7 +102,7 @@ class ApplicationController < ActionController::Base
   end
 
   def generator_service
-    GeneratorService.new(campaign_id: current_campaign&.id)
+    GeneratorService.new(campaign: current_campaign)
   end
 
   def map_service
