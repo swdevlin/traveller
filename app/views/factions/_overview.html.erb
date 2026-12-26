@@ -5,8 +5,6 @@
     <% if faction.strength.present? %>
       <%= render 'application/data_block', label: 'Strength', value: coded_value(faction.strength, Faction::STRENGTHS[faction.strength]) %>
     <% end %>
-    <%= render 'application/data_block', label: 'Population', value: number_with_delimiter(faction.population) %>
-    <%= render 'application/data_block', label: 'Share of World', value: population_share_display(faction) || '—' %>
     <%= render 'application/data_block', label: 'Highest Common Tech Level',
                value: faction.tech_level_code ? HexDigit.hex_digit(faction.tech_level_code) : '—' %>
     <%= render 'application/data_block', label: 'Lowest Common Tech Level',
@@ -23,27 +21,6 @@
       <% end %>
       <%= render 'application/data_block', label: 'Inequality Rating', value: faction.inequality_rating %>
       <%= render 'application/data_block', label: 'Development Score', value: format_precision(faction.development_score) if faction.development_score %>
-    </div>
-  <% end %>
-
-  <% if faction.culture.present? %>
-    <%= render 'application/subsection', title: 'Culture' %>
-    <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-      <% HasUwp::CULTURE_TRAIT_DATA.each do |trait| %>
-        <% next unless (value = faction.culture_trait(trait)) %>
-        <%= render 'application/data_block', label: trait[:label],
-                   value: render('application/trait_gauge', value: value, **trait.slice(:min, :max, :low_label, :high_label, :description)),
-                   value_wrap_class: 'flex flex-wrap items-center gap-2' %>
-      <% end %>
-    </div>
-  <% end %>
-
-  <% if faction.nation? && faction.cities.any? %>
-    <%= render 'application/subsection', title: 'Major Cities' %>
-    <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-      <% faction.cities.largest_first.each_with_index do |city, i| %>
-        <%= render 'application/data_block', label: city.name.presence || "City #{i + 1}", value: number_with_delimiter(city.population) %>
-      <% end %>
     </div>
   <% end %>
 </div>

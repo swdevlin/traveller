@@ -1336,6 +1336,16 @@
     px-2 py-0.5 font-mono tracking-wide text-fg;
   }
 
+  /* Marks the faction or nation that hosts the world's starport, after its name. */
+  .table-card .starport-marker {
+    @apply ml-2 text-xs text-fg-muted;
+  }
+
+  /* A secondary code beside a label, such as a government code: present but not competing with it. */
+  .table-card .pill.quiet {
+    @apply bg-transparent px-1.5 py-0 text-xs text-fg-muted;
+  }
+
   .table-card .t-link {
     @apply no-underline text-sm font-medium text-fg-bright hover:text-highlight-fg hover:underline hover:underline-offset-2;
   }

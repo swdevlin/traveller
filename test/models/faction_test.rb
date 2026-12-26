@@ -17,6 +17,16 @@ class FactionTest < ActiveSupport::TestCase
     assert_equal 'Nation I.I', @first.nations.in_order.first.display_name
   end
 
+  test 'population code is the power of ten, and 1 for a handful of people' do
+    codes = { 0 => 0, 7 => 1, 99 => 1, 100 => 2, 1_200_000 => 6 }
+    codes.each { |population, code| assert_equal code, Faction.new(population: population).population_code }
+  end
+
+  test 'the major cities of a faction are those of its nations' do
+    assert_equal 2, @first.major_cities.count
+    assert_equal 1, @second.nations.first.major_cities.count
+  end
+
   test 'a nation has the government, law and culture of its faction' do
     nation = @first.nations.first
 

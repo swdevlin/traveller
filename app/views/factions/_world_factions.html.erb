@@ -1,56 +1,67 @@
 <%# locals: stellar_object. The factions of a balkanised world, and how they regard each other. %>
 <% world = BalkanisedWorld.new(stellar_object) %>
 
-<% if world.any? %>
-  <% governments = Government.where(code: world.blocs.map(&:government_code)).index_by(&:code) %>
-  <% add_faction = link_to new_stellar_object_faction_path(stellar_object), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
+<% governments = Government.where(code: world.blocs.map(&:government_code)).index_by(&:code) %>
+<% faction_actions = capture do %>
+  <% if world.none? %>
+    <%= button_to generate_stellar_object_factions_path(stellar_object), class: 'btn-header', title: 'Generate factions',
+                  form_class: 'inline-flex m-0', data: { turbo_submits_with: 'Generating…' } do %>
+      <i class='fa-regular fa-dice' aria-hidden='true'></i> Generate
+    <% end %>
+  <% end %>
+  <%= link_to new_stellar_object_faction_path(stellar_object), class: 'btn-header', data: { turbo_frame: 'modal' } do %>
     <i class='fa-regular fa-plus' aria-hidden='true'></i> Add
   <% end %>
-  <%= render 'application/collapsible_table_card',
-             title: safe_join(['Factions ', tag.span(world.blocs.size, class: 'identifier')]), actions: add_faction do %>
-    <div class='table-scroll'>
-      <table>
-        <thead>
-          <tr>
-            <th scope='col'>Profile</th>
-            <th scope='col'>Name</th>
-            <th scope='col'>Government</th>
-            <th scope='col' class='text-right'>Law</th>
-            <th scope='col' class='text-right'>TL</th>
-            <th scope='col' class='text-right'>Nations</th>
-            <th scope='col' class='text-right'>Population</th>
-            <th scope='col' class='text-right'>Share</th>
-            <th scope='col' class='text-center'>Starport</th>
-            <th scope='col' class='text-right actions-cell'>Actions</th>
+<% end %>
+<%= render 'application/collapsible_table_card',
+           title: safe_join(['Factions', tag.span(world.blocs.size, class: 'count')]), actions: faction_actions do %>
+  <div class='table-scroll'>
+    <table>
+      <thead>
+        <tr>
+          <th scope='col'>Faction</th>
+          <th scope='col'>Government</th>
+          <th scope='col' class='number'>Law</th>
+          <th scope='col' class='number'>TL</th>
+          <th scope='col' class='number'>Nations</th>
+          <th scope='col' class='number'>Population</th>
+          <th scope='col' class='text-right actions-cell'>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% world.blocs.each do |faction| %>
+          <tr class='cursor-pointer' data-controller='row-link' data-row-link-url-value='<%= faction_path(faction) %>'
+              data-action='click->row-link#navigate'>
+            <td class='whitespace-nowrap'><%= faction_link(faction) %><%= starport_marker(faction) %></td>
+            <td class='whitespace-nowrap'>
+              <% if faction.government_code %>
+                <span class='pill quiet mr-2'><%= HexDigit.hex_digit(faction.government_code) %></span><%= governments[faction.government_code]&.government_type %>
+              <% end %>
+            </td>
+            <td class='number'><%= HexDigit.hex_digit(faction.law_level_code) if faction.law_level_code %></td>
+            <td class='number'><%= HexDigit.hex_digit(faction.tech_level_code) if faction.tech_level_code %></td>
+            <td class='number'><%= number_with_delimiter(faction.nations.size) %></td>
+            <td class='number'>
+              <%= number_with_delimiter(faction.population) %>
+              <% if (share = population_share_display(faction)) %>
+                <span class='text-fg-muted'>· <%= share %></span>
+              <% end %>
+            </td>
+            <td class='actions-cell'>
+              <%= render 'factions/row_actions', faction: faction,
+                         confirm: 'Delete this faction, its nations and its relationships?' %>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          <% world.blocs.each do |faction| %>
-            <tr>
-              <td class='font-mono'><%= faction.profile %></td>
-              <td><%= faction_link(faction) %></td>
-              <td><%= governments[faction.government_code]&.government_type %></td>
-              <td class='text-right font-mono'><%= HexDigit.hex_digit(faction.law_level_code) if faction.law_level_code %></td>
-              <td class='text-right font-mono'><%= HexDigit.hex_digit(faction.tech_level_code) if faction.tech_level_code %></td>
-              <td class='text-right'><%= number_with_delimiter(faction.nations.size) %></td>
-              <td class='text-right'><%= number_with_delimiter(faction.population) %></td>
-              <td class='text-right'><%= population_share_display(faction) %></td>
-              <td class='text-center'>
-                <% if faction.hosts_starport? %>
-                  <i class='fa-regular fa-check' role='img' aria-label='Hosts the starport' title='Hosts the starport'></i>
-                <% end %>
-              </td>
-              <td class='actions-cell'>
-                <%= render 'factions/row_actions', faction: faction,
-                           confirm: 'Delete this faction, its nations and its relationships?' %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  <% end %>
+        <% end %>
+        <% if world.none? %>
+          <tr><td colspan='7' class='text-fg-muted'>No factions recorded.</td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
 
+<% if world.any? %>
   <% pairs = world.blocs.size * (world.blocs.size - 1) / 2 %>
   <% add_relationship = nil %>
   <% if world.relationships.size < pairs %>
@@ -59,13 +70,12 @@
     <% end %>
   <% end %>
   <%= render 'application/collapsible_table_card',
-             title: safe_join(['Relationships ', tag.span(world.relationships.size, class: 'identifier')]),
+             title: safe_join(['Relationships', tag.span(world.relationships.size, class: 'count')]),
              actions: add_relationship do %>
     <div class='table-scroll'>
       <table>
         <thead>
           <tr>
-            <th scope='col'>Profile</th>
             <th scope='col'>Factions</th>
             <th scope='col'>Relationship</th>
             <th scope='col'>Notes</th>
@@ -75,10 +85,9 @@
         <tbody>
           <% world.relationships.each do |relationship| %>
             <tr>
-              <td class='font-mono'><%= relationship.profile %></td>
               <td><%= faction_link(relationship.faction_a) %> and <%= faction_link(relationship.faction_b) %></td>
               <td>
-                <%= relationship.label %>
+                <span class='pill quiet mr-2'><%= relationship.code %></span><%= relationship.label %>
                 <div class='text-xs text-fg-muted'><%= relationship.description %></div>
               </td>
               <td><%= render_markdown(relationship.notes) if relationship.notes.present? %></td>
@@ -99,12 +108,4 @@
       </table>
     </div>
   <% end %>
-<% else %>
-  <%= render 'application/subsection', title: 'Factions' %>
-  <p class='text-sm text-fg-muted'>No factions recorded.</p>
-  <div class='form-actions'>
-    <%= button_to 'Generate factions', generate_stellar_object_factions_path(stellar_object), class: 'btn',
-                  form_class: 'inline-flex m-0', data: { turbo_submits_with: 'Generating…' } %>
-    <%= link_to 'Add a faction', new_stellar_object_faction_path(stellar_object), class: 'btn', data: { turbo_frame: 'modal' } %>
-  </div>
 <% end %>

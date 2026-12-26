@@ -8,7 +8,13 @@
   hierarchy << [world.display_name, stellar_object_path(world)]
   hierarchy << [@faction.parent.display_name, faction_path(@faction.parent)] if @faction.nation?
 
-  tabs = [['overview', 'Overview'], ['government', 'Government'], ['law_level', 'Law'], ['tech_level', 'Technology']]
+  tabs = [
+    ['overview', 'Overview', nil],
+    ['population', 'Pop', @faction.population_code],
+    ['government', 'Gov', @faction.government_code],
+    ['law_level', 'Law', @faction.law_level_code],
+    ['tech_level', 'Tech', @faction.tech_level_code]
+  ]
 %>
 <%= render 'stellar_objects/object_context', hierarchy: hierarchy %>
 <% content_for :title, @faction.display_name %>
@@ -25,8 +31,15 @@
   <div class='space-y-6'>
     <div data-controller='tabs' data-tabs-default-value='overview' data-tabs-storage-key-value='faction_tabs'>
       <div class='uwp-tab-bar'>
-        <% tabs.each do |id, label| %>
-          <button class='uwp-tab-btn uwp-tab-inactive' data-tabs-target='tab' data-tab='<%= id %>' data-action='click->tabs#switch'>
+        <% tabs.each do |id, label, code| %>
+          <button class='uwp-tab-btn uwp-tab-inactive uwp-tab-highlight' data-tabs-target='tab' data-tab='<%= id %>' data-action='click->tabs#switch'>
+            <span class='uwp-tab-code'>
+              <% if id == 'overview' %>
+                <i class='fa-light fa-flag' aria-hidden='true'></i>
+              <% else %>
+                <%= code ? HexDigit.hex_digit(code) : '–' %>
+              <% end %>
+            </span>
             <span class='uwp-tab-label'><%= label %></span>
           </button>
         <% end %>
@@ -34,6 +47,9 @@
 
       <div data-tabs-target='panel' data-tab='overview' class='hidden'>
         <%= render 'factions/overview', faction: @faction %>
+      </div>
+      <div data-tabs-target='panel' data-tab='population' class='hidden'>
+        <%= render 'factions/population_tab', faction: @faction %>
       </div>
       <div data-tabs-target='panel' data-tab='government' class='hidden'>
         <%= render 'stellar_objects/government_tab', stellar_object: @faction %>

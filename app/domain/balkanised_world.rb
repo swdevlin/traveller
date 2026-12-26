@@ -14,6 +14,7 @@ class BalkanisedWorld
   end
 
   def any? = blocs.any?
+  def none? = blocs.none?
 
   def starport_nation = @factions.find(&:starport_host?)
 

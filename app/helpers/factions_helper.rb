@@ -18,6 +18,14 @@ module FactionsHelper
     link_to faction.display_name, faction_path(faction), class: 'no-underline hover:underline', data: { turbo_frame: '_top' }
   end
 
+  # A control tower after the name of the faction or nation that hosts the starport.
+  def starport_marker(faction)
+    return unless faction.hosts_starport?
+
+    tag.i(class: 'fa-regular fa-tower-control starport-marker', role: 'img', aria: { label: 'Hosts the starport' },
+          title: 'Hosts the starport')
+  end
+
   # Such as "Zenobia (II.I)", or just "Nation II.I" for one without a name.
   def faction_reference(faction)
     faction.name.present? ? safe_join([faction_link(faction), " (#{faction.designation})"]) : faction_link(faction)

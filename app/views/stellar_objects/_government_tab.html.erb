@@ -10,7 +10,7 @@
                    label: 'Government',
                    value: safe_join([tag.span(HexDigit.hex_digit(gov.code), class: 'identifier-sm'), gov.government_type], ' '),
                    value_wrap_class: 'flex flex-wrap items-center gap-2' %>
-        <%= render 'application/data_block', label: 'Description', value: gov.description %>
+        <%= render 'application/data_block', label: 'Description', value: gov.description, block_class: 'lg:col-span-3' %>
       </div>
 
       <% judicial = stellar_object.government_judicial

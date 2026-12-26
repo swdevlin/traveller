@@ -147,4 +147,18 @@ class FactionsControllerTest < AuthenticatedIntegrationTest
     assert_equal 'Secret', faction['classified_records']
     assert_equal ['I+II=6'], government['relationships'].pluck('profile')
   end
+
+  test 'a faction has the tabs of a world, and its rows open it' do
+    import_factions(@world)
+    Government.find_or_create_by!(code: 7) { |government| government.government_type = 'Balkanisation' }
+    faction = bloc(@world, 1)
+
+    get stellar_object_url(@world)
+    assert_select "tr[data-controller='row-link'][data-row-link-url-value='#{faction_path(faction)}']"
+
+    get faction_url(faction)
+    %w[population government law_level tech_level].each { |tab| assert_select "[data-tabs-target='panel'][data-tab='#{tab}']" }
+    assert_select "[data-tab='population'] .uwp-tab-code", text: '6'
+    assert_select "[data-tab='population'] td", text: @world.cities.largest_first.second.name
+  end
 end

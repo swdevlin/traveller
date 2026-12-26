@@ -67,6 +67,14 @@ class Faction < ApplicationRecord
   # WBH 161, such as I-B-G
   def profile = [designation, government_code && HexDigit.hex_digit(government_code), strength].compact_blank.join('-')
 
+  # The UWP population digit for this many people: the power of ten, or 1 for fewer than a hundred.
+  def population_code
+    population.to_i.positive? ? [population.digits.size - 1, 1].max : 0
+  end
+
+  # A nation's own, or those of every nation in a faction.
+  def major_cities = nation? ? cities : City.where(faction_id: nations.select(:id))
+
   # Of the world's people, from 0 to 1.
   def population_share
     total = stellar_object.census_population.to_i
