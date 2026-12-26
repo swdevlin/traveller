@@ -52,6 +52,21 @@ class StarSystemTouchingTest < ActiveSupport::TestCase
     assert_equal stale, @sector.reload.updated_at, 'the sector was touched'
   end
 
+  # No map shows factions, so they leave the timestamps the maps are keyed on alone.
+  test 'factions and nations touch neither the system nor its sector' do
+    stale = 1.day.ago.change(usec: 0)
+    Sector.where(id: @sector.id).update_all(updated_at: stale)
+
+    assert_leaves_system_alone do
+      faction = Faction.create!(stellar_object: @planet, population: 1000, government_code: 1)
+      nation = Faction.create!(stellar_object: @planet, parent: faction, population: 500)
+      nation.update!(name: 'Zenobia')
+      nation.destroy!
+      faction.destroy!
+    end
+    assert_equal stale, @sector.reload.updated_at, 'the sector was touched'
+  end
+
   # ---- its own tree
 
   test 'saving a body touches the system' do

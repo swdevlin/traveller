@@ -1,0 +1,6 @@
+<%# The generated map shows the cities, so a change to them puts up its out-of-date warning. %>
+<% if stellar_object.try(:planet_map) %>
+  <%= turbo_stream.replace dom_id(stellar_object, :map) do %>
+    <%= render 'stellar_objects/map', stellar_object: stellar_object %>
+  <% end %>
+<% end %>

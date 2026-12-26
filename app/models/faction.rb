@@ -11,7 +11,9 @@ class Faction < ApplicationRecord
   include HasUwp::TechLevelAccessors
   include HasSocialFields
 
-  belongs_to :stellar_object, touch: true
+  # Not touched: that would reach the system and the sector, whose maps show no factions. What does show them, the star
+  # system detail JSON, is versioned on them directly (StarSystemDetailVersion).
+  belongs_to :stellar_object
   belongs_to :parent, class_name: 'Faction', optional: true, inverse_of: :nations
   has_many :nations, class_name: 'Faction', foreign_key: :parent_id, inverse_of: :parent, dependent: :delete_all
   has_many :cities

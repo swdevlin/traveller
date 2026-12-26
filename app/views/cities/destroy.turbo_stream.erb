@@ -5,3 +5,4 @@
   <%= render 'stellar_objects/urbanisation_summary', stellar_object: @stellar_object %>
 <% end %>
 <%= turbo_stream.update dom_id(@stellar_object, :tab_cities_code), @stellar_object.cities.count %>
+<%= render 'cities/map_refresh', stellar_object: @stellar_object %>

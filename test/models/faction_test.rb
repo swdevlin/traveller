@@ -89,11 +89,19 @@ class FactionTest < ActiveSupport::TestCase
     assert_includes nation.errors[:parent_id], 'must be a faction of this world'
   end
 
-  test 'saving a faction touches its world' do
-    @world.update_columns(updated_at: 1.day.ago)
-    @first.update!(name: 'The League')
+  # The maps are cached against the world's updated_at, and those of the system and sector above it.
+  test 'changing factions, nations and relationships leaves the world alone' do
+    stale = 1.day.ago.change(usec: 0)
+    @world.update_columns(updated_at: stale)
 
-    assert_operator @world.reload.updated_at, :>, 1.minute.ago
+    FactionRelationship.first.update!(code: 9)
+    @first.update!(name: 'The League')
+    @first.nations.first.update!(name: 'Zenobia')
+    @first.nations.first.destroy!
+    @first.destroy!
+    @world.factions.create!(population: 1, government_code: 1)
+
+    assert_equal stale, @world.reload.updated_at
   end
 
   test 'a world is balkanised only with Government 7 and people on it' do

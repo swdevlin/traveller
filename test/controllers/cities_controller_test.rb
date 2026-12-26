@@ -47,6 +47,15 @@ class CitiesControllerTest < AuthenticatedIntegrationTest
     assert_equal 'Cn', @city.capital_designation
   end
 
+  test 'changing the cities of a mapped world shows that its map is out of date' do
+    @city.stellar_object.store_map('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg>')
+
+    patch city_url(@city), params: { city: { name: 'Renamed' } }, as: :turbo_stream
+
+    assert_response :success
+    assert_includes response.body, 'have changed since the map was generated'
+  end
+
   test 'should destroy city' do
     assert_difference('City.count', -1) do
       delete city_url(@city)

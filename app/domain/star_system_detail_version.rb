@@ -21,6 +21,9 @@ require 'digest'
 # Advancing orbits writes positions directly and leaves updated_at alone (the sector and subsector maps key on
 # it), so the digest also includes the system's elapsed days.
 #
+# Factions and nations leave updated_at alone for the same reason, so the digest includes their count and latest
+# updated_at. A relationship touches one of its factions.
+#
 # A change that writes columns directly (update_column, update_all) leaves
 # updated_at alone, so those writes must set it or touch the system.
 #
@@ -45,7 +48,8 @@ class StarSystemDetailVersion
   end
 
   def digest
-    parts = [@star_system.cache_key_with_version, @star_system.elapsed_days, @parsec&.cache_key_with_version,
+    parts = [@star_system.cache_key_with_version, @star_system.elapsed_days,
+             @star_system.factions.cache_key_with_version, @parsec&.cache_key_with_version,
              subsector&.cache_key_with_version, @viewer, Current.campaign&.cache_key_with_version]
     Digest::SHA256.hexdigest(parts.to_json)[0, 32]
   end

@@ -92,6 +92,34 @@ class Api::StarSystemDetailCachingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Factions do not touch the system, so the version must follow them itself.
+  test 'adding, changing and removing factions, nations and relationships each give a new ETag' do
+    etags = []
+    fetch = lambda do
+      get @urls['star system'], as: :json
+      assert_response :success
+      etags << etag
+    end
+
+    fetch.call
+    first, second = Array.new(2) { Faction.create!(stellar_object: @planet, population: 1000, government_code: 1) }
+    fetch.call
+    relationship = FactionRelationship.create!(faction_a: first, faction_b: second, code: 3)
+    fetch.call
+    relationship.update!(code: 8)
+    fetch.call
+    relationship.destroy!
+    fetch.call
+    nation = Faction.create!(stellar_object: @planet, parent: first, population: 500)
+    fetch.call
+    nation.update!(name: 'Zenobia')
+    fetch.call
+    nation.destroy!
+    fetch.call
+
+    assert_equal etags.uniq, etags
+  end
+
   test 'the referee and a player have different ETags' do
     get @urls['star system'], as: :json
     player = etag

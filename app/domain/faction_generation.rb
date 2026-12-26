@@ -28,7 +28,6 @@ class FactionGeneration
                      .replace!(result.value['balkanisation'])
       @world.government = { 'code' => Government::BALKANISED }
       @world.save!
-      @world.touch
     end
     result
   end

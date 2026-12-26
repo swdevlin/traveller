@@ -51,6 +51,18 @@ class PlanetMapTest < ActiveSupport::TestCase
     assert @planet.reload.map_stale?
   end
 
+  test 'map_stale? is true after a city is added' do
+    @planet.store_map(SAMPLE_SVG)
+    @planet.cities.create!(name: 'Newtown', population: 1000)
+    assert @planet.reload.map_stale?
+  end
+
+  test 'map_stale? is true after a city is removed' do
+    @planet.store_map(SAMPLE_SVG)
+    cities(:one).destroy!
+    assert @planet.reload.map_stale?
+  end
+
   test 'stores the file under the opaque tenant key then the maps directory' do
     @planet.store_map(SAMPLE_SVG)
     webp = @planet.reload.planet_map.webp
