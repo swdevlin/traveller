@@ -117,7 +117,8 @@ class Api::StarSystemDetailCachingTest < ActionDispatch::IntegrationTest
     nation.destroy!
     fetch.call
 
-    assert_equal etags.uniq, etags
+    # Against the one before, not all of them: removing the nation restores an earlier state, and so its ETag.
+    etags.each_cons(2).with_index(1) { |(before, after), step| assert_not_equal before, after, "change #{step}" }
   end
 
   test 'the referee and a player have different ETags' do
