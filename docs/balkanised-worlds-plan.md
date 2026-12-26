@@ -62,7 +62,7 @@ The book leaves these to the Referee. All six are settled.
 | Inequality | Faction | None of its inputs differ between nations of a faction |
 | Development score | Nation | Own GWP, faction inequality |
 
-**Counts can be large.** A third of factions roll a 5 or 6. At PCR 3 and Population 7, a 5 gives 35 nations and a 6 gives 168–252. The worst case at Population A is 486 nations in one faction. The multipliers are always applied. The only added limit is that a faction cannot have more nations than people. The optional "variance factors" are not used.
+**Counts can be large, so the multipliers are campaign options, both off by default.** Without them a faction has 1–6 nations. At PCR 3 and Population 7, a multiplied 5 gives 35 nations and a multiplied 6 gives 168–252; the 6 uses both factors, whether or not the option for a 5 is on. Rails sends the campaign's choices as the headers `x-nation-multiplier-five` and `x-nation-multiplier-six` (`true` or `false`) on every generator request, and a missing header means off. The only added limit is that a faction cannot have more nations than people. The optional "variance factors" are not used.
 
 ## 3. Generator: fix existing rule errors first
 
@@ -239,7 +239,8 @@ Add `GeneratorService#generate_factions`, calling `POST /factions`.
 ### 5.4 Screens
 
 - **Government tab** (`_government_tab.html.erb`), when balkanised: a *Factions* section with a table (designation, name, government, law, TL, nations, population, share, starport host), then a *Relationships* section. Both use the app's collapsible table card, which has room for the *Add* button. Hide the Structure and Characteristics sections when empty, as they already do.
-- **Faction page**: the full detail, with the existing section pattern, then a paginated table of its nations (name, population, share, high and low TL, capital, GWP per capita, starport host).
+- **Faction rows**: the whole row opens the faction. The edit and delete buttons keep their own actions.
+- **Faction page**: laid out like a world, with Overview, Pop, Gov, Law and Tech tabs that carry the faction's codes. Pop holds headcount, share, culture and major cities; the concentration rating shown is the world's, because the book has none for a faction, and urbanisation is left out. Below the tabs is a paginated table of its nations (name, population, high and low TL, capital, GWP per capita, starport host).
 - **No factions yet**: a *Generate factions* button. This covers existing worlds, Traveller Map imports and worlds changed to Government 7 by hand. There is no automatic backfill. Generating clears the world's own government structure and authority, which belong to the factions. A world without a census population or concentration rating gets a message naming what is missing.
 - **Law and Tech tabs**: a line such as "Applies to Zenobia (II.I), which hosts the starport".
 - **Cities table and form**: a nation column, and a select grouped by faction. With hundreds of nations it needs a searchable select.
@@ -250,9 +251,9 @@ Add `GeneratorService#generate_factions`, calling `POST /factions`.
 | Output | Change |
 |---|---|
 | Markdown export | Factions, relationships and each faction's 10 largest nations, with a total, in `markdown_presenter_base.rb#government_section` |
-| API | `_uwp_details.json.jbuilder`, following the existing government block. Each faction carries `nationCount` and its 10 largest nations, so the star map response stays small. Referee notes only for referees |
+| API | `_uwp_details.json.jbuilder`, following the existing government block. Each faction carries its population, culture, government, law and tech level in the layout a world has, descriptions included, plus `nation_count`, its 10 largest nations and its 10 largest cities, so the star map response stays small. Referee notes only for referees |
 | OpenAPI | `openapi/components/schemas/stellar_objects.yml` |
-| Elm | `StellarObject.elm` (optional field, so older responses still decode), `AnalysisDetail.elm#viewGovernmentDetail`; correct "Balkanization" to "Balkanisation" in `Government.elm` |
+| Elm | `StellarObject.elm` (optional field, so older responses still decode), `Factions.elm`, `AnalysisDetail.elm`. The Gov tab lists the factions in a short table; choosing one shows its Pop, Gov, Law, Tech and Notes tabs in the same panel, with a World tab to go back; correct "Balkanization" to "Balkanisation" in `Government.elm` |
 | Help | Show and edit pages for terrestrial planets, planetoids, moons and belts |
 | World survey form | None. It already leaves the government breakdown out of player handouts |
 | Build configuration | None, so `build_config_schema.rb` and its help are untouched |

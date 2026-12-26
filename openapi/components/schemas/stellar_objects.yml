@@ -169,22 +169,47 @@ Faction:
       properties:
         code: { type: [string, 'null'], enum: [O, F, M, N, S, P, G, null] }
         description: { type: [string, 'null'] }
-    population: { type: integer }
-    population_share: { type: [number, 'null'], description: Share of the world's population, from 0 to 1. }
-    government:
+    population:
       type: object
       properties:
+        code: { type: integer, description: The UWP digit for this many people. }
+        range: { type: [string, 'null'] }
+        count: { type: integer }
+        share: { type: [number, 'null'], description: "Share of the world's population, from 0 to 1." }
+        major_cities: { type: integer, description: How many major cities are in its nations. }
+        major_city_population: { type: integer }
+        cities:
+          type: array
+          description: The largest of those cities, at most ten.
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type_label: { type: [string, 'null'] }
+              capital_label: { type: [string, 'null'] }
+              population: { type: integer }
+              nation: { type: string, example: II.I }
+    government:
+      type: object
+      additionalProperties: true
+      description: The same layout as the government of a world.
+      properties:
         code: { type: [integer, 'null'] }
-        type: { type: [string, 'null'] }
-        judicial: { type: [string, 'null'] }
-        executive: { type: [string, 'null'] }
-        legislative: { type: [string, 'null'] }
-        authority: { type: [string, 'null'] }
-        centralisation: { type: [string, 'null'] }
-    law_level: { type: [object, 'null'], additionalProperties: true }
-    tech_level: { type: [object, 'null'], additionalProperties: true, description: 'The highest common tech level is its `code`.' }
+        type: { type: string }
+        description: { type: [string, 'null'] }
+    law_level: { type: object, additionalProperties: true, description: The same layout as the law level of a world. }
+    tech_level:
+      type: object
+      additionalProperties: true
+      description: The same layout as the tech level of a world. Its `code` is the highest common tech level.
     low_common_tech_level: { type: [integer, 'null'] }
-    culture: { type: [object, 'null'], additionalProperties: { type: integer } }
+    culture:
+      type: object
+      properties:
+        traits:
+          type: array
+          items: { type: object, additionalProperties: true }
     economics:
       type: object
       properties:
@@ -224,6 +249,20 @@ FactionNation:
     survey_records_html: { type: [string, 'null'] }
     classified_records: { type: [string, 'null'], description: Referee only. }
     classified_records_html: { type: [string, 'null'], description: Referee only. }
+
+FactionNationRow:
+  type: object
+  description: A nation as the nations list of a faction gives it.
+  required: [designation, display_name, population, hosts_starport]
+  properties:
+    designation: { type: string, example: II.I }
+    name: { type: [string, 'null'] }
+    display_name: { type: string }
+    population: { type: integer }
+    tech_level: { type: [integer, 'null'], description: The nation's highest common tech level. }
+    capital: { type: [string, 'null'], description: The name of its national capital. }
+    per_capita_gwp: { type: [number, 'null'] }
+    hosts_starport: { type: boolean }
 
 FactionRelationship:
   type: object

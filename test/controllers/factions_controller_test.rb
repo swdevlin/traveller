@@ -148,6 +148,20 @@ class FactionsControllerTest < AuthenticatedIntegrationTest
     assert_equal ['I+II=6'], government['relationships'].pluck('profile')
   end
 
+  test 'the API gives a faction the detail a world has' do
+    import_factions(@world)
+    LawLevel.find_or_create_by!(code: 4) { |law| law.weapons = 'Light assault weapons' }
+
+    get stellar_object_url(@world, format: :json)
+    faction = response.parsed_body['government']['factions'].first
+    assert_equal({ 'label' => 'Judicial', 'code' => 'M', 'description' => 'Multiple Councils' }, faction['government']['structure']['judicial'])
+    assert_equal 4, faction['law_level']['sub_classifications']['weapons_and_armour']['code']
+    assert_equal 10, faction['tech_level']['land']['code']
+    assert_equal ['Diversity'], faction['culture']['traits'].pluck('label')
+    assert_equal [6, 1_200_000, 2], faction['population'].values_at('code', 'count', 'major_cities')
+    assert_equal ['I.I'], faction['population']['cities'].pluck('nation').uniq
+  end
+
   test 'a faction has the tabs of a world, and its rows open it' do
     import_factions(@world)
     Government.find_or_create_by!(code: 7) { |government| government.government_type = 'Balkanisation' }

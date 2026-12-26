@@ -5,11 +5,6 @@ tech_levels_by_code = render_context[:tech_levels_by_code] || TechLevel.all.inde
 
 gov       = stellar_object.government_code.present? ? governments_by_code[stellar_object.government_code] : nil
 law_index = render_context[:law_levels_by_code] || LawLevel.all.index_by(&:code)
-tl_code      = stellar_object.tech_level_code
-tl_main      = tl_code.present? ? tech_levels_by_code[tl_code] : nil
-tl_data      = stellar_object.data&.dig('tech_level') || {}
-tl_cap_codes = tl_data.values.grep(Integer).uniq
-tl_index     = tech_levels_by_code
 
 sp_code = stellar_object.starport_code.presence || 'X'
 sp      = StellarObjectsHelper::STARPORT_DATA[sp_code] || StellarObjectsHelper::STARPORT_DATA['X']
@@ -170,7 +165,7 @@ json.population do
     traits = StellarObjectsHelper::CULTURE_TRAIT_DATA.filter_map do |t|
       val = stellar_object.send(t[:getter])
       next unless val.present?
-      { label: t[:label], code: t[:code], value: val, low_label: t[:low_label], high_label: t[:high_label], min: t[:min], max: t[:max], dm: CultureTraitDm.magnitude(val) }
+      CultureTraitDm.detail(t, val)
     end
     if traits.any?
       json.culture do
@@ -221,155 +216,19 @@ json.population do
 end
 
 json.government do
-  json.label 'Government'
-  json.code  stellar_object.government_code
-  if gov
-    json.type        gov.government_type
-    json.description gov.description
-  end
-  judicial    = stellar_object.government_judicial
-  executive   = stellar_object.government_executive
-  legislative = stellar_object.government_legislative
-  if judicial || executive || legislative
-    json.structure do
-      json.label 'Structure'
-      if judicial
-        json.judicial do
-          json.label       'Judicial'
-          json.code        judicial
-          json.description StellarObjectsHelper::GOVERNMENT_STRUCTURE_DESCRIPTIONS[judicial]
-        end
-      end
-      if executive
-        json.executive do
-          json.label       'Executive'
-          json.code        executive
-          json.description StellarObjectsHelper::GOVERNMENT_STRUCTURE_DESCRIPTIONS[executive]
-        end
-      end
-      if legislative
-        json.legislative do
-          json.label       'Legislative'
-          json.code        legislative
-          json.description StellarObjectsHelper::GOVERNMENT_STRUCTURE_DESCRIPTIONS[legislative]
-        end
-      end
-    end
-  end
+  json.partial! 'stellar_objects/government_detail', stellar_object: stellar_object, gov: gov
   if stellar_object.balkanised?
-    json.partial! 'api/factions', stellar_object: stellar_object, governments_by_code: governments_by_code
-  end
-  authority      = stellar_object.government_authority
-  centralisation = stellar_object.government_centralisation
-  if authority || centralisation
-    json.characteristics do
-      json.label 'Characteristics'
-      if authority
-        json.authority do
-          json.label       'Authority'
-          json.code        authority
-          json.description StellarObjectsHelper::GOVERNMENT_AUTHORITY_DESCRIPTIONS[authority]
-        end
-      end
-      if centralisation
-        json.centralisation do
-          json.label       'Centralisation'
-          json.code        centralisation
-          json.description StellarObjectsHelper::GOVERNMENT_CENTRALISATION_DESCRIPTIONS[centralisation]
-        end
-      end
-    end
+    json.partial! 'api/factions', stellar_object: stellar_object, governments_by_code: governments_by_code,
+                                  law_index: law_index, tl_index: tech_levels_by_code
   end
 end
 
-ll_code = stellar_object.law_level_code
 json.law_level do
-  json.label 'Law Level'
-  json.code  ll_code
-  json.sub_classifications do
-    json.label 'Sub-Classifications'
-    [
-      ['weapons_and_armour', 'Weapons & Armour', :law_level_weapons_and_armour, :weapons],
-      ['criminal_law',       'Criminal Law',     :law_level_criminal_law,       :criminal_law],
-      ['economic_law',       'Economic Law',     :law_level_economic_law,       :economic_law],
-      ['private_law',        'Private Law',      :law_level_private_law,        :private_law],
-      ['personal_rights',    'Personal Rights',  :law_level_personal_rights,    :personal_law]
-    ].each do |json_key, label, accessor, law_col|
-      sub_code = stellar_object.send(accessor)
-      next unless sub_code
-      record = law_index[sub_code]
-      json.set! json_key do
-        json.label       label
-        json.code        sub_code
-        json.description record&.public_send(law_col)
-      end
-    end
-  end
-  json.characteristics do
-    json.label 'Characteristics'
-    unif = stellar_object.law_level_uniformity
-    if unif.present?
-      json.uniformity do
-        json.label       'Law Uniformity'
-        json.code        unif
-        json.description StellarObjectsHelper::LAW_UNIFORMITY_DESCRIPTIONS[unif]
-      end
-    end
-    jud = stellar_object.law_level_judicial_system
-    if jud.present?
-      json.judicial_system do
-        json.label       'Judicial System'
-        json.code        jud
-        json.description StellarObjectsHelper::LAW_JUDICIAL_SYSTEM_DESCRIPTIONS[jud]
-      end
-    end
-    unless stellar_object.law_level_death_penalty.nil?
-      json.death_penalty do
-        json.label 'Death Penalty'
-        json.value stellar_object.law_level_death_penalty
-      end
-    end
-    unless stellar_object.law_level_presumed_innocence.nil?
-      json.presumed_innocence do
-        json.label 'Presumed Innocence'
-        json.value stellar_object.law_level_presumed_innocence
-      end
-    end
-    unless stellar_object.law_level_econometric_infractions_administrative.nil?
-      json.econometric_infractions_administrative do
-        json.label 'Econometric Infractions Administrative'
-        json.value stellar_object.law_level_econometric_infractions_administrative
-      end
-    end
-  end
+  json.partial! 'stellar_objects/law_level_detail', stellar_object: stellar_object, law_index: law_index
 end
 
 json.tech_level do
-  json.label      'Tech Level'
-  json.code       tl_code
-  json.descriptor tl_main&.descriptor
-  {
-    'energy'            => 'Energy',
-    'electronics'       => 'Electronics',
-    'manufacturing'     => 'Manufacturing',
-    'medical'           => 'Medical',
-    'environmental'     => 'Environmental',
-    'land'              => 'Land Transport',
-    'sea'               => 'Water Transport',
-    'air'               => 'Air Transport',
-    'space'             => 'Space Transport',
-    'personal_military' => 'Personal Military',
-    'heavy_military'    => 'Heavy Military'
-  }.each do |key, label|
-    cap_code = tl_data[key]
-    next unless cap_code
-    rec = tl_index[cap_code]
-    json.set! key do
-      json.label       label
-      json.code        cap_code
-      json.description rec&.public_send(key)
-    end
-  end
+  json.partial! 'stellar_objects/tech_level_detail', stellar_object: stellar_object, tl_index: tech_levels_by_code
 end
 
 econ = stellar_object.data&.dig('economics')

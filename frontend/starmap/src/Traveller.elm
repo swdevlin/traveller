@@ -62,6 +62,7 @@ import Traveller.AnalysisDetail
         )
 import Traveller.Atmosphere exposing (atmosphereDescription, atmosphereDescriptionEx, atmosphereHazardDescription)
 import Traveller.City exposing (CitiesPage, citiesPageDecoder)
+import Traveller.Nation exposing (NationsPage, nationsPageDecoder)
 import Traveller.CommerceForm as CommerceForm
 import Traveller.TradeSynergy as TradeSynergy
 import Traveller.TradeSynergyPanel as TradeSynergyPanel
@@ -1040,6 +1041,7 @@ type alias ModelData =
     , planetoidsPage : RemoteData Http.Error PlanetoidsPage
     , planetoidsSignificantOnly : Bool
     , citiesPage : RemoteData Http.Error CitiesPage
+    , nationsPage : RemoteData Http.Error NationsPage
     , starMapModalSize : { width : Float, height : Float }
     , starMapResizeDrag : Maybe { startX : Float, startY : Float, startWidth : Float, startHeight : Float }
     , selectedRogueObjects : Maybe (List RogueObjectDetail)
@@ -1161,6 +1163,8 @@ type Msg
     | SetMoonsPage Int
     | FetchedCities (Result Http.Error CitiesPage)
     | SetCitiesPage Int
+    | FetchedNations (Result Http.Error NationsPage)
+    | SetNationsPage Int
     | ToggleMoonsSignificantOnly
     | FetchedPlanetoids (Result Http.Error PlanetoidsPage)
     | SetPlanetoidsPage Int
@@ -1838,6 +1842,7 @@ init viewport settings key hostConfig referee =
             , planetoidsPage = RemoteData.NotAsked
             , planetoidsSignificantOnly = False
             , citiesPage = RemoteData.NotAsked
+            , nationsPage = RemoteData.NotAsked
             , starMapModalSize = { width = 760, height = 560 }
             , starMapResizeDrag = Nothing
             , selectedRogueObjects = Nothing
@@ -7389,6 +7394,9 @@ view ( time, model ) =
                                     { page = model.citiesPage
                                     , onSetPage = SetCitiesPage
                                     }
+                                    { page = model.nationsPage
+                                    , onSetPage = SetNationsPage
+                                    }
                                     (1000 + index * 10)
                                     { width = model.starMapModalSize.width
                                     , height = model.starMapModalSize.height
@@ -8025,6 +8033,31 @@ sendCitiesRequest hostConfig stellarObjectId page =
         , url = url
         , body = Http.emptyBody
         , expect = Http.expectJson FetchedCities citiesPageDecoder
+        , timeout = Just 5000
+        , tracker = Nothing
+        }
+
+
+{-| A page of the nations of one faction of a world, named by its designation, such as "II".
+-}
+sendNationsRequest : HostConfig -> Int -> String -> Int -> Cmd Msg
+sendNationsRequest hostConfig stellarObjectId designation page =
+    let
+        ( urlHostRoot, urlHostPath ) =
+            hostConfig
+
+        url =
+            Url.Builder.crossOrigin
+                urlHostRoot
+                (urlHostPath ++ [ "stellar_objects", String.fromInt stellarObjectId, "factions", designation, "nations" ])
+                [ Url.Builder.int "page" page ]
+    in
+    Http.request
+        { method = "GET"
+        , headers = []
+        , url = url
+        , body = Http.emptyBody
+        , expect = Http.expectJson FetchedNations nationsPageDecoder
         , timeout = Just 5000
         , tracker = Nothing
         }
@@ -10915,7 +10948,7 @@ update msg ( time, model ) =
                                         , legislative = govStructure |> Maybe.andThen .legislative |> fmtCodeAndDesc
                                         , authority = govChars |> Maybe.andThen .authority |> fmtCodeAndDesc
                                         , centralisation = govChars |> Maybe.andThen .centralisation |> fmtCodeAndDesc
-                                        , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map Factions.describe
+                                        , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map (Factions.describe (pdata.population |> Maybe.andThen .concentrationRating))
                                         , relationships = governmentDetail |> Maybe.andThen .relationships |> Maybe.withDefault [] |> List.map Factions.describeRelationship
                                         }
                                     , lawSubClassifications =
@@ -11287,7 +11320,7 @@ update msg ( time, model ) =
                                 , legislative = govStructure |> Maybe.andThen .legislative |> fmtCodeAndDesc
                                 , authority = govChars |> Maybe.andThen .authority |> fmtCodeAndDesc
                                 , centralisation = govChars |> Maybe.andThen .centralisation |> fmtCodeAndDesc
-                                , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map Factions.describe
+                                , factions = governmentDetail |> Maybe.andThen .factions |> Maybe.withDefault [] |> List.map (Factions.describe (pdata.population |> Maybe.andThen .concentrationRating))
                                 , relationships = governmentDetail |> Maybe.andThen .relationships |> Maybe.withDefault [] |> List.map Factions.describeRelationship
                                 }
                             , lawSubClassifications =
@@ -11464,6 +11497,23 @@ update msg ( time, model ) =
                         , Cmd.none
                         )
 
+            else if Factions.nationsTab tab /= Nothing then
+                case ( currentCitiesParentId model, Factions.nationsTab tab ) of
+                    ( Just stellarObjectId, Just designation ) ->
+                        ( withTime
+                            { model
+                                | analysisTab = tab
+                                , nationsPage = RemoteData.Loading
+                                , timeOpened = time
+                            }
+                        , sendNationsRequest model.hostConfig stellarObjectId designation 1
+                        )
+
+                    _ ->
+                        ( withTime { model | analysisTab = tab, timeOpened = time }
+                        , Cmd.none
+                        )
+
             else
                 ( withTime { model | analysisTab = tab, timeOpened = time }
                 , Cmd.none
@@ -11540,6 +11590,22 @@ update msg ( time, model ) =
                     )
 
                 Nothing ->
+                    ( withTime model, Cmd.none )
+
+        FetchedNations result ->
+            -- each page types out afresh, from when it arrives
+            ( withTime { model | nationsPage = RemoteData.fromResult result, timeOpened = time }
+            , Cmd.none
+            )
+
+        SetNationsPage page ->
+            case ( currentCitiesParentId model, Factions.nationsTab model.analysisTab ) of
+                ( Just stellarObjectId, Just designation ) ->
+                    ( withTime { model | nationsPage = RemoteData.Loading }
+                    , sendNationsRequest model.hostConfig stellarObjectId designation page
+                    )
+
+                _ ->
                     ( withTime model, Cmd.none )
 
         StarMapResizeStart { startX, startY } ->

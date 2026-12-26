@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
-# The factions, nations and relationships of a world, loaded in two queries however many there are. A world can have
+# The factions, nations and relationships of a world, loaded in two queries however many there are,
+# and the cities in a third if they are asked for. A world can have
 # hundreds of nations, so anything listing factions goes through this instead of asking each faction for its own.
 class BalkanisedWorld
   LISTED_NATIONS = 10
+  LISTED_CITIES = 10
 
   attr_reader :blocs, :relationships
 
@@ -23,7 +25,20 @@ class BalkanisedWorld
 
   def largest_nations_of(bloc) = nations_of(bloc).first(LISTED_NATIONS)
 
+  # The major cities in the nations of a faction, largest first.
+  def cities_of(bloc)
+    @cities_by_bloc ||= load_cities
+    @cities_by_bloc.fetch(bloc.id, [])
+  end
+
   private
+
+  def load_cities
+    by_id = @factions.index_by(&:id)
+    @world.cities.where.not(faction_id: nil).order(population: :desc, id: :asc).to_a
+          .each { |city| city.association(:faction).target = by_id[city.faction_id] }
+          .group_by { |city| city.faction.parent_id }
+  end
 
   def load_factions
     @factions = @world.factions.in_order.to_a

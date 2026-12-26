@@ -88,6 +88,8 @@ Rails.application.routes.draw do
       get 'stellar_objects/:id/moons', to: 'stellar_objects#moons', as: :stellar_object_moons, defaults: { format: :json }
       get 'stellar_objects/:id/planetoids', to: 'stellar_objects#planetoids', as: :stellar_object_planetoids, defaults: { format: :json }
       get 'stellar_objects/:id/cities', to: 'stellar_objects#cities', as: :stellar_object_cities, defaults: { format: :json }
+      get 'stellar_objects/:id/factions/:designation/nations', to: 'stellar_objects#nations',
+                                                                as: :stellar_object_faction_nations, defaults: { format: :json }
       get 'stars/:id/orbit_map', to: 'star_orbit_maps#show', as: :star_orbit_map, defaults: { format: :svg }
       get 'map', to: 'map#show'
       get 'jump_route_links', to: 'jump_route_links#index', defaults: { format: :json }

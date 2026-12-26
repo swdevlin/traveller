@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class Api::StellarObjectsControllerTest < ActionDispatch::IntegrationTest
+  include BalkanisedWorldHelper
+
   setup do
     self.default_url_options = { campaign_slug: campaigns(:one).slug }
     @gas_giant = stellar_objects(:moons_test_gas_giant)
@@ -260,6 +262,56 @@ class Api::StellarObjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
 
     get api_stellar_object_cities_url(@gas_giant), as: :json
+
+    assert_response :not_found
+  end
+
+  test 'referee sees the nations of a faction, largest first, a page at a time' do
+    sign_in_as users(:one)
+    world = import_factions(balkanise, nations_in_first: 12)
+
+    get api_stellar_object_faction_nations_url(world, designation: 'I'), as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal [12, 1, 2], body.values_at('count', 'page', 'pages')
+    assert_equal 10, body['nations'].size
+    assert_equal 'I.I', body['nations'].first['designation']
+    assert_equal 9, body['nations'].first['tech_level']
+    assert_equal false, body['nations'].first['hosts_starport']
+
+    get api_stellar_object_faction_nations_url(world, designation: 'I', page: 2), as: :json
+
+    assert_equal 2, response.parsed_body['nations'].size
+  end
+
+  test 'nations name the national capital and the starport host' do
+    sign_in_as users(:one)
+    world = import_factions(balkanise)
+    city = world.cities.create!(name: 'Port Royal', population: 10_000)
+    nation = bloc(world, 2).nations.first
+    city.update!(faction: nation, capital_designation: FactionImporter::NATIONAL_CAPITAL)
+
+    get api_stellar_object_faction_nations_url(world, designation: 'II'), as: :json
+
+    row = response.parsed_body['nations'].sole
+    assert_equal 'Port Royal', row['capital']
+    assert_equal true, row['hosts_starport']
+  end
+
+  test 'returns 404 for nations of a faction the world does not have' do
+    sign_in_as users(:one)
+    world = import_factions(balkanise)
+
+    get api_stellar_object_faction_nations_url(world, designation: 'IX'), as: :json
+
+    assert_response :not_found
+  end
+
+  test 'returns 404 for nations on a stellar object without factions' do
+    sign_in_as users(:one)
+
+    get api_stellar_object_faction_nations_url(@gas_giant, designation: 'I'), as: :json
 
     assert_response :not_found
   end

@@ -48,28 +48,53 @@ type alias GovernmentDetailData =
     }
 
 
-{-| A faction of a balkanised world. `nations` are only its largest: `nationCount` is how many it has.
+{-| A faction of a balkanised world, with the same detail as a world has. `nations` and `cities` are only its
+largest: the counts are of them all.
 -}
 type alias FactionData =
-    { displayName : String
+    { designation : String
+    , displayName : String
     , profile : String
-    , government : FactionGovernment
-    , lawLevel : Maybe FactionCode
-    , techLevel : Maybe FactionCode
-    , population : Int
-    , populationShare : Maybe Float
+    , strength : Maybe String
     , hostsStarport : Bool
+    , population : FactionPopulation
+    , cultureTrait : List CultureTrait
+    , governmentCode : Maybe Int
+    , government : FactionGovernment
+    , lawLevelCode : Maybe Int
+    , lawLevel : LawLevelDetailData
+    , techLevelCode : Maybe Int
+    , lowCommonTechLevel : Maybe Int
+    , techLevel : TechLevelDetailData
     , nationCount : Int
     , nations : List FactionNation
+    , records : Records
+    }
+
+
+type alias FactionPopulation =
+    { code : Int
+    , count : Int
+    , share : Maybe Float
+    , majorCities : Int
+    , majorCityPopulation : Int
+    , cities : List FactionCity
+    }
+
+
+type alias FactionCity =
+    { name : String
+    , nation : String
+    , population : Int
     }
 
 
 type alias FactionGovernment =
-    { type_ : Maybe String }
-
-
-type alias FactionCode =
-    { code : Maybe Int }
+    { type_ : Maybe String
+    , description : Maybe String
+    , structure : Maybe GovernmentStructure
+    , characteristics : Maybe GovernmentCharacteristics
+    }
 
 
 type alias FactionNation =
@@ -759,19 +784,61 @@ decodeGovernmentDetail =
     Codec.decoder codecGovernmentDetail
 
 
+{-| Only ever decoded. The codes sit beside the detail they belong to, in the layout the world itself has.
+-}
 codecFaction : Codec FactionData
 codecFaction =
-    Codec.object FactionData
-        |> Codec.field "display_name" .displayName Codec.string
-        |> Codec.field "profile" .profile Codec.string
-        |> Codec.field "government" .government codecFactionGovernment
-        |> Codec.optionalNullableField "law_level" .lawLevel codecFactionCode
-        |> Codec.optionalNullableField "tech_level" .techLevel codecFactionCode
+    let
+        required path decoder =
+            JsDecode.map2 (|>) (JsDecode.at path decoder)
+
+        optional path decoder =
+            JsDecode.map2 (|>) (JsDecode.maybe (JsDecode.at path decoder))
+    in
+    Codec.build (\_ -> JsEncode.null)
+        (JsDecode.succeed FactionData
+            |> required [ "designation" ] JsDecode.string
+            |> required [ "display_name" ] JsDecode.string
+            |> required [ "profile" ] JsDecode.string
+            |> optional [ "strength", "description" ] JsDecode.string
+            |> required [ "hosts_starport" ] JsDecode.bool
+            |> required [ "population" ] (Codec.decoder codecFactionPopulation)
+            |> required [ "culture", "traits" ] (JsDecode.list Population.decodeCultureTrait)
+            |> optional [ "government", "code" ] JsDecode.int
+            |> required [ "government" ] (Codec.decoder codecFactionGovernment)
+            |> optional [ "law_level", "code" ] JsDecode.int
+            |> required [ "law_level" ] (Codec.decoder codecLawLevelDetail)
+            |> optional [ "tech_level", "code" ] JsDecode.int
+            |> optional [ "low_common_tech_level" ] JsDecode.int
+            |> required [ "tech_level" ] (Codec.decoder codecTechLevelDetail)
+            |> required [ "nation_count" ] JsDecode.int
+            |> required [ "nations" ] (JsDecode.list (Codec.decoder codecFactionNation))
+            |> required []
+                (JsDecode.map2 Records.fromHtml
+                    (JsDecode.maybe (JsDecode.field "survey_records_html" JsDecode.string))
+                    (JsDecode.maybe (JsDecode.field "classified_records_html" JsDecode.string))
+                )
+        )
+
+
+codecFactionPopulation : Codec FactionPopulation
+codecFactionPopulation =
+    Codec.object FactionPopulation
+        |> Codec.field "code" .code Codec.int
+        |> Codec.field "count" .count Codec.int
+        |> Codec.optionalNullableField "share" .share Codec.float
+        |> Codec.field "major_cities" .majorCities Codec.int
+        |> Codec.field "major_city_population" .majorCityPopulation Codec.int
+        |> Codec.field "cities" .cities (Codec.list codecFactionCity)
+        |> Codec.buildObject
+
+
+codecFactionCity : Codec FactionCity
+codecFactionCity =
+    Codec.object FactionCity
+        |> Codec.field "name" .name Codec.string
+        |> Codec.field "nation" .nation Codec.string
         |> Codec.field "population" .population Codec.int
-        |> Codec.optionalNullableField "population_share" .populationShare Codec.float
-        |> Codec.field "hosts_starport" .hostsStarport Codec.bool
-        |> Codec.field "nation_count" .nationCount Codec.int
-        |> Codec.field "nations" .nations (Codec.list codecFactionNation)
         |> Codec.buildObject
 
 
@@ -779,13 +846,9 @@ codecFactionGovernment : Codec FactionGovernment
 codecFactionGovernment =
     Codec.object FactionGovernment
         |> Codec.optionalNullableField "type" .type_ Codec.string
-        |> Codec.buildObject
-
-
-codecFactionCode : Codec FactionCode
-codecFactionCode =
-    Codec.object FactionCode
-        |> Codec.optionalNullableField "code" .code Codec.int
+        |> Codec.optionalNullableField "description" .description Codec.string
+        |> Codec.optionalField "structure" .structure codecGovernmentStructure
+        |> Codec.optionalField "characteristics" .characteristics codecGovernmentCharacteristics
         |> Codec.buildObject
 
 
