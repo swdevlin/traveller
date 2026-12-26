@@ -1,4 +1,4 @@
 <%= modal(title: @faction.nation? ? "New Nation in #{@faction.parent.display_name}" : 'New Faction', padding: true, advance: false, overlay: false) do %>
   <%= render 'factions/form', faction: @faction, url: stellar_object_factions_path(@stellar_object, parent_id: @faction.parent_id),
-             submit_label: @faction.nation? ? 'Create nation' : 'Create faction' %>
+             submit_label: 'Commit core' %>
 <% end %>
