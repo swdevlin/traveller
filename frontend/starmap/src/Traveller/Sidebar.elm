@@ -269,6 +269,7 @@ type alias SidebarMsgs msg =
     , setSurveyIndex : Int -> msg
     , setParsecSurveyIndex : Int -> msg
     , openSophont : Sophont -> msg
+    , openJournal : Int -> msg
     }
 
 
@@ -729,7 +730,7 @@ viewMainWorldTags isReferee profile =
 viewSystemDetailsSidebar :
     SidebarMsgs msg
     -> StarSystemDetail
-    -> { isReferee : Bool, mDrive : Maybe Int, showTravelTable : Bool }
+    -> { isReferee : Bool, mDrive : Maybe Int, showTravelTable : Bool, journalState : Maybe String }
     -> Html msg
 viewSystemDetailsSidebar msgs starSystemDetail opts =
     let
@@ -737,6 +738,14 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
         stellarObjectMsgs =
             { onViewDetail = msgs.viewDetail
             }
+
+        journalButton icon label =
+            viewSidebarButton
+                { active = False
+                , icon = icon
+                , label = label
+                , onClick = msgs.openJournal starSystemDetail.id
+                }
     in
     column [ width fill, spacing 6 ]
         [ viewSurveyControls msgs opts.isReferee starSystemDetail
@@ -784,6 +793,15 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
                 , label = "Travel Times"
                 , onClick = msgs.toggleTravelTable
                 }
+            , case opts.journalState of
+                Just "journal" ->
+                    journalButton "fa-solid fa-book-open" "Journal"
+
+                Just "import" ->
+                    journalButton "fa-solid fa-satellite-dish" "Import"
+
+                _ ->
+                    none
             ]
         ]
 
@@ -809,11 +827,12 @@ viewSidebarColumn :
             , allSectorsMapUrl : Maybe String
             , mDrive : Maybe Int
             , showTravelTable : Bool
+            , journalState : Maybe String
             , rogueContent : Maybe (Html msg)
             , selectedParsecSurvey : Maybe { parsecId : Int, surveyIndex : Int }
         }
     -> Html msg
-viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, selectedSystem, isReferee, allSectorsMapUrl, mDrive, showTravelTable, rogueContent, selectedParsecSurvey } =
+viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, selectedSystem, isReferee, allSectorsMapUrl, mDrive, showTravelTable, journalState, rogueContent, selectedParsecSurvey } =
     column [ width fill, spacing 4, centerX, height fill, HtmlAttrs.style "position" "relative" ]
         [ el
             [ HtmlAttrs.style "position" "absolute"
@@ -997,6 +1016,7 @@ viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, select
                         { isReferee = isReferee
                         , mDrive = mDrive
                         , showTravelTable = showTravelTable
+                        , journalState = journalState
                         }
 
                 Nothing ->

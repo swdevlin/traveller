@@ -55,7 +55,9 @@ class RulebookSearchController < ApplicationController
       ahoy.track SEARCHED_EVENT,
                  campaign_id: Current.campaign.id,
                  result_count: @groups.sum(&:total_matches),
-                 source: authenticated_by_token? ? 'api' : 'web'
+                 source: authenticated_by_token? ? 'api' : 'web',
+                 referee: referee?,
+                 **foundry_properties
     end
   end
 

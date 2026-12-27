@@ -50,7 +50,7 @@ import Svg.Keyed
 import Svg.Lazy
 import Task
 import Time
-import Traveller.AnalysisDetail
+import Traveller.AnalysisDetail as AnalysisDetail
     exposing
         ( AnalyisDetailGasGiantData
         , AnalyisDetailPlanetoidBeltData
@@ -117,6 +117,7 @@ import Traveller.StarSystemDetail as StarSystemDetail exposing (StarSystemDetail
 import Traveller.StarSystemStars exposing (FallibleStarSystem, StarSystem, StarType, StarTypeData, StrategicData, fallibleStarSystemDecoder, getStarTypeData, isBrownDwarfType)
 import Traveller.StarColour exposing (starColourRGB)
 import Traveller.Sophont as Sophont exposing (Sophont)
+import Traveller.HostView as HostView exposing (HostView)
 import Traveller.StarOrbitMap as StarOrbitMap
 import Traveller.Starport as Starport
 import Traveller.StellarObject exposing (GasGiantData, InnerStarData, MoonsPage, PlanetoidBeltData, PlanetoidData, PlanetoidsPage, SharedPData, StarData(..), StellarObject(..), getInnerStarData, getProfileString, getStarData, decodeStellarObject, getStellarOrbit, isBrownDwarf, moonsPageDecoder, planetoidsPageDecoder)
@@ -1043,6 +1044,12 @@ type alias ModelData =
     , citiesPage : RemoteData Http.Error CitiesPage
     , nationsPage : RemoteData Http.Error NationsPage
     , starMapModalSize : { width : Float, height : Float }
+    , embed : Bool -- in another site's page, which has the setting for the theme
+    , opensHostViews : Bool -- the embedding site shows stars and objects in windows of its own, instead of the modals
+    , hostSearches : Bool -- the embedding site searches the rulebooks, for a referee whose API key it has
+    , hostJournalState : Maybe { systemId : Int, state : String } -- what the embedding site can do for the journal of a system
+    , hostView : Maybe HostView -- set in such a window: the only thing to show
+    , hostViewFailed : Bool
     , starMapResizeDrag : Maybe { startX : Float, startY : Float, startWidth : Float, startHeight : Float }
     , selectedRogueObjects : Maybe (List RogueObjectDetail)
     , selectedParsecSurvey : Maybe { parsecId : Int, surveyIndex : Int }
@@ -1127,6 +1134,9 @@ type Msg
     | GotHexMapViewport (Result Browser.Dom.Error Browser.Dom.Viewport)
     | GotResize Int Int
     | ToggleTravelTable
+    | OpenHostJournal Int
+    | GotHostJournalState { systemId : Int, state : String }
+    | GotHostTheme String
     | SetTravelTableMDrive Int
     | SetTravelTableTransmit Bool
     | OpenShipTraffic
@@ -1334,7 +1344,15 @@ subscriptions : Time.Posix -> ModelData -> Sub Msg
 subscriptions time model =
     Sub.batch
         [ Browser.Events.onResize GotResize
-        , Browser.Events.onKeyDown (keyDecoder model)
+        , hostJournalState GotHostJournalState
+        , hostTheme GotHostTheme
+        , hostSearchResults (RulebookSearch.hostResults >> RulebookSearchMsg)
+        , if model.hostView /= Nothing && List.isEmpty model.objectToBeAnalyzed then
+            -- No map here for the keys to move.
+            Sub.none
+
+          else
+            Browser.Events.onKeyDown (keyDecoder model)
         , Time.every ((1 / 30) * 1000) Tick
         , if model.showThemeMenu then
             Browser.Events.onClick themeMenuOutsideClickDecoder
@@ -1513,6 +1531,10 @@ type alias Flags =
     , hiddenJumpRouteIds : JsDecode.Value
     , sectorCapitalColour : Maybe String
     , subsectorCapitalColour : Maybe String
+    , embed : Bool
+    , opensHostViews : Bool
+    , hostSearches : Bool
+    , hostView : Maybe HostView
     }
 
 
@@ -1802,7 +1824,7 @@ init viewport settings key hostConfig referee =
             , dragMode = NoDragging
             , hoveringHex = Nothing
             , hoveringHexAnchor = Nothing
-            , selectedHex = Nothing
+            , selectedHex = settings.hostView |> Maybe.map (\{ x, y } -> HexAddress x y)
             , selectedSystem = Nothing
             , sidebarHoverText = Nothing
             , viewport =
@@ -1844,6 +1866,12 @@ init viewport settings key hostConfig referee =
             , citiesPage = RemoteData.NotAsked
             , nationsPage = RemoteData.NotAsked
             , starMapModalSize = { width = 760, height = 560 }
+            , embed = settings.embed
+            , opensHostViews = settings.opensHostViews
+            , hostSearches = settings.hostSearches
+            , hostJournalState = Nothing
+            , hostView = settings.hostView
+            , hostViewFailed = False
             , starMapResizeDrag = Nothing
             , selectedRogueObjects = Nothing
             , selectedParsecSurvey = Nothing
@@ -1902,24 +1930,36 @@ init viewport settings key hostConfig referee =
     ( ( Time.millisToPosix 0
       , model
       )
-    , Cmd.batch
-        [ initFetchCmds
-        , sendSectorRequest secReqEntry model.hostConfig
-        , sendRouteRequest routeReqEntry model.hostConfig
-        , sendTravelZonesRequest model.hostConfig
-        , sendJumpRouteLayersRequest model.hostConfig
-        , if referee then
-            sendSurveyOverlaysRequest model.hostConfig
+    , case settings.hostView of
+        Just hostView ->
+            if hostView.view == "reference" then
+                Cmd.batch
+                    [ nameHostView "Reference"
+                    , Task.attempt (\_ -> NoOpMsg) (Browser.Dom.focus RulebookSearch.inputId)
+                    ]
 
-          else
-            Cmd.none
-        , case settings.centerOn of
-            Just _ ->
-                saveMapCoords hexRect.upperLeftHex
+            else
+                fetchParsecLookupRequest hostConfig (toSectorAddress (HexAddress hostView.x hostView.y))
 
-            Nothing ->
-                Cmd.none
-        ]
+        Nothing ->
+            Cmd.batch
+                [ initFetchCmds
+                , sendSectorRequest secReqEntry model.hostConfig
+                , sendRouteRequest routeReqEntry model.hostConfig
+                , sendTravelZonesRequest model.hostConfig
+                , sendJumpRouteLayersRequest model.hostConfig
+                , if referee then
+                    sendSurveyOverlaysRequest model.hostConfig
+        
+                  else
+                    Cmd.none
+                , case settings.centerOn of
+                    Just _ ->
+                        saveMapCoords hexRect.upperLeftHex
+        
+                    Nothing ->
+                        Cmd.none
+                ]
     )
 
 
@@ -5600,24 +5640,28 @@ viewStatusRowHtml model =
                 []
 
         themeSwatchIcon =
-            [ Html.div [ HtmlAttrs.style "position" "relative" ]
-                [ Html.span
-                    [ HtmlAttrs.id "starmap-theme-toggle"
-                    , HtmlAttrs.class "starmap-navbar-icon"
-                    , HtmlAttrs.style "cursor" "pointer"
-                    , HtmlAttrs.style "display" "inline-flex"
-                    , HtmlAttrs.style "align-items" "center"
-                    , HtmlAttrs.title "Change theme"
-                    , Html.Events.onClick ToggleThemeMenu
-                    ]
-                    [ faIcon "fa-regular fa-swatchbook" 16 ]
-                , if model.showThemeMenu then
-                    viewThemeMenuHtml model.themeOptions model.theme
+            if model.embed then
+                []
 
-                  else
-                    Html.text ""
+            else
+                [ Html.div [ HtmlAttrs.style "position" "relative" ]
+                    [ Html.span
+                        [ HtmlAttrs.id "starmap-theme-toggle"
+                        , HtmlAttrs.class "starmap-navbar-icon"
+                        , HtmlAttrs.style "cursor" "pointer"
+                        , HtmlAttrs.style "display" "inline-flex"
+                        , HtmlAttrs.style "align-items" "center"
+                        , HtmlAttrs.title "Change theme"
+                        , Html.Events.onClick ToggleThemeMenu
+                        ]
+                        [ faIcon "fa-regular fa-swatchbook" 16 ]
+                    , if model.showThemeMenu then
+                        viewThemeMenuHtml model.themeOptions model.theme
+
+                      else
+                        Html.text ""
+                    ]
                 ]
-            ]
 
         highlightRulesIcon =
             if model.viewMode == HexMap then
@@ -7259,6 +7303,123 @@ viewRogueContent objects =
 
 view : Model -> Element.Element Msg
 view ( time, model ) =
+    case ( Maybe.map .view model.hostView, model.selectedSystem ) of
+        ( Just "travel", Just starSystemDetail ) ->
+            TravelTable.viewWindow travelTableMsgs model.travelTableMDrive model.travelTableTransmit starSystemDetail
+
+        ( Just "reference", _ ) ->
+            Element.html (Html.map RulebookSearchMsg (RulebookSearch.viewWindow model.rulebookSearch))
+
+        ( Just _, _ ) ->
+            Element.html (viewHostView ( time, model ))
+
+        ( Nothing, _ ) ->
+            viewStarmap ( time, model )
+
+
+travelTableMsgs : TravelTable.Msgs Msg
+travelTableMsgs =
+    { setMDrive = SetTravelTableMDrive
+    , setTransmit = SetTravelTableTransmit
+    , close = ToggleTravelTable
+    , noOp = NoOpMsg
+    }
+
+
+{-| One star or object filling the page, for a window of the site that embeds the starmap.
+-}
+viewHostView : Model -> Html Msg
+viewHostView ( time, model ) =
+    let
+        status message =
+            Html.div [ HtmlAttrs.class "host-view-status", HtmlAttrs.attribute "role" "status" ] [ Html.text message ]
+    in
+    Html.div [ HtmlAttrs.class "host-view" ]
+        ((if model.hostViewFailed then
+            [ status "This could not be loaded." ]
+
+          else if List.isEmpty model.objectToBeAnalyzed then
+            [ status "Acquiring signal..." ]
+
+          else
+            viewObjectAnalysisLayers ( time, model )
+         )
+            ++ (case model.viewedSophont of
+                    Just sophont ->
+                        [ Sophont.viewModal CloseSophont NoOpMsg sophont ]
+
+                    Nothing ->
+                        []
+               )
+        )
+
+
+{-| One layer per open object, oldest first (so each newer drill-down paints on top of, not instead of, whatever's
+beneath it — closing the top one reveals the previous one, still there).
+-}
+viewObjectAnalysisLayers : Model -> List (Html Msg)
+viewObjectAnalysisLayers ( time, model ) =
+    let
+        timeChars : Int
+        timeChars =
+            (Time.posixToMillis time - Time.posixToMillis model.timeOpened) // 12
+
+        -- On its own in a window, the orbit map fills it.
+        orbitMapSize =
+            if model.hostView == Nothing then
+                model.starMapModalSize
+
+            else
+                { width = model.viewport.viewport.viewport.width, height = model.viewport.viewport.viewport.height }
+    in
+    model.objectToBeAnalyzed
+        |> List.reverse
+        |> List.indexedMap
+            (\index entry ->
+                viewObjectAnalysisDetail OpenSophont
+                    timeChars
+                    CloseObjectAnalysis
+                    NoOpMsg
+                    model.analysisTab
+                    SetAnalysisTab
+                    model.isReferee
+                    ViewObjectAnalysisDetail
+                    { page = model.moonsPage
+                    , significantOnly = model.moonsSignificantOnly
+                    , onToggleSignificant = ToggleMoonsSignificantOnly
+                    , onSetPage = SetMoonsPage
+                    , onSelectMoon = ViewObjectById
+                    }
+                    { page = model.planetoidsPage
+                    , significantOnly = model.planetoidsSignificantOnly
+                    , onToggleSignificant = TogglePlanetoidsSignificantOnly
+                    , onSetPage = SetPlanetoidsPage
+                    , onSelectPlanetoid = ViewObjectById
+                    }
+                    { page = model.citiesPage
+                    , onSetPage = SetCitiesPage
+                    }
+                    { page = model.nationsPage
+                    , onSetPage = SetNationsPage
+                    }
+                    (1000 + index * 10)
+                    { width = orbitMapSize.width
+                    , height = orbitMapSize.height
+                    , onResizeStart = StarMapResizeStart
+                    }
+                    (case entry.stellarObject of
+                        GasGiant body -> Just body.id
+                        TerrestrialPlanet body -> Just body.id
+                        Planetoid body -> Just body.id
+                        PlanetoidBelt body -> Just body.id
+                        _ -> Nothing
+                    )
+                    entry.data
+            )
+
+
+viewStarmap : Model -> Element.Element Msg
+viewStarmap ( time, model ) =
     let
         sidebarMsgs : SidebarMsgs Msg
         sidebarMsgs =
@@ -7272,6 +7433,7 @@ view ( time, model ) =
             , setSurveyIndex = SetSurveyIndex
             , setParsecSurveyIndex = SetParsecSurveyIndex
             , openSophont = OpenSophont
+            , openJournal = OpenHostJournal
             }
 
         starSystemStatus =
@@ -7311,16 +7473,19 @@ view ( time, model ) =
             , allSectorsMapUrl = model.allSectorsMapUrl
             , mDrive = model.ship |> Maybe.andThen .mDrive
             , showTravelTable = model.showTravelTable
+            , journalState =
+                case ( model.hostJournalState, model.selectedSystem ) of
+                    ( Just { systemId, state }, Just starSystemDetail ) ->
+                        if systemId == starSystemDetail.id then
+                            Just state
+
+                        else
+                            Nothing
+
+                    _ ->
+                        Nothing
             , rogueContent = model.selectedRogueObjects |> Maybe.map viewRogueContent
             , selectedParsecSurvey = model.selectedParsecSurvey
-            }
-
-        travelTableMsgs : TravelTable.Msgs Msg
-        travelTableMsgs =
-            { setMDrive = SetTravelTableMDrive
-            , setTransmit = SetTravelTableTransmit
-            , close = ToggleTravelTable
-            , noOp = NoOpMsg
             }
 
         shipTrafficMsgs : ShipTraffic.Msgs Msg
@@ -7356,62 +7521,9 @@ view ( time, model ) =
                 FullJourney ->
                     viewFullJourney model.allSectorsMapUrl model.journeyModel model.viewport.viewport
 
-        timeChars : Int
-        timeChars =
-            (Time.posixToMillis time - Time.posixToMillis model.timeOpened) // 12
-
-        -- One `inFront` layer per open object, oldest first (so each newer
-        -- drill-down paints on top of, not instead of, whatever's beneath
-        -- it — closing the top one reveals the previous one, still there).
         objectAnalysisLayers : List (Element.Attribute Msg)
         objectAnalysisLayers =
-            model.objectToBeAnalyzed
-                |> List.reverse
-                |> List.indexedMap
-                    (\index entry ->
-                        Element.inFront <|
-                            Element.html
-                                (viewObjectAnalysisDetail OpenSophont
-                                    timeChars
-                                    CloseObjectAnalysis
-                                    NoOpMsg
-                                    model.analysisTab
-                                    SetAnalysisTab
-                                    model.isReferee
-                                    ViewObjectAnalysisDetail
-                                    { page = model.moonsPage
-                                    , significantOnly = model.moonsSignificantOnly
-                                    , onToggleSignificant = ToggleMoonsSignificantOnly
-                                    , onSetPage = SetMoonsPage
-                                    , onSelectMoon = ViewObjectById
-                                    }
-                                    { page = model.planetoidsPage
-                                    , significantOnly = model.planetoidsSignificantOnly
-                                    , onToggleSignificant = TogglePlanetoidsSignificantOnly
-                                    , onSetPage = SetPlanetoidsPage
-                                    , onSelectPlanetoid = ViewObjectById
-                                    }
-                                    { page = model.citiesPage
-                                    , onSetPage = SetCitiesPage
-                                    }
-                                    { page = model.nationsPage
-                                    , onSetPage = SetNationsPage
-                                    }
-                                    (1000 + index * 10)
-                                    { width = model.starMapModalSize.width
-                                    , height = model.starMapModalSize.height
-                                    , onResizeStart = StarMapResizeStart
-                                    }
-                                    (case entry.stellarObject of
-                                        GasGiant body -> Just body.id
-                                        TerrestrialPlanet body -> Just body.id
-                                        Planetoid body -> Just body.id
-                                        PlanetoidBelt body -> Just body.id
-                                        _ -> Nothing
-                                    )
-                                    entry.data
-                                )
-                    )
+            List.map (Element.html >> Element.inFront) (viewObjectAnalysisLayers ( time, model ))
     in
     row
         ([ width fill
@@ -7882,6 +7994,82 @@ currentCitiesParentId model =
             )
 
 
+withTheme : String -> ModelData -> ModelData
+withTheme key model =
+    { model
+        | theme = key
+        , themeIsLight =
+            model.themeOptions
+                |> List.Extra.find (\option -> option.key == key)
+                |> Maybe.map .light
+                |> Maybe.withDefault model.themeIsLight
+    }
+
+
+{-| The hex to name when a star or object is opened in a window of the embedding site. Nothing if it opens as a modal here.
+-}
+hostViewHex : ModelData -> Maybe HexAddress
+hostViewHex model =
+    if model.opensHostViews then
+        model.selectedHex
+
+    else
+        Nothing
+
+
+{-| Open the one star or object this window is for, now that its star system has loaded.
+-}
+loadHostView : HostView -> StarSystemDetail -> Model -> ( Model, Cmd Msg )
+loadHostView hostView starSystemDetail ( time, model ) =
+    let
+        failed =
+            ( ( time, { model | hostViewFailed = True } ), Cmd.none )
+    in
+    if hostView.view == "star" then
+        case HostView.findStar hostView.ref starSystemDetail.primaryStar of
+            Just star ->
+                update (OpenObjectAnalysisDetail (Star star)) ( time, model )
+
+            Nothing ->
+                failed
+
+    else if hostView.view == "travel" then
+        ( ( time, model ), nameHostView (hostViewName model "Travel Times") )
+
+    else
+        case String.toInt hostView.ref of
+            Just objectId ->
+                ( ( time, model ), sendObjectRequest model.hostConfig objectId )
+
+            Nothing ->
+                failed
+
+
+{-| What a window shows, with its star system: every system has a star A. A system's name is only known once it is
+surveyed well enough, as in the sidebar.
+-}
+hostViewName : ModelData -> String -> String
+hostViewName model title =
+    let
+        knownName starSystemDetail =
+            if model.isReferee || starSystemDetail.surveyIndex >= 10 then
+                starSystemDetail.name
+
+            else
+                Nothing
+    in
+    case Maybe.andThen knownName model.selectedSystem of
+        Just systemName ->
+            if systemName == title then
+                title
+
+            else
+                systemName ++ " · " ++ title
+
+        Nothing ->
+            title
+
+
 sendStellarObjectRequest : HostConfig -> Int -> StellarObject -> Cmd Msg
 sendStellarObjectRequest hostConfig objectId summary =
     let
@@ -8225,6 +8413,44 @@ port navigateToUrlSameTab : String -> Cmd msg
 
 
 port setTheme : String -> Cmd msg
+
+
+{-| Ask the embedding site to show a star or object in a window of its own.
+-}
+port openHostView : HostView -> Cmd msg
+
+
+{-| Tell the embedding site which star system the sidebar shows. It answers with `hostJournalState`.
+-}
+port showSystemToHost : Int -> Cmd msg
+
+
+{-| Which button the sidebar has for that system: "journal", "import" or anything else for none.
+-}
+port hostJournalState : ({ systemId : Int, state : String } -> msg) -> Sub msg
+
+
+{-| Ask the embedding site to search the rulebooks. It answers with `hostSearchResults`.
+-}
+port searchByHost : String -> Cmd msg
+
+
+port hostSearchResults : (JsDecode.Value -> msg) -> Sub msg
+
+
+{-| The theme that the embedding site changed to.
+-}
+port hostTheme : (String -> msg) -> Sub msg
+
+
+{-| Ask the embedding site to open the journal of a star system, or to import it.
+-}
+port openHostJournal : Int -> Cmd msg
+
+
+{-| Tell the embedding site what its window shows.
+-}
+port nameHostView : String -> Cmd msg
 
 
 encodeJourneyState : Float -> ( Float, Float ) -> String
@@ -8949,7 +9175,10 @@ update msg ( time, model ) =
         FetchedParsecLookup (Ok response) ->
             case response.starSystem of
                 Nothing ->
-                    if model.pendingCtrlNavigation then
+                    if model.hostView /= Nothing then
+                        ( withTime { model | hostViewFailed = True }, Cmd.none )
+
+                    else if model.pendingCtrlNavigation then
                         ( withTime { model | pendingCtrlNavigation = False }, Cmd.none )
 
                     else
@@ -8990,19 +9219,28 @@ update msg ( time, model ) =
                                 { starSystemDetail
                                     | surveyIndex = si
                                 }
+
+                            newModel =
+                                { model | selectedSystem = Just updatedSS }
                         in
-                        ( withTime
-                            { model
-                                | selectedSystem = Just updatedSS
-                            }
-                        , Cmd.none
-                        )
+                        case model.hostView of
+                            Just hostView ->
+                                loadHostView hostView updatedSS ( time, newModel )
+
+                            Nothing ->
+                                ( withTime newModel
+                                , if model.opensHostViews then
+                                    showSystemToHost starSystemDetail.id
+
+                                  else
+                                    Cmd.none
+                                )
 
         FetchedParsecLookup (Err (Http.BadBody err)) ->
-            ( withTime { model | pendingCtrlNavigation = False, newStarSystemErrors = model.newStarSystemErrors ++ [ ( Http.BadBody err, "foo" ) ] }, Cmd.none )
+            ( withTime { model | pendingCtrlNavigation = False, newStarSystemErrors = model.newStarSystemErrors ++ [ ( Http.BadBody err, "foo" ) ], hostViewFailed = True }, Cmd.none )
 
         FetchedParsecLookup (Err err) ->
-            ( withTime { model | pendingCtrlNavigation = False }, Cmd.none )
+            ( withTime { model | pendingCtrlNavigation = False, hostViewFailed = True }, Cmd.none )
 
         SetKnown known ->
             case model.selectedSystem of
@@ -9137,8 +9375,12 @@ update msg ( time, model ) =
                     model.viewport
             in
             ( withTime { model | viewport = { oldViewport | viewport = viewport } }
-            , Browser.Dom.getViewportOf "hexmap"
-                |> Task.attempt GotHexMapViewport
+            , if model.hostView == Nothing then
+                Browser.Dom.getViewportOf "hexmap"
+                    |> Task.attempt GotHexMapViewport
+
+              else
+                Cmd.none
             )
 
         GotHexMapViewport hexmapOrErr ->
@@ -9176,8 +9418,12 @@ update msg ( time, model ) =
             , Cmd.batch
                 [ Browser.Dom.getViewport
                     |> Task.perform GotViewport
-                , Browser.Dom.getViewportOf "hexmap"
-                    |> Task.attempt GotHexMapViewport
+                , if model.hostView == Nothing then
+                    Browser.Dom.getViewportOf "hexmap"
+                        |> Task.attempt GotHexMapViewport
+
+                  else
+                    Cmd.none
                 ]
             )
 
@@ -9222,10 +9468,21 @@ update msg ( time, model ) =
             , fetchParsecLookupRequest model.hostConfig <| toSectorAddress hexAddress
             )
 
+        OpenHostJournal systemId ->
+            ( withTime model, openHostJournal systemId )
+
+        GotHostJournalState journalState ->
+            ( withTime { model | hostJournalState = Just journalState }, Cmd.none )
+
         ToggleTravelTable ->
-            ( withTime { model | showTravelTable = not model.showTravelTable }
-            , Cmd.none
-            )
+            case hostViewHex model of
+                Just hex ->
+                    ( withTime model, openHostView (HostView.travelTimes hex) )
+
+                Nothing ->
+                    ( withTime { model | showTravelTable = not model.showTravelTable }
+                    , Cmd.none
+                    )
 
         SetTravelTableMDrive n ->
             ( withTime { model | travelTableMDrive = n, travelTableTransmit = False }
@@ -9916,17 +10173,12 @@ update msg ( time, model ) =
             )
 
         SelectTheme key ->
-            let
-                newIsLight =
-                    model.themeOptions
-                        |> List.filter (\option -> option.key == key)
-                        |> List.head
-                        |> Maybe.map .light
-                        |> Maybe.withDefault model.themeIsLight
-            in
-            ( withTime { model | theme = key, themeIsLight = newIsLight, showThemeMenu = False }
+            ( withTime (withTheme key { model | showThemeMenu = False })
             , setTheme key
             )
+
+        GotHostTheme key ->
+            ( withTime (withTheme key model), Cmd.none )
 
         ToggleThemeMenu ->
             ( withTime { model | showThemeMenu = not model.showThemeMenu }
@@ -10402,7 +10654,15 @@ update msg ( time, model ) =
         RulebookSearchMsg subMsg ->
             let
                 ( subModel, subCmd ) =
-                    RulebookSearch.update model.hostConfig subMsg model.rulebookSearch
+                    RulebookSearch.update
+                        (if model.hostSearches then
+                            searchByHost
+
+                         else
+                            RulebookSearch.searchRequest model.hostConfig
+                        )
+                        subMsg
+                        model.rulebookSearch
             in
             ( withTime { model | rulebookSearch = subModel }, Cmd.map RulebookSearchMsg subCmd )
 
@@ -10546,15 +10806,23 @@ update msg ( time, model ) =
             updateJourney journeyMsg <| withTime model
 
         ViewObjectAnalysisDetail stellarObject ->
-            case fullObjectId stellarObject of
-                Just objectId ->
+            case ( hostViewHex model, fullObjectId stellarObject ) of
+                ( Just hex, _ ) ->
+                    ( withTime model, openHostView (HostView.fromObject hex stellarObject) )
+
+                ( Nothing, Just objectId ) ->
                     ( withTime model, sendStellarObjectRequest model.hostConfig objectId stellarObject )
 
-                Nothing ->
+                ( Nothing, Nothing ) ->
                     update (OpenObjectAnalysisDetail stellarObject) ( time, model )
 
         ViewObjectById moonId ->
-            ( withTime model, sendObjectRequest model.hostConfig moonId )
+            case hostViewHex model of
+                Just hex ->
+                    ( withTime model, openHostView { view = "object", ref = String.fromInt moonId, x = hex.x, y = hex.y } )
+
+                Nothing ->
+                    ( withTime model, sendObjectRequest model.hostConfig moonId )
 
         FetchedObjectDetail result ->
             case result of
@@ -10562,7 +10830,8 @@ update msg ( time, model ) =
                     update (OpenObjectAnalysisDetail moon) ( time, model )
 
                 Err _ ->
-                    ( withTime model, Cmd.none )
+                    -- Only matters in a window with nothing in it yet.
+                    ( withTime { model | hostViewFailed = List.isEmpty model.objectToBeAnalyzed }, Cmd.none )
 
         FetchedStellarObjectDetail summary result ->
             -- If the fetch fails, fall back to the summary: it opens, with the detail tabs sparse.
@@ -11430,18 +11699,27 @@ update msg ( time, model ) =
                     | objectToBeAnalyzed = { stellarObject = stellarObject, data = analysisDetail } :: model.objectToBeAnalyzed
                     , timeOpened = time
                 }
-            , Cmd.none
+            , if model.hostView /= Nothing && List.isEmpty model.objectToBeAnalyzed then
+                nameHostView (hostViewName model (AnalysisDetail.detailTitle analysisDetail))
+
+              else
+                Cmd.none
             )
 
         CloseObjectAnalysis ->
-            ( withTime
-                { model
-                    | objectToBeAnalyzed = List.drop 1 model.objectToBeAnalyzed
-                    , analysisTab = "orbital"
-                    , starMapResizeDrag = Nothing
-                }
-            , Cmd.none
-            )
+            if model.hostView /= Nothing && List.length model.objectToBeAnalyzed <= 1 then
+                -- The window belongs to the embedding site, which closes it.
+                ( withTime model, Cmd.none )
+
+            else
+                ( withTime
+                    { model
+                        | objectToBeAnalyzed = List.drop 1 model.objectToBeAnalyzed
+                        , analysisTab = "orbital"
+                        , starMapResizeDrag = Nothing
+                    }
+                , Cmd.none
+                )
 
         SetAnalysisTab tab ->
             if tab == "moons" then

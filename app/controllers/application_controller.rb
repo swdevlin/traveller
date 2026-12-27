@@ -7,6 +7,7 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
   include Pagy::Method
+  include FoundryClient
   helper_method :pagy
 
   # Changes to the importmap will invalidate the etag for HTML responses
@@ -49,7 +50,8 @@ class ApplicationController < ActionController::Base
     # authenticate is a no-op once the visit already has a user.
     ahoy.authenticate(current_user) if current_user
 
-    return if Current.campaign.blank?
+    # Foundry's requests are counted by what they do, and are not page views.
+    return if Current.campaign.blank? || foundry_request?
 
     ahoy.track page_view_event_name, campaign_id: Current.campaign.id
   end

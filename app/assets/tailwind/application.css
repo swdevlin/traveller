@@ -2128,6 +2128,38 @@
   background: var(--color-panel-muted);
 }
 .orbit-resize:hover { color: var(--console-accent) !important; }
+/* One star or object on its own, filling a window of the site that embeds the starmap. That window has the close button
+   and the resize handle; the modal's inline size gives way to it. */
+.host-view {
+  width: 100vw;
+  height: 100vh;
+  background: var(--color-bg);
+
+  > .analysis-backdrop:first-child {
+    > .analysis-console {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      scrollbar-color: var(--color-control-outline) var(--color-panel-muted);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .analysis-close, .orbit-resize { display: none; }
+  }
+}
+.host-view-reference {
+  overflow-y: auto;
+  white-space: normal;
+  background: var(--color-panel);
+}
+.host-view-status {
+  padding: 2rem;
+  font-family: Tomorrow, ui-monospace, monospace;
+  color: var(--color-fg-muted);
+}
 @media (max-width: 600px) {
   .orbit-stat { padding: 6px 8px; }
   .orbit-stat-label { font-size: 9px; letter-spacing: 0.04em; }

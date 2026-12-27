@@ -142,6 +142,53 @@ class Admin::MetricsControllerTest < ActionDispatch::IntegrationTest
     assert_select 'tbody td.number', text: '3', count: 1
   end
 
+  test 'shows what Foundry is used for, by campaign and by who searches' do
+    foundry = { client: 'foundry', client_version: '2.0' }
+    2.times { track('Opened Foundry starmap', client: 'foundry') }
+    track('Imported to Foundry', content: 'star_system', record_id: 1, time: 2.days.ago, **foundry, client_version: '1.9')
+    track('Imported to Foundry', content: 'subsector', record_id: 1, **foundry)
+    4.times { track('Refreshed in Foundry', content: 'star_system', record_id: 1, **foundry) }
+    track('Searched rules', referee: true, result_count: 3, **foundry)
+    2.times { track('Searched rules', referee: false, result_count: 0, client: 'foundry') }
+    # A search on MTU's own site.
+    track('Searched rules', referee: true, result_count: 0)
+    Ahoy::Event.create!(visit: @visit, name: 'Opened Foundry starmap', time: 1.day.ago,
+                        properties: { campaign_id: campaigns(:two).id, client: 'foundry' })
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /Starmap opened\s*3\s*2\s*\z/
+    assert_select 'tbody tr', text: /Star system imported\s*1\s*1\s*\z/
+    assert_select 'tbody tr', text: /Subsector imported\s*1\s*1\s*\z/
+    assert_select 'tbody tr', text: /Journal refreshed\s*4\s*1\s*\z/
+    assert_select 'tbody tr', text: /Reference searched\s*3\s*1\s*\z/
+    assert_select 'tfoot tr', text: /Total\s*12\s*2\s*\z/
+
+    assert_select 'tbody tr', text: /GM\s*1\s*0\s*1\s*\z/
+    assert_select 'tbody tr', text: /Player\s*2\s*2\s*1\s*\z/
+
+    assert_select 'tbody tr', text: /camp-one\s*Campaign One\s*2\s*2\s*4\s*3\s*2\.0\s*\d{4}-\d{2}-\d{2}/
+    assert_select 'tbody tr', text: /camp-two\s*Campaign Two\s*1\s*0\s*0\s*0\s*Unknown\s*\d{4}-\d{2}-\d{2}/
+  end
+
+  test 'counts Foundry windows by kind, and objects by type' do
+    2.times { track('Opened Foundry window', view: 'star', object_type: nil, client: 'foundry') }
+    3.times { track('Opened Foundry window', view: 'object', object_type: 'TerrestrialPlanet', client: 'foundry') }
+    track('Opened Foundry window', view: 'object', object_type: 'SpaceStation', client: 'foundry')
+    track('Opened Foundry window', view: 'object', object_type: nil, client: 'foundry')
+
+    sign_in_as users(:admin)
+    get admin_metrics_url
+
+    assert_select 'tbody tr', text: /Orbit map\s*2\s*1\s*\z/
+    assert_select 'tbody tr', text: /Planet\s*3\s*1\s*\z/
+    assert_select 'tbody tr', text: /Space station\s*1\s*1\s*\z/
+    assert_select 'tbody tr', text: /Unknown object\s*1\s*1\s*\z/
+    assert_select 'tbody tr', text: /Travel times\s*0\s*0\s*\z/
+    assert_select 'tfoot tr', text: /Total\s*7\s*1\s*\z/
+  end
+
   test 'counts help views and distinct campaigns per page' do
     other = campaigns(:two)
     3.times { track('Viewed help', page: 'star_systems_show') }

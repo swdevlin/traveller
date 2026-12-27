@@ -1,4 +1,4 @@
-module Traveller.TravelTable exposing (Msgs, view, viewModal)
+module Traveller.TravelTable exposing (Msgs, view, viewModal, viewWindow)
 
 import Element
     exposing
@@ -84,6 +84,23 @@ viewModal msgs mDrive transmit starSystemDetail =
                 [ viewMDriveSelector msgs mDrive transmit
                 , view msgs mDrive transmit starSystemDetail
                 ]
+            ]
+
+
+{-| The table filling the page, for a window of the site that embeds the starmap.
+-}
+viewWindow : Msgs msg -> Int -> Bool -> StarSystemDetail -> Element msg
+viewWindow msgs mDrive transmit starSystemDetail =
+    el
+        [ width fill
+        , height fill
+        , Element.scrollbars
+        , Element.htmlAttribute (HtmlAttrs.class "host-view")
+        ]
+    <|
+        column [ Element.padding 20, Element.spacing 12 ]
+            [ viewMDriveSelector msgs mDrive transmit
+            , view msgs mDrive transmit starSystemDetail
             ]
 
 

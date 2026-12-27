@@ -23,13 +23,13 @@ class Admin::DashboardController < AdminController
 
   private
 
-  # Campaigns ordered by the most recent page-view or starmap event recorded
+  # Campaigns ordered by the most recent page-view, starmap or Foundry event recorded
   # against them (ever, not just within ACTIVITY_WINDOW), with never-visited
   # campaigns sorted last by creation date.
   def campaigns_by_recent_activity
     last_activity = Ahoy::Event
                      .select("(properties->>'campaign_id')::bigint AS campaign_id", 'MAX(time) AS last_active_at')
-                     .where(name: [PAGE_VIEW_EVENT, FeatureUsage::StarmapMetric::EVENT])
+                     .where(name: [PAGE_VIEW_EVENT, FeatureUsage::StarmapMetric::EVENT, *FeatureUsage::Foundry::USE_EVENTS])
                      .group("(properties->>'campaign_id')::bigint")
 
     Campaign.includes(:referee)

@@ -38,7 +38,7 @@ class FeatureUsage::RegenerationMetric < FeatureUsage::BreakdownMetric
     'Regenerated'
   end
 
-  def distinct_columns
+  def extra_columns
     [DistinctColumn.new(:unique, 'Unique', 'record_id')]
   end
 

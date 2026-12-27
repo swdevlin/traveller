@@ -2,7 +2,6 @@ module RulebookSearchTests exposing (..)
 
 import Codec
 import Expect
-import HostConfig
 import Json.Decode as Decode
 import Test exposing (Test, describe)
 import Traveller.RulebookSearch as RulebookSearch
@@ -157,10 +156,10 @@ toggleIncludeLowRelevanceTests =
             \_ ->
                 let
                     ( toggledOn, _ ) =
-                        RulebookSearch.update HostConfig.default RulebookSearch.ToggleIncludeLowRelevance RulebookSearch.init
+                        RulebookSearch.update (always Cmd.none) RulebookSearch.ToggleIncludeLowRelevance RulebookSearch.init
 
                     ( toggledOff, _ ) =
-                        RulebookSearch.update HostConfig.default RulebookSearch.ToggleIncludeLowRelevance toggledOn
+                        RulebookSearch.update (always Cmd.none) RulebookSearch.ToggleIncludeLowRelevance toggledOn
                 in
                 Expect.all
                     [ \_ -> Expect.equal True toggledOn.includeLowRelevance

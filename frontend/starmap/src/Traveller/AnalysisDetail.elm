@@ -13,6 +13,7 @@ module Traveller.AnalysisDetail exposing
     , viewObjectAnalysisDetail
     , viewPlanetoidAnalysisDetail
     , viewPlanetoidBeltAnalysisDetail
+    , detailTitle
     )
 
 {-| Analysis detail views for stellar objects, with UWP-driven tab navigation.
@@ -53,6 +54,27 @@ type AnalysisDetail
     | AnalyisDetailGasGiant AnalysisDetailHeader AnalyisDetailGasGiantData
     | AnalyisDetailPlanetoidBelt AnalysisDetailHeader AnalyisDetailPlanetoidBeltData
     | AnalyisDetailStar AnalysisDetailHeader AnalyisDetailStarData
+
+
+{-| The heading of the detail.
+-}
+detailTitle : AnalysisDetail -> String
+detailTitle detail =
+    case detail of
+        AnalyisDetailTerrestialPlanet { header } _ ->
+            header
+
+        AnalyisDetailPlanetoid { header } _ ->
+            header
+
+        AnalyisDetailGasGiant { header } _ ->
+            header
+
+        AnalyisDetailPlanetoidBelt { header } _ ->
+            header
+
+        AnalyisDetailStar { header } _ ->
+            header
 
 
 type alias AnalyisDetailStarData =
