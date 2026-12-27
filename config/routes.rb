@@ -64,11 +64,12 @@ Rails.application.routes.draw do
     get 'starmap/data/objects/:id', to: 'starmap_data/objects#show', defaults: { format: :json }
     get 'starmap/data/objects/:id/moons', to: 'starmap_data/objects#moons', defaults: { format: :json }
     get 'starmap/data/objects/:id/planetoids', to: 'starmap_data/objects#planetoids', defaults: { format: :json }
-    # The player starmap for an iframe on another site (Foundry VTT), and what it loads: the reads the starmap makes for a
-    # player, by the controllers it always uses. player_only makes them ignore the caller's session and API token
-    # (PlayerOnlyRequest). Only add reads here. A new read the starmap makes must be added too.
-    get 'starmap/embed', to: 'starmap_embeds#show', as: :campaign_starmap_embed, defaults: { player_only: true }
-    scope 'starmap/embed', as: :starmap_embed, defaults: { player_only: true, format: :json } do
+    # The starmap for an iframe on another site (Foundry VTT), and what it loads: the reads the starmap makes, by the
+    # controllers it always uses. embedded makes them ignore the caller's session, so only the API token gives referee access
+    # (EmbeddedRequest). Only add reads here. A new read the starmap makes must be added too.
+    get 'starmap/embed', to: 'starmap_embeds#show', as: :campaign_starmap_embed, defaults: { embedded: true }
+    scope 'starmap/embed', as: :starmap_embed, defaults: { embedded: true, format: :json } do
+      get 'referee', to: 'starmap_data/referees#show', as: :referee
       get 'starmap/data/hex', to: 'starmap_data/hexes#show'
       get 'starmap/data/objects/:id', to: 'starmap_data/objects#show', as: :object
       get 'starmap/data/objects/:id/moons', to: 'starmap_data/objects#moons', as: :object_moons
@@ -90,6 +91,17 @@ Rails.application.routes.draw do
       get 'api/route_plan', to: 'api/route_plans#plan'
       get 'api/travel_zones', to: 'api/travel_zones#index'
       get 'api/rulebooks/search', to: 'rulebook_search#index'
+      # For the referee only: each needs the API token.
+      get 'api/survey_overlays', to: 'api/survey_overlays#index'
+      get 'api/passenger_traffic', to: 'api/passenger_traffic#calculate'
+      get 'api/freight_traffic', to: 'api/freight_traffic#calculate'
+      get 'api/mail_traffic', to: 'api/mail_traffic#calculate'
+      get 'api/star_systems/:id/passenger_traffic', to: 'api/passenger_traffic#system', as: :passenger_traffic_system
+      get 'api/star_systems/:id/freight_traffic', to: 'api/freight_traffic#system', as: :freight_traffic_system
+      get 'api/star_systems/:id/mail_traffic', to: 'api/mail_traffic#system', as: :mail_traffic_system
+      get 'api/star_systems/:id/trade_goods/availability', to: 'api/trade_goods#availability', as: :trade_goods_availability
+      get 'api/star_systems/:id/trade_goods/prices', to: 'api/trade_goods#prices', as: :trade_goods_prices
+      get 'api/star_systems/:id/trade_synergies', to: 'api/trade_synergies#show', as: :trade_synergies
     end
     namespace :api do
       resources :sectors, only: :index, defaults: { format: :json }

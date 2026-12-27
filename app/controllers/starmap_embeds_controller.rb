@@ -4,9 +4,10 @@
 #
 # The starmap for an iframe on another site, such as a referee's Foundry VTT server. It is the same page and Elm
 # application as StarmapsController, with three differences:
-#   * it is for players only. The route marks it and every endpoint it loads from as player only (PlayerOnlyRequest);
-#   * any site may frame it. That is safe only because of the first: it ignores who is signed in, changes nothing, and
-#     shows what anyone can see on the public starmap. Every other page keeps X-Frame-Options;
+#   * it ignores who is signed in. The route marks it and every endpoint it loads from as embedded (EmbeddedRequest). This
+#     page is always a player's; what it loads is the referee's only with the campaign's API token;
+#   * any site may frame it. That is safe only because of the first, and because it changes nothing: a site without the token
+#     gets what anyone can see on the public starmap. Every other page keeps X-Frame-Options;
 #   * the host chooses its theme, with ?theme= and then a message. The theme cookie is not read.
 class StarmapEmbedsController < StarmapsController
   # Prepended so that it also applies to the response for an unknown campaign.
@@ -17,11 +18,13 @@ class StarmapEmbedsController < StarmapsController
 
   # With ?windows=1 the host says it shows a star, an object or travel times in a window of its own, so the starmap asks it to instead of
   # opening a modal. Such a window loads this page with ?view=, which shows only that. The host can open the reference search itself.
-  # With ?search=host it also does that search, for a referee whose API key it has. The key is never given to this page.
+  # With ?search=host it also does that search, for a referee whose API key it has.
+  # With ?referee=host it gives the page that key in a message when asked, and the map then shows what the referee may see.
   def show
     @forced_theme = ApplicationHelper::THEMES.key?(params[:theme]) ? params[:theme] : 'dark'
     super
-    @starmap_flags.merge!(opensHostViews: params[:windows] == '1', hostSearches: params[:search] == 'host', hostView: host_view)
+    @starmap_flags.merge!(opensHostViews: params[:windows] == '1', hostSearches: params[:search] == 'host',
+                          hostGivesKey: params[:referee] == 'host', hostView: host_view)
   end
 
   private

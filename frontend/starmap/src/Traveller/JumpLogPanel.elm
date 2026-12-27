@@ -34,7 +34,7 @@ import Url.Builder
 
 type alias Config =
     { hostConfig : HostConfig
-    , isReferee : Bool
+    , canEdit : Bool
     }
 
 
@@ -1003,7 +1003,7 @@ viewShipFilterSelect model =
 
 addButton : Config -> List (Html Msg)
 addButton config =
-    if config.isReferee then
+    if config.canEdit then
         [ Html.button
             [ HtmlAttrs.class "btn"
             , HtmlAttrs.style "padding" "2px 10px"
@@ -1101,7 +1101,7 @@ viewLoading =
 columns : Config -> List String
 columns config =
     [ "Ship", "Depart", "From", "Arrive", "To", "" ]
-        |> List.filter (\c -> c /= "" || config.isReferee)
+        |> List.filter (\c -> c /= "" || config.canEdit)
 
 
 headerCell : String -> Html Msg
@@ -1144,7 +1144,7 @@ viewRow config isMostRecent jump =
                    )
             )
         ]
-            ++ (if config.isReferee then
+            ++ (if config.canEdit then
                     [ cell
                         [ Html.span [ HtmlAttrs.style "display" "inline-flex", HtmlAttrs.style "gap" "12px", HtmlAttrs.style "align-items" "center" ]
                             [ iconButton "Edit" "fa-pen-to-square" (EditClicked jump)

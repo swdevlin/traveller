@@ -5,7 +5,7 @@ class Api::RoutePlansController < Api::BaseController
 
   def plan
     authenticated_by_session?
-    is_referee = Current.owns_campaign?
+    is_referee = Current.referee_access?
 
     from_system = StarSystem.find_by(id: params[:from_id])
     to_system   = StarSystem.find_by(id: params[:to_id])

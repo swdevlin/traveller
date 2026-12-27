@@ -43,6 +43,7 @@ fromInputId =
 type alias Config =
     { hostConfig : HostConfig
     , isReferee : Bool
+    , canSave : Bool
     , travelZoneOptions : List TravelZoneOption
     , mDrive : Maybe Int
     }
@@ -781,7 +782,7 @@ viewFoundRoute config model result =
             , ( "Transit Time", viewTotalTransitTimeText result )
             ]
         , viewJumpTable result.jumps
-        , if config.isReferee then
+        , if config.canSave then
             viewSaveForm model
 
           else

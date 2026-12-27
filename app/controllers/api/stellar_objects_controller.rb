@@ -79,6 +79,6 @@ class Api::StellarObjectsController < Api::BaseController
   end
 
   def player_visible_star_system?(star_system)
-    Current.owns_campaign? || (star_system.present? && (star_system.known? || star_system.survey_index >= 10))
+    Current.referee_access? || (star_system.present? && (star_system.known? || star_system.survey_index >= 10))
   end
 end

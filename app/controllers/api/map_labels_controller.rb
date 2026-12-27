@@ -7,7 +7,7 @@ class Api::MapLabelsController < Api::BaseController
                   status: :bad_request if parsecs.nil?
 
     authenticated_by_session?
-    @is_referee = Current.owns_campaign?
+    @is_referee = Current.referee_access?
     @map_labels = parsecs.where(visible: true).labeled
   end
 end

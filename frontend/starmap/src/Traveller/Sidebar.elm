@@ -620,8 +620,8 @@ so it matches the Rails "Survey Index"/"Known" fields pixel-for-pixel
 
 -}
 viewSurveyControls : SidebarMsgs msg -> Bool -> StarSystemDetail -> Html msg
-viewSurveyControls msgs isReferee starSystemDetail =
-    if isReferee then
+viewSurveyControls msgs canEdit starSystemDetail =
+    if canEdit then
         Html.div [ HtmlAttrs.class "flex items-start gap-6 px-2 py-1" ]
             [ Html.div [ HtmlAttrs.class "min-w-0" ]
                 [ Html.div [ HtmlAttrs.class "text-xs uppercase tracking-[0.22em] text-fg-muted" ] [ Html.text "Survey Index" ]
@@ -645,8 +645,8 @@ fully empty). No "Known" toggle: `parsecs.known` is a distinct, unrelated flag (
 visibility), not survey/known state for the hex itself.
 -}
 viewParsecSurveyControls : SidebarMsgs msg -> Bool -> Int -> Html msg
-viewParsecSurveyControls msgs isReferee surveyIndex =
-    if isReferee then
+viewParsecSurveyControls msgs canEdit surveyIndex =
+    if canEdit then
         Html.div [ HtmlAttrs.class "flex items-start gap-6 px-2 py-1" ]
             [ Html.div [ HtmlAttrs.class "min-w-0" ]
                 [ Html.div [ HtmlAttrs.class "text-xs uppercase tracking-[0.22em] text-fg-muted" ] [ Html.text "Survey Index" ]
@@ -707,17 +707,22 @@ Its position in the sidebar shows which record the tags belong to.
 -}
 viewTagEditor : String -> Int -> Html msg
 viewTagEditor recordType recordId =
+    viewTagSection (Records.viewEditor recordType recordId "map")
+
+
+viewTagSection : Html msg -> Html msg
+viewTagSection tags =
     column [ width fill, paddingXY 8 4, spacing 4 ]
         [ row [ accentHeadingColour, fontSize 10, bold ] [ text "TAGS" ]
-        , Records.viewEditor recordType recordId "map"
+        , tags
         ]
 
 
 {-| The main world's tags, shown above the safe jump distance table.
 -}
 viewMainWorldTags : Bool -> MainWorldProfile -> Html msg
-viewMainWorldTags isReferee profile =
-    case ( isReferee, profile.id ) of
+viewMainWorldTags canEdit profile =
+    case ( canEdit, profile.id ) of
         ( True, Just id ) ->
             viewTagEditor "StellarObject" id
 
@@ -730,7 +735,7 @@ viewMainWorldTags isReferee profile =
 viewSystemDetailsSidebar :
     SidebarMsgs msg
     -> StarSystemDetail
-    -> { isReferee : Bool, mDrive : Maybe Int, showTravelTable : Bool, journalState : Maybe String }
+    -> { isReferee : Bool, canEdit : Bool, mDrive : Maybe Int, showTravelTable : Bool, journalState : Maybe String }
     -> Html msg
 viewSystemDetailsSidebar msgs starSystemDetail opts =
     let
@@ -748,7 +753,7 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
                 }
     in
     column [ width fill, spacing 6 ]
-        [ viewSurveyControls msgs opts.isReferee starSystemDetail
+        [ viewSurveyControls msgs opts.canEdit starSystemDetail
         , if opts.isReferee || starSystemDetail.known || starSystemDetail.surveyIndex >= 10 then
             column [ width fill ]
                 [ viewBasesList starSystemDetail.bases
@@ -770,7 +775,7 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
                               else
                                 column [ width fill, paddingXY 8 4 ]
                                     [ profileFieldDisplay "Trade Codes" (String.join " " starSystemDetail.tradeCodes) ]
-                            , viewMainWorldTags opts.isReferee profile
+                            , viewMainWorldTags opts.canEdit profile
                             , viewSidebarJumpTable profile.jumpShadow
                             ]
 
@@ -781,8 +786,11 @@ viewSystemDetailsSidebar msgs starSystemDetail opts =
           else
             none
         , viewStarSystemMap stellarObjectMsgs starSystemDetail opts.isReferee opts.mDrive
-        , if opts.isReferee then
+        , if opts.canEdit then
             viewTagEditor "StarSystem" starSystemDetail.id
+
+          else if opts.isReferee && not (List.isEmpty starSystemDetail.records.tags) then
+            viewTagSection (Records.viewTags starSystemDetail.records)
 
           else
             none
@@ -824,6 +832,7 @@ viewSidebarColumn :
             , regions : Dict.Dict k { b | hexes : List HexAddress, name : String, label : Maybe String, playerVisible : Bool, colour : Maybe Color, tags : List String }
             , selectedSystem : Maybe StarSystemDetail
             , isReferee : Bool
+            , canEdit : Bool
             , allSectorsMapUrl : Maybe String
             , mDrive : Maybe Int
             , showTravelTable : Bool
@@ -832,7 +841,7 @@ viewSidebarColumn :
             , selectedParsecSurvey : Maybe { parsecId : Int, surveyIndex : Int }
         }
     -> Html msg
-viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, selectedSystem, isReferee, allSectorsMapUrl, mDrive, showTravelTable, journalState, rogueContent, selectedParsecSurvey } =
+viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, selectedSystem, isReferee, canEdit, allSectorsMapUrl, mDrive, showTravelTable, journalState, rogueContent, selectedParsecSurvey } =
     column [ width fill, spacing 4, centerX, height fill, HtmlAttrs.style "position" "relative" ]
         [ el
             [ HtmlAttrs.style "position" "absolute"
@@ -1014,6 +1023,7 @@ viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, select
                         msgs
                         starSystemDetail
                         { isReferee = isReferee
+                        , canEdit = canEdit
                         , mDrive = mDrive
                         , showTravelTable = showTravelTable
                         , journalState = journalState
@@ -1023,7 +1033,7 @@ viewSidebarColumn msgs { selectedHex, starSystemStatus, sectors, regions, select
                     column [ width fill, spacing 6 ]
                         [ case selectedParsecSurvey of
                             Just survey ->
-                                viewParsecSurveyControls msgs isReferee survey.surveyIndex
+                                viewParsecSurveyControls msgs canEdit survey.surveyIndex
 
                             Nothing ->
                                 none

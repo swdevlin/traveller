@@ -3,12 +3,12 @@
 # Recognises requests from the Foundry VTT module (mtu-foundry), to record its use for the admin metrics:
 #   * the module's own requests carry X-MTU-Client: foundry/<module version>, and those that fetch a journal carry
 #     X-MTU-Action: import or refresh;
-#   * the embedded starmap, and what it loads, is known by its path (PlayerOnlyRequest). Its version is unknown.
+#   * the embedded starmap, and what it loads, is known by its path (EmbeddedRequest). Its version is unknown.
 #
 # Anyone can send these, so they are for statistics only. Never decide access by them.
 module FoundryClient
   extend ActiveSupport::Concern
-  include PlayerOnlyRequest
+  include EmbeddedRequest
 
   CLIENT_HEADER = 'X-MTU-Client'
   ACTION_HEADER = 'X-MTU-Action'
@@ -22,7 +22,7 @@ module FoundryClient
   private
 
   def foundry_request?
-    player_only_request? || foundry_version.present?
+    embedded_request? || foundry_version.present?
   end
 
   def foundry_version

@@ -1,6 +1,6 @@
 import { applyTheme } from 'theme'
 import { safeStorage } from 'safe_storage'
-import { announceFocus, announceReady, nameHostView, onHostSearchResults, onHostTheme, onJournalState, openHostJournal, openHostView, openLinksInNewTabs, searchByHost, showSystemToHost } from 'starmap_embed'
+import { announceFocus, announceReady, becomeReferee, nameHostView, onHostSearchResults, onHostTheme, onJournalState, openHostJournal, openHostView, openLinksInNewTabs, searchByHost, showSystemToHost } from 'starmap_embed'
 
 // Elm 0.19 refuses to set innerHTML, so server-rendered (already sanitised) Markdown is handed
 // over through this element's `html` attribute instead.
@@ -18,7 +18,7 @@ if (!customElements.get('html-content')) {
   customElements.define('html-content', HtmlContent);
 }
 
-document.addEventListener('turbo:load', () => {
+document.addEventListener('turbo:load', async () => {
   const node = document.getElementById('root')
 
   if (!node || !window.Elm || !window.Elm.Main) {
@@ -28,6 +28,10 @@ document.addEventListener('turbo:load', () => {
   const serverFlags = JSON.parse(node.dataset.starmapFlags || '{}')
   const slug = serverFlags.campaignSlug || 'default'
   const embedded = serverFlags.embed === true
+  // Before the app starts, so that a referee never sees the players' map first.
+  if (embedded && serverFlags.hostGivesKey) {
+    Object.assign(serverFlags, await becomeReferee(serverFlags.apiBaseUrl.replace(/\/api$/, '')));
+  }
   const upperLeftKey = `upperLeftHex_${slug}`
   const panOffsetKey = `panOffset_${slug}`
   const hexSizeKey = `hexSize_${slug}`
@@ -41,7 +45,8 @@ document.addEventListener('turbo:load', () => {
   const jumpLogFillKey = `showJumpLogFill_${slug}`
   const jumpLogDisplayKey = `jumpLogDisplay_${slug}`
   const highlightRulesKey = `highlightRules_${slug}`
-  const routePlanKey = `routePlan_${slug}`
+  // In a host's page a referee's plan is kept here too, and may cross systems that players do not know of.
+  const routePlanKey = embedded && serverFlags.referee ? `routePlan_${slug}_referee` : `routePlan_${slug}`
   const hiddenJumpRouteIdsKey = `hiddenJumpRouteIds_${slug}`
   const upperLeft = JSON.parse(safeStorage.getItem(upperLeftKey) ?? 'null')
   const panOffset = JSON.parse(safeStorage.getItem(panOffsetKey) ?? 'null')
@@ -251,6 +256,6 @@ document.addEventListener('turbo:load', () => {
     if (elm.ports.hostTheme) onHostTheme(serverFlags.themeOptions.map(({ key }) => key), elm.ports.hostTheme.send)
     if (elm.ports.hostSearchResults) onHostSearchResults(elm.ports.hostSearchResults.send)
     if (elm.ports.hostJournalState) onJournalState(elm.ports.hostJournalState.send)
-    announceReady(slug)
+    announceReady(slug, serverFlags)
   }
 })
