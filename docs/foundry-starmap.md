@@ -6,31 +6,55 @@ The My Traveller Universe module for Foundry VTT shows a campaign's starmap in a
 /c/:campaign_slug/starmap/embed
 ```
 
-It is the ordinary starmap (`StarmapEmbedsController` inherits from `StarmapsController`), but always for players, and
-any site may frame it.
+It is the ordinary starmap (`StarmapEmbedsController` inherits from `StarmapsController`), but any site may frame it, it changes
+nothing, and it shows what players may see unless the host gives it the referee's API key.
 
 ## Who may show it
 
 Any site, so a referee has nothing to register: they enter the campaign's slug in the Foundry module. Only this page may be
 framed. Every other page, the normal starmap included, keeps `X-Frame-Options: SAMEORIGIN`.
 
-This is safe because the page is for players only, as below. Do not add anything to it that depends on who is signed in, or
+This is safe because the page ignores who is signed in, as below. Do not add anything to it that depends on the session, or
 that makes a change, without restricting who may frame it.
 
-## Players only
+## Who sees what
 
-The embed always answers as it would an anonymous visitor, even if the browser is signed in to MTU as the referee:
+The embed answers as it would an anonymous visitor, even if the browser is signed in to MTU as the referee. Only the campaign's
+API token makes it the referee's:
 
 - the page's Elm flags point it at `/c/:campaign_slug/starmap/embed/api` and `.../embed/starmap/data` for all its data;
-- those routes have the default `player_only: true`, which makes the code that reads the session cookie and the API token find
-  nobody (`PlayerOnlyRequest`). Request parameters cannot change it;
-- only reads have a route there, so nothing can be modified.
+- those routes have the default `embedded: true`, which makes the code that reads the session cookie find nobody
+  (`EmbeddedRequest`). Request parameters cannot change it. The API token is accepted, as in the rest of the API;
+- only reads have a route there, so nothing can be modified, even with the token.
 
-A new read that the starmap makes for a player needs a route under `starmap/embed` too. A test in
-`test/controllers/starmap_embeds_controller_test.rb` fails until it is added or listed as left out.
+A signed-in referee's browser sends its cookie to any site's frame, so the cookie proves nothing. A site can only have the token if
+the referee gave it.
 
-The embed shows a player what the public starmap does, no more and no less. Some of what a low survey index hides is hidden by
-the Elm application, not by the server, in both.
+A new read that the starmap makes needs a route under `starmap/embed` too. A test in
+`test/controllers/starmap_embeds_controller_test.rb` fails until it is added or listed as left out. Reads that check for the referee
+must use `Current.referee_access?`, which includes the token. `Current.owns_campaign?` is only the session, so it is never true here.
+
+Without the token, the embed shows a player what the public starmap does, no more and no less. Some of what a low survey index hides
+is hidden by the Elm application, not by the server, in both.
+
+## The referee's view
+
+A host that has the referee's API key adds `?referee=host`. Before the map starts:
+
+1. the page posts `{ type: 'starmap.needApiKey', version: 1 }`;
+2. the host answers `{ type: 'starmap.apiKey', version: 1, apiKey }`, addressed to MTU's origin, or with `apiKey: null` to decline;
+3. the page checks the key at `/c/:campaign_slug/starmap/embed/referee`, which also gives it the tags, then adds it to every read.
+
+Without an answer in 5 seconds, or with a key that is refused, the map starts as a player's. `referee` in `starmap.ready` says which
+it is. If the host gave a key that did not work, `refereeProblem` is `refused` (it is not the campaign's API token) or `unchecked`
+(MTU could not be asked, or failed), and otherwise it is `null`.
+
+The key is only ever in a message and in the `Authorization` header. Never put it in an address, storage or the page's HTML. The host
+must only give it for the referee.
+
+In Elm, `isReferee` is true but `canEdit` is not, so what edits MTU is hidden: use `canEdit` for any new control that does. The
+survey overlays are the campaign's. Turning one on or off lasts until the page is loaded again. A planned route is kept in the
+browser, apart from the players' one.
 
 ## When the frame stays blank
 
@@ -53,7 +77,7 @@ Expect no output. For the normal starmap (without `/embed`), expect `x-frame-opt
   it, the map works but forgets them.
 - Links open in a new tab.
 - The host sets the theme, so the map has no theme menu. See below.
-- When it has started, the page posts `{ type: 'starmap.ready', version: 1, campaignSlug }` to its host.
+- When it has started, the page posts `{ type: 'starmap.ready', version: 1, campaignSlug, referee, refereeProblem }` to its host.
 
 ## Theme
 
@@ -82,12 +106,12 @@ forward. The normal starmap and hosts without `windows=1` keep the modals.
 
 A host can show the search of the rulebooks on its own, at `?windows=1&view=reference`. It needs nothing else in the address.
 
-The page's own search is a player's, like the rest of the embed: it finds only the rulebooks that players may search. A host that has
-the referee's API key adds `?search=host`, on this page and on the starmap, whose side panel has the same search. The page then
+Without the API key the page's own search is a player's: it finds only the rulebooks that players may search. A host that has
+the referee's key, and does not give it to the page, adds `?search=host`, on this page and on the starmap, whose side panel has the same search. The page then
 posts `{ type: 'starmap.search', version: 1, query }`. The host searches at `/c/:campaign_slug/api/rulebooks/search` with the key, and
 answers `{ type: 'starmap.searchResults', version: 1, groups }`, where `groups` is the JSON it got, or `null` if that failed.
 
-The key must never be sent to the page. The host must only do this for the referee.
+The host must only do this for the referee.
 
 ## The journal of a star system
 

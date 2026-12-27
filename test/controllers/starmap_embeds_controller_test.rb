@@ -5,15 +5,17 @@ require 'test_helper'
 class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
   SECRET = 'Referee secret 51877'
 
-  # Reads under /api that the starmap does not make for a player, so the embed does not serve them. The first group
-  # requires a referee or a token anyway.
+  # Reads under /api that the starmap does not make, or only makes for a referee who can edit, so the embed does not serve them.
   NOT_EMBEDDED = %w[
-    survey_overlays passenger_traffic freight_traffic mail_traffic stars/:id/orbit_map
-    star_systems/:id/passenger_traffic star_systems/:id/freight_traffic star_systems/:id/mail_traffic
-    star_systems/:id/trade_goods/availability star_systems/:id/trade_goods/prices star_systems/:id/trade_synergies
+    stars/:id/orbit_map subsectors/:id parsecs parsecs/:id ships/:id star_systems/:id stellar_objects/:id
+    stellar_objects/:id/moons stellar_objects/:id/planetoids map subsector_at rulebooks
+  ].freeze
 
-    subsectors/:id parsecs parsecs/:id ships/:id star_systems/:id stellar_objects/:id stellar_objects/:id/moons
-    stellar_objects/:id/planetoids map subsector_at rulebooks
+  # These answer the referee only.
+  REFEREE_ONLY = %w[
+    referee api/survey_overlays api/passenger_traffic api/freight_traffic api/mail_traffic
+    api/star_systems/:id/passenger_traffic api/star_systems/:id/freight_traffic api/star_systems/:id/mail_traffic
+    api/star_systems/:id/trade_goods/availability api/star_systems/:id/trade_goods/prices api/star_systems/:id/trade_synergies
   ].freeze
 
   setup do
@@ -132,16 +134,17 @@ class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
   test 'the page is a player page for a signed-in referee, whatever the parameters say' do
     @system.update!(tag_names: [SECRET])
     sign_in_as users(:one)
-    get_page @base, params: { player_only: false }
+    get_page @base, params: { embedded: false }
 
     assert_equal false, flags['referee']
     assert_equal [], flags['tagOptions']
     assert_not_includes response.body, SECRET
   end
 
-  test 'everyone gets what an anonymous player gets from every endpoint' do
+  test 'without the API token everyone gets what an anonymous player gets from every endpoint' do
     plant_secrets
     anonymous = data_urls.index_with { |url| fetch(url) }
+    anonymous.each { |url, body| assert_not_includes body, SECRET, url }
 
     # The secrets are there to find: the ordinary endpoints give them to the referee.
     sign_in_as users(:one)
@@ -150,16 +153,70 @@ class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
 
     [users(:one), users(:two)].each do |user|
       sign_in_as user
-      anonymous.each { |url, body| assert_equal records(body), records(fetch(url)), "#{user.email_address} #{url}" }
+      anonymous.each do |url, body|
+        assert_equal records(body), records(fetch(url)), "#{user.email_address} #{url}"
+        assert_equal records(body), records(fetch(with_parameter(url, 'embedded=false'))), "parameter #{url}"
+      end
     end
     sign_out
 
-    token = { 'Authorization' => "Bearer #{@campaign.api_token}" }
-    anonymous.each do |url, body|
-      assert_equal records(body), records(fetch(url, headers: token)), "token #{url}"
-      assert_equal records(body), records(fetch("#{url}#{url.include?('?') ? '&' : '?'}player_only=false", headers: token)), "parameter #{url}"
-      assert_not_includes body, SECRET, url
+    ['wrong', 'undefined', ''].each do |token|
+      anonymous.each { |url, body| assert_equal records(body), records(fetch(url, headers: bearer(token))), "#{token} #{url}" }
     end
+  end
+
+  test 'with the API token every endpoint answers as the API does' do
+    plant_secrets
+    embedded = data_urls.index_with { |url| fetch(url, headers: bearer) }
+
+    assert_operator embedded.values.count { |body| body.include?(SECRET) }, :>=, 6
+    embedded.each do |url, body|
+      assert_equal records(fetch(url.sub('/starmap/embed', ''), headers: bearer)), records(body), url
+    end
+  end
+
+  test 'the API token shows a system that players have not surveyed' do
+    @system.update!(known: false, survey_index: 0)
+    moons = "#{@base}/starmap/data/objects/#{@body.id}/moons"
+
+    get moons
+    assert_response :not_found
+    get moons, headers: bearer
+    assert_response :success
+  end
+
+  test 'gives the page what the referee needs for a good API token only' do
+    @system.update!(tag_names: [SECRET])
+
+    get "#{@base}/referee", headers: bearer
+    assert_response :success
+    assert_includes response.parsed_body['tag_options'], { 'code' => SECRET, 'name' => SECRET }
+
+    get "#{@base}/referee", headers: bearer('wrong')
+    assert_response :unauthorized
+    assert_not_includes response.body, SECRET
+  end
+
+  test 'the reads for the referee only need the API token, not a session' do
+    sign_in_as users(:one)
+
+    REFEREE_ONLY.each do |path|
+      url = "#{@base}/#{path.sub(':id', @system.id.to_s)}?direction=purchase"
+      get url
+      assert_response :unauthorized, url
+      get url, headers: bearer
+      assert_not_equal 401, response.status, url
+    end
+  end
+
+  test 'asks for the API key only when the host says it has it, and never has it in the page' do
+    get_page @base
+    assert_equal false, flags['hostGivesKey']
+
+    get_page @base, params: { referee: 'host' }, headers: bearer
+    assert_equal true, flags['hostGivesKey']
+    assert_equal false, flags['referee']
+    assert_not_includes response.body, @campaign.api_token
   end
 
   test 'the embed has no route that writes' do
@@ -176,9 +233,9 @@ class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test 'every embed route is player only' do
+  test 'every embed route ignores the session' do
     assert_operator embed_routes.size, :>, 20
-    embed_routes.each { |route| assert_equal true, route.defaults[:player_only], route.path.spec.to_s }
+    embed_routes.each { |route| assert_equal true, route.defaults[:embedded], route.path.spec.to_s }
   end
 
   # The embed's reads are listed separately from the starmap's own, so one added to those would be missing here.
@@ -188,7 +245,7 @@ class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
                            .map { |route| spec(route) }
 
     missing = reads - embedded - NOT_EMBEDDED.map { |path| "api/#{path}" }
-    assert_empty missing, 'Add these to the starmap/embed routes if the starmap uses them for a player, or to NOT_EMBEDDED'
+    assert_empty missing, 'Add these to the starmap/embed routes if the starmap uses them, or to NOT_EMBEDDED'
   end
 
   private
@@ -202,6 +259,10 @@ class StarmapEmbedsControllerTest < ActionDispatch::IntegrationTest
   def flags
     JSON.parse(css_select('#root').first['data-starmap-flags'])
   end
+
+  def bearer(token = @campaign.api_token) = { 'Authorization' => "Bearer #{token}" }
+
+  def with_parameter(url, parameter) = "#{url}#{url.include?('?') ? '&' : '?'}#{parameter}"
 
   def fetch(url, headers: {})
     get url, headers: headers

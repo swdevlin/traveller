@@ -1034,6 +1034,7 @@ type alias ModelData =
     , hexColours : Dict.Dict String Color
     , ship : Maybe Ship
     , isReferee : Bool
+    , canEdit : Bool -- a referee, but not in another site's page: that only reads
     , pendingCtrlNavigation : Bool
     , objectToBeAnalyzed : List { stellarObject : StellarObject, data : AnalysisDetail } -- navigation stack; head is the currently shown modal
     , analysisTab : String
@@ -1856,6 +1857,7 @@ init viewport settings key hostConfig referee =
             , mapLabels = Dict.empty
             , hexColours = Dict.empty
             , isReferee = referee
+            , canEdit = referee && not settings.embed
             , pendingCtrlNavigation = False
             , objectToBeAnalyzed = []
             , analysisTab = "orbital"
@@ -5615,7 +5617,7 @@ viewStatusRowHtml model =
                 [ faIcon (iconStyle ++ " " ++ iconName) 16 ]
 
         backToRailsButton =
-            if model.isReferee then
+            if model.canEdit then
                 [ navbarIcon { title = "Astrographic Database", icon = "fa-sharp fa-regular fa-database", onClick = GoToRailsApp } ]
 
             else
@@ -5677,7 +5679,7 @@ viewStatusRowHtml model =
                         ]
                         [ faIcon "fa-regular fa-layer-group" 16 ]
                     , if model.showHighlightRulesMenu then
-                        viewHighlightRulesMenuHtml model.highlightRules
+                        viewHighlightRulesMenuHtml (model.canEdit || not model.isReferee) model.highlightRules
 
                       else
                         Html.text ""
@@ -5701,7 +5703,7 @@ viewStatusRowHtml model =
                         ]
                         [ faIcon "fa-regular fa-route" 16 ]
                     , if model.showJumpRouteLayersMenu then
-                        viewJumpRouteLayersMenuHtml model.activeRoutePlan model.jumpRouteLayers model.hiddenJumpRouteIds model.pendingDeleteJumpRouteId model.isReferee
+                        viewJumpRouteLayersMenuHtml model.activeRoutePlan model.jumpRouteLayers model.hiddenJumpRouteIds model.pendingDeleteJumpRouteId model.canEdit
 
                       else
                         Html.text ""
@@ -5808,6 +5810,7 @@ routePlanFormConfig : ModelData -> RoutePlanForm.Config
 routePlanFormConfig model =
     { hostConfig = model.hostConfig
     , isReferee = model.isReferee
+    , canSave = model.canEdit
     , travelZoneOptions = model.travelZoneOptions
     , mDrive = model.ship |> Maybe.andThen .mDrive
     }
@@ -6012,7 +6015,7 @@ viewTradeSynergyMap model data selectedId =
 
 jumpLogPanelConfig : ModelData -> JumpLogPanel.Config
 jumpLogPanelConfig model =
-    { hostConfig = model.hostConfig, isReferee = model.isReferee }
+    { hostConfig = model.hostConfig, canEdit = model.canEdit }
 
 
 jumpRouteLayerEditorConfig : ModelData -> JumpRouteLayerEditor.Config
@@ -6100,8 +6103,8 @@ reason as `HighlightRuleEditor.view`: the enabled toggle switch is a native
 control, and elm-ui's spacing doesn't reliably apply around embedded native
 elements.
 -}
-viewHighlightRulesMenuHtml : List HighlightRule.Rule -> Html Msg
-viewHighlightRulesMenuHtml rules =
+viewHighlightRulesMenuHtml : Bool -> List HighlightRule.Rule -> Html Msg
+viewHighlightRulesMenuHtml editable rules =
     let
         lastIdx =
             List.length rules - 1
@@ -6138,14 +6141,29 @@ viewHighlightRulesMenuHtml rules =
             []
          )
             ++ List.indexedMap
-                (\idx rule -> ruleRowHtml (idx == 0) (idx == lastIdx) rule)
+                (\idx rule -> ruleRowHtml editable (idx == 0) (idx == lastIdx) rule)
                 rules
-            ++ [ newOverlayRowHtml ]
+            ++ (if editable then
+                    [ newOverlayRowHtml ]
+
+                else if List.isEmpty rules then
+                    [ Html.div
+                        [ HtmlAttrs.class "text-xs text-fg-muted"
+                        , HtmlAttrs.style "padding" "8px 16px"
+                        ]
+                        [ Html.text "No survey overlays yet." ]
+                    ]
+
+                else
+                    []
+               )
         )
 
 
-ruleRowHtml : Bool -> Bool -> HighlightRule.Rule -> Html Msg
-ruleRowHtml isFirst isLast rule =
+{-| Without `editable` the row can only be turned on and off.
+-}
+ruleRowHtml : Bool -> Bool -> Bool -> HighlightRule.Rule -> Html Msg
+ruleRowHtml editable isFirst isLast rule =
     let
         moveButton attrs iconClass =
             Html.span
@@ -6153,15 +6171,20 @@ ruleRowHtml isFirst isLast rule =
                 [ Html.i [ HtmlAttrs.class iconClass ] [] ]
     in
     Html.div
-        [ HtmlAttrs.class "starmap-display-option"
-        , HtmlAttrs.style "display" "flex"
-        , HtmlAttrs.style "align-items" "center"
-        , HtmlAttrs.style "gap" "10px"
-        , HtmlAttrs.style "padding" "8px 16px"
-        , HtmlAttrs.style "cursor" "pointer"
-        , Html.Events.onClick (StartEditRule rule.id)
-        ]
-        [ Html.span
+        ([ HtmlAttrs.class "starmap-display-option"
+         , HtmlAttrs.style "display" "flex"
+         , HtmlAttrs.style "align-items" "center"
+         , HtmlAttrs.style "gap" "10px"
+         , HtmlAttrs.style "padding" "8px 16px"
+         ]
+            ++ (if editable then
+                    [ HtmlAttrs.style "cursor" "pointer", Html.Events.onClick (StartEditRule rule.id) ]
+
+                else
+                    [ HtmlAttrs.style "cursor" "default" ]
+               )
+        )
+        ([ Html.span
             [ HtmlAttrs.style "display" "inline-block"
             , HtmlAttrs.style "width" "12px"
             , HtmlAttrs.style "height" "12px"
@@ -6182,32 +6205,39 @@ ruleRowHtml isFirst isLast rule =
             , HtmlAttrs.style "text-overflow" "ellipsis"
             ]
             [ Html.text rule.name ]
-        , if isFirst then
-            moveButton [ HtmlAttrs.class "text-fg-muted", HtmlAttrs.style "opacity" "0.3" ] "fa-regular fa-chevron-up"
+         ]
+            ++ (if editable then
+                    [ if isFirst then
+                        moveButton [ HtmlAttrs.class "text-fg-muted", HtmlAttrs.style "opacity" "0.3" ] "fa-regular fa-chevron-up"
 
-          else
-            moveButton
-                [ HtmlAttrs.class "text-fg-muted cursor-pointer"
-                , HtmlAttrs.title "Move up (higher precedence)"
-                , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( MoveRuleUp rule.id, True ))
-                ]
-                "fa-regular fa-chevron-up"
-        , if isLast then
-            moveButton [ HtmlAttrs.class "text-fg-muted", HtmlAttrs.style "opacity" "0.3" ] "fa-regular fa-chevron-down"
+                      else
+                        moveButton
+                            [ HtmlAttrs.class "text-fg-muted cursor-pointer"
+                            , HtmlAttrs.title "Move up (higher precedence)"
+                            , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( MoveRuleUp rule.id, True ))
+                            ]
+                            "fa-regular fa-chevron-up"
+                    , if isLast then
+                        moveButton [ HtmlAttrs.class "text-fg-muted", HtmlAttrs.style "opacity" "0.3" ] "fa-regular fa-chevron-down"
 
-          else
-            moveButton
-                [ HtmlAttrs.class "text-fg-muted cursor-pointer"
-                , HtmlAttrs.title "Move down (lower precedence)"
-                , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( MoveRuleDown rule.id, True ))
-                ]
-                "fa-regular fa-chevron-down"
-        , Html.span
-            [ HtmlAttrs.class "text-fg-muted cursor-pointer"
-            , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( RequestDeleteRule rule.id, True ))
-            ]
-            [ Html.i [ HtmlAttrs.class "fa-regular fa-trash", HtmlAttrs.style "font-size" "12px" ] [] ]
-        ]
+                      else
+                        moveButton
+                            [ HtmlAttrs.class "text-fg-muted cursor-pointer"
+                            , HtmlAttrs.title "Move down (lower precedence)"
+                            , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( MoveRuleDown rule.id, True ))
+                            ]
+                            "fa-regular fa-chevron-down"
+                    , Html.span
+                        [ HtmlAttrs.class "text-fg-muted cursor-pointer"
+                        , Html.Events.stopPropagationOn "click" (JsDecode.succeed ( RequestDeleteRule rule.id, True ))
+                        ]
+                        [ Html.i [ HtmlAttrs.class "fa-regular fa-trash", HtmlAttrs.style "font-size" "12px" ] [] ]
+                    ]
+
+                else
+                    []
+               )
+        )
 
 
 newOverlayRowHtml : Html Msg
@@ -6279,14 +6309,14 @@ viewDeleteRuleConfirmModal rule =
 
 {-| The "Route Planner" dropdown: lists every `JumpRoute`, with a toggle
 switch that hides/shows that route's lines on this browser only (never
-persisted server-side). Referees additionally get click-to-edit rows and a
-two-step delete confirm; non-referees see a read-only list. Everyone gets the
+persisted server-side). With `canEdit`, referees additionally get click-to-edit rows
+and a two-step delete confirm; everyone else sees a read-only list. Everyone gets the
 leading "+ Plan a Route…" row, which opens the Route Planner - the only way
 to create a new jump route, whether a referee's hand-built network link or a
 player's calculated path.
 -}
 viewJumpRouteLayersMenuHtml : Maybe RoutePlan.StoredRoutePlan -> List JumpRouteLayer.Route -> Set.Set Int -> Maybe Int -> Bool -> Html Msg
-viewJumpRouteLayersMenuHtml activeRoutePlan routes hiddenIds pendingDeleteId isReferee =
+viewJumpRouteLayersMenuHtml activeRoutePlan routes hiddenIds pendingDeleteId canEdit =
     Html.div
         [ HtmlAttrs.id "starmap-jump-route-layers-menu"
         , HtmlAttrs.class "starmap-glass-panel starmap-navbar-menu"
@@ -6317,7 +6347,7 @@ viewJumpRouteLayersMenuHtml activeRoutePlan routes hiddenIds pendingDeleteId isR
                     ]
 
                 else
-                    List.map (jumpRouteLayerRowHtml hiddenIds pendingDeleteId isReferee) routes
+                    List.map (jumpRouteLayerRowHtml hiddenIds pendingDeleteId canEdit) routes
                )
         )
 
@@ -6368,7 +6398,7 @@ myRouteRowHtml stored =
 
 
 jumpRouteLayerRowHtml : Set.Set Int -> Maybe Int -> Bool -> JumpRouteLayer.Route -> Html Msg
-jumpRouteLayerRowHtml hiddenIds pendingDeleteId isReferee route =
+jumpRouteLayerRowHtml hiddenIds pendingDeleteId canEdit route =
     let
         isHidden =
             Set.member route.id hiddenIds
@@ -6393,14 +6423,14 @@ jumpRouteLayerRowHtml hiddenIds pendingDeleteId isReferee route =
         , HtmlAttrs.style "gap" "10px"
         , HtmlAttrs.style "padding" "8px 16px"
         , HtmlAttrs.style "cursor"
-            (if isReferee then
+            (if canEdit then
                 "pointer"
 
              else
                 "default"
             )
         , Html.Events.onClick
-            (if isReferee then
+            (if canEdit then
                 StartEditJumpRouteLayer route.id
 
              else
@@ -6424,7 +6454,7 @@ jumpRouteLayerRowHtml hiddenIds pendingDeleteId isReferee route =
             , Html.div [ HtmlAttrs.class "text-xs text-fg-muted" ]
                 [ Html.text (route.routeType ++ " · " ++ linkCountLabel) ]
             ]
-        , if not isReferee then
+        , if not canEdit then
             Html.text ""
 
           else if isPendingDelete then
@@ -7407,12 +7437,11 @@ viewObjectAnalysisLayers ( time, model ) =
                     , height = orbitMapSize.height
                     , onResizeStart = StarMapResizeStart
                     }
-                    (case entry.stellarObject of
-                        GasGiant body -> Just body.id
-                        TerrestrialPlanet body -> Just body.id
-                        Planetoid body -> Just body.id
-                        PlanetoidBelt body -> Just body.id
-                        _ -> Nothing
+                    (if model.canEdit then
+                        HostView.objectId entry.stellarObject
+
+                     else
+                        Nothing
                     )
                     entry.data
             )
@@ -7470,6 +7499,7 @@ viewStarmap ( time, model ) =
             , regions = model.regions
             , selectedSystem = model.selectedSystem
             , isReferee = model.isReferee
+            , canEdit = model.canEdit
             , allSectorsMapUrl = model.allSectorsMapUrl
             , mDrive = model.ship |> Maybe.andThen .mDrive
             , showTravelTable = model.showTravelTable
@@ -10195,7 +10225,7 @@ update msg ( time, model ) =
             )
 
         ToggleRuleEnabled ruleId ->
-            if model.isReferee then
+            if model.canEdit then
                 case findRuleWithId ruleId model.highlightRules of
                     Just ( id, rule ) ->
                         ( withTime model, sendUpdateSurveyOverlayRequest model.hostConfig id { rule | enabled = not rule.enabled } )
@@ -10217,7 +10247,12 @@ update msg ( time, model ) =
                             model.highlightRules
                 in
                 ( withTime { model | highlightRules = newRules }
-                , storeHighlightRules (Codec.encodeToValue HighlightRule.rulesCodec newRules)
+                , if model.isReferee then
+                    -- The server's overlays, which another site's page cannot change: only until it is loaded again.
+                    Cmd.none
+
+                  else
+                    storeHighlightRules (Codec.encodeToValue HighlightRule.rulesCodec newRules)
                 )
 
         StartNewRule ->
@@ -10692,7 +10727,7 @@ update msg ( time, model ) =
                                     RoutePlanForm.update (routePlanFormConfig model) subMsg formModel
 
                                 ( newActiveRoutePlan, storeCmd ) =
-                                    if not model.isReferee && planResult.found then
+                                    if not model.canEdit && planResult.found then
                                         let
                                             stored =
                                                 { result = planResult, colour = playerRoutePlanColour }

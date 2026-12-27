@@ -1330,7 +1330,8 @@ viewCultureGauge trait =
         ]
 
 
-{-| Main view for object analysis detail overlay.
+{-| Main view for object analysis detail overlay. `recordId` is of the object whose tags the referee may edit here, if any;
+without it a referee only sees the tags.
 -}
 viewObjectAnalysisDetail : (Sophont -> msg) -> Int -> msg -> msg -> String -> (String -> msg) -> Bool -> (StellarObject -> msg) -> MoonsTabConfig msg -> PlanetoidsTabConfig msg -> CitiesTabConfig msg -> NationsTabConfig msg -> Int -> StarOrbitMap.ResizeConfig msg -> Maybe Int -> AnalysisDetail -> Html msg
 viewObjectAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab isReferee onSelectObject moonsTabConfig planetoidsTabConfig citiesTabConfig nationsTabConfig zIndex starMapResizeConfig recordId data =
@@ -1378,7 +1379,11 @@ viewNonStarAnalysisDetail onSophont timeChars closeMsg noOpMsg activeTab setTab 
                                     [ Records.viewEditor "StellarObject" id "analysis" ]
 
                             Nothing ->
-                                none
+                                if List.isEmpty records.tags then
+                                    none
+
+                                else
+                                    el [ width fill, HtmlAttrs.style "margin-top" "20px" ] (Records.viewTags records)
 
                       else
                         none
