@@ -3,7 +3,7 @@
 # occurred in. The count shows how much something is used; the campaigns show
 # whether that is one campaign using it repeatedly or many campaigns using it.
 # Subclasses can add columns counting distinct values of other event
-# properties. Rendered with the generic table partial.
+# properties, or the events that meet a condition. Rendered with the generic table partial.
 class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
   abstract!
 
@@ -13,10 +13,33 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
   # Counts distinct values of an event property, such as 'star_system_id'.
   # Record ids are only unique within a campaign's schema, so values are
   # counted per campaign: system 7 in two campaigns is two systems.
-  DistinctColumn = Data.define(:key, :label, :property)
+  DistinctColumn = Data.define(:key, :label, :property) do
+    # NULL || text is NULL, so events without the property are not counted.
+    def sql
+      property_sql = ActiveRecord::Base.connection.quote(property)
+      "COUNT(DISTINCT (ahoy_events.properties->>'campaign_id') || ':' || (ahoy_events.properties->>#{property_sql}))"
+    end
+  end
+
+  # Counts the events that meet an SQL condition.
+  ConditionColumn = Data.define(:key, :label, :condition) do
+    def sql
+      "COUNT(*) FILTER (WHERE #{condition})"
+    end
+  end
 
   def event
     raise NotImplementedError, "#{self.class} must define event"
+  end
+
+  # Override instead of `event` to break several events down together.
+  def events
+    [event]
+  end
+
+  # SQL condition that limits the events; none by default.
+  def filter_sql
+    'TRUE'
   end
 
   # SQL expression for the value each row groups by.
@@ -33,7 +56,7 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
   end
 
   # Columns between the count and campaigns; none by default.
-  def distinct_columns
+  def extra_columns
     []
   end
 
@@ -44,7 +67,7 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
   def headers
     [Header.new(item_label, false),
      Header.new(count_label, true),
-     *distinct_columns.map { |column| Header.new(column.label, true) },
+     *extra_columns.map { |column| Header.new(column.label, true) },
      Header.new('Campaigns', true)]
   end
 
@@ -70,7 +93,7 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
   end
 
   def count_keys
-    [:count, *distinct_columns.map(&:key), :campaigns]
+    [:count, *extra_columns.map(&:key), :campaigns]
   end
 
   def count_cells(counts)
@@ -86,7 +109,7 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
     []
   end
 
-  # { item => { count:, <distinct column keys>:, campaigns: } }
+  # { item => { count:, <extra column keys>:, campaigns: } }
   def item_counts
     @item_counts ||= known_items.to_h { |item| [item, count_keys.index_with(0)] }.merge(
       select(group: group_sql).to_h { |row| [row['item'].to_s, counts_from(row)] }
@@ -103,24 +126,19 @@ class FeatureUsage::BreakdownMetric < FeatureUsage::Metric
     time_filter = since ? 'AND ahoy_events.time >= :since' : ''
 
     ActiveRecord::Base.connection.select_all(
-      Ahoy::Event.sanitize_sql_array([<<~SQL, { event: event, since: since }])
+      Ahoy::Event.sanitize_sql_array([<<~SQL, { events: events, since: since }])
         SELECT #{item_column}
                COUNT(*) AS count,
-               #{distinct_columns_sql}
+               #{extra_columns_sql}
                COUNT(DISTINCT ahoy_events.properties->>'campaign_id') AS campaigns
         FROM ahoy_events
-        WHERE ahoy_events.name = :event #{time_filter}
+        WHERE ahoy_events.name IN (:events) AND #{filter_sql} #{time_filter}
         #{group_by}
       SQL
     ).to_a
   end
 
-  # NULL || text is NULL, so events without the property are not counted.
-  def distinct_columns_sql
-    distinct_columns.map do |column|
-      property = ActiveRecord::Base.connection.quote(column.property)
-      "COUNT(DISTINCT (ahoy_events.properties->>'campaign_id') || ':' || (ahoy_events.properties->>#{property})) " \
-        "AS #{ActiveRecord::Base.connection.quote_column_name(column.key)},"
-    end.join("\n")
+  def extra_columns_sql
+    extra_columns.map { |column| "#{column.sql} AS #{ActiveRecord::Base.connection.quote_column_name(column.key)}," }.join("\n")
   end
 end

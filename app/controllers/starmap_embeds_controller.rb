@@ -11,6 +11,7 @@
 class StarmapEmbedsController < StarmapsController
   # Prepended so that it also applies to the response for an unknown campaign.
   prepend_before_action :allow_framing
+  after_action :track_foundry_open
 
   HOST_VIEWS = %w[star object travel reference].freeze
 
@@ -32,7 +33,19 @@ class StarmapEmbedsController < StarmapsController
   end
 
   # A window of the host is not another look at the starmap.
-  def page_view_event_name = host_view ? 'Viewed page' : super
+  def track_foundry_open
+    if host_view
+      ahoy.track FeatureUsage::Foundry::WINDOW_EVENT, campaign_id: current_campaign.id, view: host_view[:view],
+                                                      object_type: object_type, **foundry_properties
+    else
+      ahoy.track FeatureUsage::Foundry::STARMAP_EVENT, campaign_id: current_campaign.id, **foundry_properties
+    end
+  end
+
+  # The type of the object that an object window shows; nil for the other windows.
+  def object_type
+    StellarObject.where(id: host_view[:ref]).pick(:type) if host_view[:view] == 'object'
+  end
 
   def allow_framing
     response.headers.delete('X-Frame-Options')

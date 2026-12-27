@@ -47,7 +47,7 @@ class FeatureUsage::HandoutsMetric < FeatureUsage::BreakdownMetric
     'Generated'
   end
 
-  def distinct_columns
+  def extra_columns
     [DistinctColumn.new(:systems, 'Systems', 'star_system_id')]
   end
 

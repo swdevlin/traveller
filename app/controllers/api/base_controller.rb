@@ -1,6 +1,7 @@
 class Api::BaseController < ActionController::API
   include ActionController::Cookies
   include TokenAuthenticatable
+  include FoundryClient
 
   before_action :set_current_campaign
   before_action :resolve_referee_access
@@ -68,6 +69,11 @@ class Api::BaseController < ActionController::API
 
     Current.session = session
     true
+  end
+
+  # Ahoy::Controller would record a visit for every request; this one does so only when an event is tracked.
+  def ahoy
+    @ahoy ||= Ahoy::Tracker.new(controller: self)
   end
 
   def current_campaign

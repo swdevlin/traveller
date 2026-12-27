@@ -98,3 +98,14 @@ answer gets no button.
 
 The button posts `{ type: 'starmap.openJournal', version: 1, systemId }`. The host decides what the user may do, and gets the data
 from the API itself: these messages hold nothing but the id.
+
+## Counting its use
+
+The admin metrics page shows how Foundry is used (`FeatureUsage::Foundry` and the `FeatureUsage::Foundry*Metric` classes). The
+`FoundryClient` concern recognises its requests:
+
+- anything under `/starmap/embed` is taken to be Foundry, the only host there is. A second host would need a path of its own;
+- the module's own requests carry `X-MTU-Client: foundry/<version>`. Those that fetch a journal also carry `X-MTU-Action`, which is
+  `import` or `refresh`. The star systems of a subsector import carry no action, so it counts once.
+
+Neither is proof of anything, so never decide access by them.

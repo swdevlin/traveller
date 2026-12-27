@@ -5,6 +5,7 @@ class Api::StarSystemsController < Api::BaseController
   helper StellarObjectsHelper
 
   before_action :authenticate_user_or_token!, only: %i[update]
+  after_action :track_foundry_journal, only: :show
 
   # Finds systems by name, hex code or sector name; see StarSystemFinder.
   def search

@@ -6,6 +6,10 @@ module FeatureUsage::Catalogue
   # a new metric needs adding here only to place it somewhere else.
   ORDER = %w[
     FeatureUsage::StarmapMetric
+    FeatureUsage::FoundryActivityMetric
+    FeatureUsage::FoundrySearchMetric
+    FeatureUsage::FoundryCampaignsMetric
+    FeatureUsage::FoundryWindowsMetric
     FeatureUsage::RegenerationMetric
     FeatureUsage::PlanetMapsMetric
     FeatureUsage::OrbitAdvancesMetric
