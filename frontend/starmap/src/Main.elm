@@ -11,6 +11,7 @@ import Html.Attributes exposing (class, href)
 import Json.Decode
 import Task
 import Traveller
+import Traveller.HostView exposing (HostView)
 import Traveller.Ship exposing (Ship)
 import Url
 import Url.Parser exposing (Parser, map, oneOf, top)
@@ -89,6 +90,10 @@ type alias Flags =
     , hiddenJumpRouteIds : Json.Decode.Value
     , sectorCapitalColour : Maybe String
     , subsectorCapitalColour : Maybe String
+    , embed : Bool
+    , opensHostViews : Bool
+    , hostSearches : Bool
+    , hostView : Maybe HostView
     }
 
 
@@ -231,6 +236,10 @@ update msg model =
                                 , hiddenJumpRouteIds = model.flags.hiddenJumpRouteIds
                                 , sectorCapitalColour = model.flags.sectorCapitalColour
                                 , subsectorCapitalColour = model.flags.subsectorCapitalColour
+                                , embed = model.flags.embed
+                                , opensHostViews = model.flags.opensHostViews
+                                , hostSearches = model.flags.hostSearches
+                                , hostView = model.flags.hostView
                                 }
                                 model.key
                                 model.hostConfig

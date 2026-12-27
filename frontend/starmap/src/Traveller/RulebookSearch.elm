@@ -7,14 +7,19 @@ module Traveller.RulebookSearch exposing
     , groupCodec
     , init
     , update
+    , hostResults
+    , inputId
+    , searchRequest
     , view
+    , viewWindow
     )
 
 {-| Rulebook full-text search — a slide-in panel, independent of hex/system
 selection, backed by the Rails app's campaign-scoped `/c/:campaign_slug/api/rulebooks/search`
 endpoint. Only rulebooks the campaign's referee has enabled are ever returned;
 if this panel is opened while not logged in as that campaign's referee, only
-the subset also marked player-searchable comes back.
+the subset also marked player-searchable comes back. In another site's page, that site can do the search instead, for a
+referee whose API key it has.
 -}
 
 import Codec exposing (Codec)
@@ -141,8 +146,10 @@ perRulebookLimit =
     5
 
 
-update : HostConfig -> Msg -> Model -> ( Model, Cmd Msg )
-update hostConfig msg model =
+{-| `search` runs a search: `searchRequest`, or a request to the embedding site, which answers with `hostResults`.
+-}
+update : (String -> Cmd Msg) -> Msg -> Model -> ( Model, Cmd Msg )
+update search msg model =
     case msg of
         ToggleOpen ->
             ( { model | isOpen = not model.isOpen }, Cmd.none )
@@ -155,7 +162,7 @@ update hostConfig msg model =
                 ( { model | results = NotAsked, expandedRulebookIds = Set.empty }, Cmd.none )
 
             else
-                ( { model | results = Loading, expandedRulebookIds = Set.empty }, sendSearchRequest hostConfig model.query )
+                ( { model | results = Loading, expandedRulebookIds = Set.empty }, search model.query )
 
         SearchResultsReceived (Ok groups) ->
             ( { model | results = Success groups }, Cmd.none )
@@ -178,8 +185,8 @@ update hostConfig msg model =
             ( { model | includeLowRelevance = not model.includeLowRelevance }, Cmd.none )
 
 
-sendSearchRequest : HostConfig -> String -> Cmd Msg
-sendSearchRequest hostConfig query =
+searchRequest : HostConfig -> String -> Cmd Msg
+searchRequest hostConfig query =
     let
         ( urlHostRoot, urlHostPath ) =
             hostConfig
@@ -191,20 +198,30 @@ sendSearchRequest hostConfig query =
                 [ Url.Builder.string "q" query
                 , Url.Builder.int "per_rulebook_limit" perRulebookLimit
                 ]
-
-        decoder : JsDecode.Decoder (List RulebookGroup)
-        decoder =
-            Codec.list groupCodec |> Codec.decoder
     in
     Http.request
         { method = "GET"
         , headers = []
         , url = url
         , body = Http.emptyBody
-        , expect = Http.expectJson SearchResultsReceived decoder
+        , expect = Http.expectJson SearchResultsReceived groupsDecoder
         , timeout = Just 10000
         , tracker = Nothing
         }
+
+
+groupsDecoder : JsDecode.Decoder (List RulebookGroup)
+groupsDecoder =
+    Codec.list groupCodec |> Codec.decoder
+
+
+{-| The embedding site's answer: what the endpoint gave it, or anything else if that failed.
+-}
+hostResults : JsDecode.Value -> Msg
+hostResults value =
+    JsDecode.decodeValue groupsDecoder value
+        |> Result.mapError (JsDecode.errorToString >> Http.BadBody)
+        |> SearchResultsReceived
 
 
 
@@ -232,11 +249,29 @@ view model =
             , HtmlAttrs.style "overflow-y" "auto"
             , HtmlAttrs.style "white-space" "normal"
             ]
-            [ viewHeader
-            , viewSearchBox model.query
-            , viewRelevanceToggle model.includeLowRelevance
-            , viewResults model.includeLowRelevance model.expandedRulebookIds model.results
-            ]
+            (viewHeader :: viewSearch model)
+
+
+{-| The search on its own, filling a window of the site that embeds the starmap. That window has the title and close button.
+-}
+viewWindow : Model -> Html Msg
+viewWindow model =
+    Html.div [ HtmlAttrs.class "host-view host-view-reference" ] (viewSearch model)
+
+
+viewSearch : Model -> List (Html Msg)
+viewSearch model =
+    [ viewSearchBox model.query
+    , viewRelevanceToggle model.includeLowRelevance
+    , viewResults model.includeLowRelevance model.expandedRulebookIds model.results
+    ]
+
+
+{-| The search field, to focus it.
+-}
+inputId : String
+inputId =
+    "rulebook-search-input"
 
 
 viewHeader : Html Msg
@@ -274,6 +309,7 @@ viewSearchBox query =
         ]
         [ Html.input
             [ HtmlAttrs.type_ "text"
+            , HtmlAttrs.id inputId
             , HtmlAttrs.value query
             , HtmlAttrs.placeholder "Search rulebooks…"
             , HtmlAttrs.style "flex" "1"
