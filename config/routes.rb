@@ -64,6 +64,33 @@ Rails.application.routes.draw do
     get 'starmap/data/objects/:id', to: 'starmap_data/objects#show', defaults: { format: :json }
     get 'starmap/data/objects/:id/moons', to: 'starmap_data/objects#moons', defaults: { format: :json }
     get 'starmap/data/objects/:id/planetoids', to: 'starmap_data/objects#planetoids', defaults: { format: :json }
+    # The player starmap for an iframe on another site (Foundry VTT), and what it loads: the reads the starmap makes for a
+    # player, by the controllers it always uses. player_only makes them ignore the caller's session and API token
+    # (PlayerOnlyRequest). Only add reads here. A new read the starmap makes must be added too.
+    get 'starmap/embed', to: 'starmap_embeds#show', as: :campaign_starmap_embed, defaults: { player_only: true }
+    scope 'starmap/embed', as: :starmap_embed, defaults: { player_only: true, format: :json } do
+      get 'starmap/data/hex', to: 'starmap_data/hexes#show'
+      get 'starmap/data/objects/:id', to: 'starmap_data/objects#show', as: :object
+      get 'starmap/data/objects/:id/moons', to: 'starmap_data/objects#moons', as: :object_moons
+      get 'starmap/data/objects/:id/planetoids', to: 'starmap_data/objects#planetoids', as: :object_planetoids
+      get 'api/sectors', to: 'api/sectors#index'
+      get 'api/regions', to: 'api/regions#index'
+      get 'api/jumps', to: 'api/jump_logs#index'
+      get 'api/ships', to: 'api/ships#index'
+      get 'api/star_systems', to: 'api/star_systems#search'
+      get 'api/star_systems/:id/ship_traffic', to: 'api/star_systems#ship_traffic', as: :ship_traffic
+      get 'api/stellar_objects/:id/cities', to: 'api/stellar_objects#cities', as: :cities
+      get 'api/stellar_objects/:id/factions/:designation/nations', to: 'api/stellar_objects#nations', as: :faction_nations
+      get 'api/jump_route_links', to: 'api/jump_route_links#index'
+      get 'api/jump_routes', to: 'api/jump_routes#index'
+      get 'api/rogues', to: 'api/rogues#index'
+      get 'api/map_labels', to: 'api/map_labels#index'
+      get 'api/star_map', to: 'api/star_map#index'
+      get 'api/search', to: 'api/search#query'
+      get 'api/route_plan', to: 'api/route_plans#plan'
+      get 'api/travel_zones', to: 'api/travel_zones#index'
+      get 'api/rulebooks/search', to: 'rulebook_search#index'
+    end
     namespace :api do
       resources :sectors, only: :index, defaults: { format: :json }
       resources :subsectors, only: :show, defaults: { format: :json }

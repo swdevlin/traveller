@@ -4,7 +4,8 @@ const { readFileSync } = require('node:fs')
 const vm = require('node:vm')
 
 const source = readFileSync('app/javascript/starmap.js', 'utf8')
-  .replace("import { applyTheme } from 'theme'", '')
+  .replace(/^import .*$/gm, '')
+  .replaceAll('safeStorage', 'localStorage')
 
 function loadMap(href, flags, saved = new Map()) {
   const listeners = {}

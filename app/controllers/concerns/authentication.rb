@@ -1,5 +1,6 @@
 module Authentication
   extend ActiveSupport::Concern
+  include PlayerOnlyRequest
 
   included do
     before_action :require_authentication
@@ -44,6 +45,7 @@ module Authentication
     end
 
     def find_session_by_cookie
+      return if player_only_request?
       return unless cookies.signed[:session_id]
 
       Session.find_by(id: cookies.signed[:session_id])

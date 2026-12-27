@@ -42,7 +42,8 @@ class StarmapsController < ApplicationController
       subsectorCapitalColour: Current.campaign&.subsector_capital_colour,
       jumpLogDisplay: Current.campaign&.jump_log_display_settings&.transform_keys { |k| k.to_s.camelize(:lower) },
       ship: ship && { name: ship.name, jDrive: ship.jump_drive, mDrive: ship.m_drive },
-      apiBaseUrl: "/c/#{params[:campaign_slug]}/api",
+      apiBaseUrl: api_base_url,
+      embed: embedded?,
       allSectorsMapUrl: all_sectors_map_url,
       rogueObjectPathData: rogue_icon&.path_data,
       shipLocation: last_parsec ? [last_parsec.x, last_parsec.y] : nil,
@@ -64,6 +65,11 @@ class StarmapsController < ApplicationController
   end
 
   private
+
+  # StarmapEmbedsController overrides these for the starmap in another site's iframe.
+  def embedded? = false
+
+  def api_base_url = "/c/#{params[:campaign_slug]}/api"
 
   def page_view_event_name
     FeatureUsage::StarmapMetric::EVENT

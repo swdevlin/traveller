@@ -2,6 +2,8 @@
 
 pin 'application'
 pin 'starmap'
+pin 'starmap_embed'
+pin 'safe_storage'
 pin 'theme'
 pin 'confirm_dialog'
 pin '@hotwired/turbo-rails', to: 'turbo.min.js'

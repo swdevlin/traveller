@@ -60,6 +60,7 @@ class Api::BaseController < ActionController::API
   end
 
   def authenticated_by_session?
+    return false if player_only_request?
     return false unless cookies.signed[:session_id]
 
     session = Session.find_by(id: cookies.signed[:session_id])

@@ -1,4 +1,6 @@
 import { applyTheme } from 'theme'
+import { safeStorage } from 'safe_storage'
+import { announceFocus, announceReady, nameHostView, onHostSearchResults, onHostTheme, onJournalState, openHostJournal, openHostView, openLinksInNewTabs, searchByHost, showSystemToHost } from 'starmap_embed'
 
 // Elm 0.19 refuses to set innerHTML, so server-rendered (already sanitised) Markdown is handed
 // over through this element's `html` attribute instead.
@@ -25,6 +27,7 @@ document.addEventListener('turbo:load', () => {
 
   const serverFlags = JSON.parse(node.dataset.starmapFlags || '{}')
   const slug = serverFlags.campaignSlug || 'default'
+  const embedded = serverFlags.embed === true
   const upperLeftKey = `upperLeftHex_${slug}`
   const panOffsetKey = `panOffset_${slug}`
   const hexSizeKey = `hexSize_${slug}`
@@ -40,25 +43,25 @@ document.addEventListener('turbo:load', () => {
   const highlightRulesKey = `highlightRules_${slug}`
   const routePlanKey = `routePlan_${slug}`
   const hiddenJumpRouteIdsKey = `hiddenJumpRouteIds_${slug}`
-  const upperLeft = JSON.parse(localStorage.getItem(upperLeftKey) ?? 'null')
-  const panOffset = JSON.parse(localStorage.getItem(panOffsetKey) ?? 'null')
-  const hexSize = JSON.parse(localStorage.getItem(hexSizeKey) ?? '40')
-  const viewMode = localStorage.getItem(viewModeKey) ?? null
-  const journeyState = localStorage.getItem(journeyStateKey) ?? null
-  const displayMode = localStorage.getItem(displayModeKey) ?? null
-  const regionDisplay = localStorage.getItem(regionDisplayKey) ?? null
-  const showSectorLines = JSON.parse(localStorage.getItem(sectorLinesKey) ?? 'null')
-  const showSubsectorLines = JSON.parse(localStorage.getItem(subsectorLinesKey) ?? 'null')
-  const showBackgroundNames = JSON.parse(localStorage.getItem(backgroundNamesKey) ?? 'null')
+  const upperLeft = JSON.parse(safeStorage.getItem(upperLeftKey) ?? 'null')
+  const panOffset = JSON.parse(safeStorage.getItem(panOffsetKey) ?? 'null')
+  const hexSize = JSON.parse(safeStorage.getItem(hexSizeKey) ?? '40')
+  const viewMode = safeStorage.getItem(viewModeKey) ?? null
+  const journeyState = safeStorage.getItem(journeyStateKey) ?? null
+  const displayMode = safeStorage.getItem(displayModeKey) ?? null
+  const regionDisplay = safeStorage.getItem(regionDisplayKey) ?? null
+  const showSectorLines = JSON.parse(safeStorage.getItem(sectorLinesKey) ?? 'null')
+  const showSubsectorLines = JSON.parse(safeStorage.getItem(subsectorLinesKey) ?? 'null')
+  const showBackgroundNames = JSON.parse(safeStorage.getItem(backgroundNamesKey) ?? 'null')
   // Personal jump log choices override the campaign's, field by field. null = not set.
   // The old on/off toggle migrates to "none" when it was switched off.
-  let jumpLogOverride = JSON.parse(localStorage.getItem(jumpLogDisplayKey) ?? 'null')
-  if (!jumpLogOverride && JSON.parse(localStorage.getItem(jumpLogFillKey) ?? 'null') === false) {
+  let jumpLogOverride = JSON.parse(safeStorage.getItem(jumpLogDisplayKey) ?? 'null')
+  if (!jumpLogOverride && JSON.parse(safeStorage.getItem(jumpLogFillKey) ?? 'null') === false) {
     jumpLogOverride = { mode: 'none', fillColour: null, lineColour: null, lineStyle: null, lineWidth: null }
   }
-  const highlightRules = JSON.parse(localStorage.getItem(highlightRulesKey) ?? '[]')
-  const routePlan = JSON.parse(localStorage.getItem(routePlanKey) ?? 'null')
-  const hiddenJumpRouteIds = JSON.parse(localStorage.getItem(hiddenJumpRouteIdsKey) ?? '[]')
+  const highlightRules = JSON.parse(safeStorage.getItem(highlightRulesKey) ?? '[]')
+  const routePlan = JSON.parse(safeStorage.getItem(routePlanKey) ?? 'null')
+  const hiddenJumpRouteIds = JSON.parse(safeStorage.getItem(hiddenJumpRouteIdsKey) ?? '[]')
 
   const elm = window.Elm.Main.init({
     node,
@@ -80,6 +83,10 @@ document.addEventListener('turbo:load', () => {
       hiddenJumpRouteIds,
       centerOn: null,
       homeLocation: null,
+      embed: false,
+      opensHostViews: false,
+      hostSearches: false,
+      hostView: null,
       ...serverFlags
     }
   })
@@ -99,87 +106,87 @@ document.addEventListener('turbo:load', () => {
 
   if (elm.ports.storeInLocalStorage) {
     elm.ports.storeInLocalStorage.subscribe(value => {
-      localStorage.setItem(upperLeftKey, JSON.stringify(value))
+      safeStorage.setItem(upperLeftKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storePanOffset) {
     elm.ports.storePanOffset.subscribe(value => {
-      localStorage.setItem(panOffsetKey, JSON.stringify(value))
+      safeStorage.setItem(panOffsetKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeHexSize) {
     elm.ports.storeHexSize.subscribe(value => {
-      localStorage.setItem(hexSizeKey, JSON.stringify(value))
+      safeStorage.setItem(hexSizeKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeViewMode) {
     elm.ports.storeViewMode.subscribe(value => {
-      localStorage.setItem(viewModeKey, value)
+      safeStorage.setItem(viewModeKey, value)
     })
   }
 
   if (elm.ports.storeJourneyState) {
     elm.ports.storeJourneyState.subscribe(value => {
-      localStorage.setItem(journeyStateKey, value)
+      safeStorage.setItem(journeyStateKey, value)
     })
   }
 
   if (elm.ports.storeDisplayMode) {
     elm.ports.storeDisplayMode.subscribe(value => {
-      localStorage.setItem(displayModeKey, value)
+      safeStorage.setItem(displayModeKey, value)
     })
   }
 
   if (elm.ports.storeRegionDisplay) {
     elm.ports.storeRegionDisplay.subscribe(value => {
-      localStorage.setItem(regionDisplayKey, value)
+      safeStorage.setItem(regionDisplayKey, value)
     })
   }
 
   if (elm.ports.storeSectorLines) {
     elm.ports.storeSectorLines.subscribe(value => {
-      localStorage.setItem(sectorLinesKey, JSON.stringify(value))
+      safeStorage.setItem(sectorLinesKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeSubsectorLines) {
     elm.ports.storeSubsectorLines.subscribe(value => {
-      localStorage.setItem(subsectorLinesKey, JSON.stringify(value))
+      safeStorage.setItem(subsectorLinesKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeBackgroundNames) {
     elm.ports.storeBackgroundNames.subscribe(value => {
-      localStorage.setItem(backgroundNamesKey, JSON.stringify(value))
+      safeStorage.setItem(backgroundNamesKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeJumpLogDisplay) {
     elm.ports.storeJumpLogDisplay.subscribe(value => {
-      localStorage.setItem(jumpLogDisplayKey, JSON.stringify(value))
+      safeStorage.setItem(jumpLogDisplayKey, JSON.stringify(value))
       // The legacy toggle is superseded once the new setting has been written.
-      localStorage.removeItem(jumpLogFillKey)
+      safeStorage.removeItem(jumpLogFillKey)
     })
   }
 
   if (elm.ports.storeHighlightRules) {
     elm.ports.storeHighlightRules.subscribe(value => {
-      localStorage.setItem(highlightRulesKey, JSON.stringify(value))
+      safeStorage.setItem(highlightRulesKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeRoutePlan) {
     elm.ports.storeRoutePlan.subscribe(value => {
-      localStorage.setItem(routePlanKey, JSON.stringify(value))
+      safeStorage.setItem(routePlanKey, JSON.stringify(value))
     })
   }
 
   if (elm.ports.storeHiddenJumpRouteIds) {
     elm.ports.storeHiddenJumpRouteIds.subscribe(value => {
-      localStorage.setItem(hiddenJumpRouteIdsKey, JSON.stringify(value))
+      safeStorage.setItem(hiddenJumpRouteIdsKey, JSON.stringify(value))
     })
   }
 
@@ -191,9 +198,19 @@ document.addEventListener('turbo:load', () => {
 
   if (elm.ports.navigateToUrlSameTab) {
     elm.ports.navigateToUrlSameTab.subscribe(url => {
-      window.location.href = url;
+      if (embedded) {
+        window.open(url, '_blank')
+      } else {
+        window.location.href = url;
+      }
     })
   }
+
+  if (elm.ports.openHostView) elm.ports.openHostView.subscribe(openHostView)
+  if (elm.ports.showSystemToHost) elm.ports.showSystemToHost.subscribe(showSystemToHost)
+  if (elm.ports.openHostJournal) elm.ports.openHostJournal.subscribe(openHostJournal)
+  if (elm.ports.searchByHost) elm.ports.searchByHost.subscribe(searchByHost)
+  if (elm.ports.nameHostView) elm.ports.nameHostView.subscribe(nameHostView)
 
   if (elm.ports.setTheme) {
     elm.ports.setTheme.subscribe(theme => {
@@ -227,4 +244,13 @@ document.addEventListener('turbo:load', () => {
     const input = (wrapper && wrapper.querySelector('input')) || node.querySelector('input[type="text"]');
     if (input) input.focus();
   });
+
+  if (embedded) {
+    openLinksInNewTabs()
+    announceFocus()
+    if (elm.ports.hostTheme) onHostTheme(serverFlags.themeOptions.map(({ key }) => key), elm.ports.hostTheme.send)
+    if (elm.ports.hostSearchResults) onHostSearchResults(elm.ports.hostSearchResults.send)
+    if (elm.ports.hostJournalState) onJournalState(elm.ports.hostJournalState.send)
+    announceReady(slug)
+  }
 })
