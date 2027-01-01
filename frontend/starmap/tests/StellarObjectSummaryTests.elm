@@ -62,6 +62,14 @@ suite =
                     |> Result.map (always ())
                     |> Result.mapError JsDecode.errorToString
                     |> Expect.equal (Ok ())
+        , test "a nebula decodes, though it has no colour, size or temperature" <|
+            \_ ->
+                case decodeStar nebula of
+                    Ok star ->
+                        Expect.equal (getInnerStarData star).colour Nothing
+
+                    Err e ->
+                        Expect.fail (JsDecode.errorToString e)
         , test "it keeps every kind of body" <|
             \_ ->
                 let
@@ -122,3 +130,8 @@ suite =
                     Err e ->
                         Expect.fail (JsDecode.errorToString e)
         ]
+
+
+nebula : String
+nebula =
+    """{"colour":null,"stellar_class":"","stellar_type":"NB","stellar_subtype":null,"luminosity":null,"hzco":null,"minimum_allowable_orbit":0,"jump_shadow":0,"temperature":null,"age":9,"period":0,"baseline":0,"spread":1,"diameter":null,"mass":null,"au":0.0,"orbit":0.0,"orbit_sequence":"A","eccentricity":0.0,"inclination":0.0,"effective_hzco_deviation":0.0,"orbit_position":{"x":0.0,"y":0.0},"periapsis":0.0,"apoapsis":0.0,"orbit_type":0,"companion":null,"stellar_objects":[]}"""
