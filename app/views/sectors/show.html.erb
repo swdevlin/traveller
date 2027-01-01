@@ -22,7 +22,7 @@
                     class: item_class,
                     form: { class: 'w-full' },
                     data: { turbo_confirm: populate_confirm_msg } do %>
-        <i class='fa-regular fa-circle-dot mt-1' aria-hidden='true'></i> Generate
+        <i class='fa-regular fa-stars mt-1' aria-hidden='true'></i> Generate
       <% end %>
 
       <%= button_to clear_sector_path(@sector),
@@ -146,7 +146,7 @@
               safe_join(['Highest tech level ', (@sector_highest_tech_level_code ? HexDigit.hex_digit(@sector_highest_tech_level_code) : '—')]),
               pluralize(@allegiance_count, 'allegiance'),
               pluralize(@rogue_count, 'rogue')
-            ], ' · ') %>
+            ].compact, ' · ') %>
           </span>
           <i class='fa-regular fa-square-chevron-down' data-collapsible-target='icon'></i>
         </div>
