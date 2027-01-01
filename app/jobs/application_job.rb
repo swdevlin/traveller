@@ -1,4 +1,6 @@
 class ApplicationJob < ActiveJob::Base
+  include SkipsDeletedCampaigns
+
   before_enqueue { @broadcast_schema_name = Apartment::Tenant.current.presence }
   after_enqueue { broadcast_job_count(@broadcast_schema_name) }
   after_perform { broadcast_job_count(@broadcast_schema_name || Apartment::Tenant.current.presence, completing: true) }

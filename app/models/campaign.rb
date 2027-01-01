@@ -160,6 +160,7 @@ class Campaign < ApplicationRecord
   after_create_commit :create_tenant
   after_create_commit :enqueue_deepnight_setup, if: :deepnight_revelation?
   before_destroy :teardown_tenant
+  after_destroy_commit :discard_queued_jobs
 
   RESERVED_SLUGS = %w[
     www
@@ -284,5 +285,12 @@ class Campaign < ApplicationRecord
     Apartment.connection.execute(%(DROP SCHEMA IF EXISTS "#{schema_name}" CASCADE))
   rescue StandardError => e
     Rails.logger.error("Failed to tear down tenant #{schema_name}: #{e.message}")
+  end
+
+  # The queue is a separate database, so this waits until the campaign is certain to be gone.
+  def discard_queued_jobs
+    QueuedCampaignJobs.new(schema_name).discard_all
+  rescue StandardError => e
+    Rails.logger.error("Failed to discard queued jobs for #{schema_name}: #{e.message}")
   end
 end
