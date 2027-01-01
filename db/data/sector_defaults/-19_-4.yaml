@@ -44,6 +44,12 @@ subsectors:
   - name: Best M
     type: RIFT_FADE
     index: M
+    exclude:
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 10 }
   - name: Best N
     type: DEEP_RIFT
     index: N

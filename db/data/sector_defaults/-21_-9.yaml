@@ -51,9 +51,10 @@ subsectors:
     type: MODERATE
     index: O
   - name: Cath P
-    populated: true
-    minTechLevel: 5
-    maxTechLevel: 12
-    allegiance: C
+    populated:
+      type: full
+      minTechLevel: 5
+      maxTechLevel: 12
+      allegiance: C
     type: STANDARD
     index: P

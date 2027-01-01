@@ -275,7 +275,8 @@ class Subsector < ApplicationRecord
   end
 
   def uwp_code?(value)
-    value.match?(/\A[0-9A-Za-z][0-9A-Fa-f]{6}-[0-9A-Fa-f]\z/)
+    BuildConfigSchema # Defines UWP_CODE. rubocop:disable Lint/Void
+    value.match?(UWP_CODE)
   end
 
   def normalize_uwp_label(value)

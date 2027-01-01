@@ -8,24 +8,392 @@ subsectors:
   - name: Cross A
     type: RIFT
     index: A
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 8 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 5, y: 5 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 7 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
+    required:
+      - x: 2
+        y: 5
+        name: DSS-1
+        known: false
+        primary:
+          type: M4
+          bodies:
+            - uwp: X9AA000-0
+            - uwp: X840000-0
+            - uwp: X766000-0
+            - uwp: X100000-0
+            - uwp: Small Gas Giant
+            - uwp: X000000-0
+            - uwp: Small Gas Giant
+          far:
+            type: M7
+            bodies:
+              - uwp: X210000-0
+      - x: 7
+        y: 10
+        name: DSS-2
+        known: false
+        primary:
+          type: K3
+          bodies:
+            - uwp: Small Gas Giant
+            - uwp: X521000-0
+            - uwp: X000000-0
+            - uwp: Large Gas Giant
+            - uwp: X310000-0
+            - uwp: X111000-0
+            - uwp: X5A0000-0
+    rogues:
+      - x: 1
+        y: 5
+        type: medium comet
+        name: DSR-2
+        known: false
+      - x: 3
+        y: 8
+        type: medium comet
+        name: DSR-3
+        known: false
   - name: Cross B
     type: RIFT
     index: B
+    exclude:
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 8 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 7 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+    required:
+      - x: 4
+        y: 10
+        name: DSS-3
+        known: false
+        primary:
+          type: BD
+          bodies:
+            - uwp: X8A1000-0
+            - uwp: Small Gas Giant
+            - uwp: X000000-0
+            - uwp: X000000-0
+            - uwp: X5A0000-0
+      - x: 8
+        y: 10
+        name: DSS-4
+        known: false
+        primary:
+          type: M9
+          bodies:
+            - uwp: X331000-0
+            - uwp: XA7A000-0
+              name: Ploosh
+            - uwp: X100000-0
+          companion:
+            type: M9
+    rogues:
+      - x: 2
+        y: 8
+        type: large gas giant
+        name: DSR-4
+        known: false
   - name: Cross C
     type: RIFT
     index: C
+    exclude:
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 8 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
   - name: Cross D
     type: RIFT_FADE
     index: D
   - name: Cross E
     type: RIFT_FADE
     index: E
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 2, y: 1 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
   - name: Cross F
     type: DEEP_RIFT
     index: F
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 5 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
   - name: Cross G
     type: DEEP_RIFT
     index: G
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 5, y: 5 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 7 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 10 }
+    required:
+      - x: 3
+        y: 8
+        name: DSA-1
+        known: false
+        primary:
+          type: Y9
+          bodies:
+            - uwp: Small Gas Giant
+            - uwp: X9A1000-0
+            - uwp: Small Gas Giant
+            - uwp: X000000-0
+          near:
+            type: BD
+            bodies:
+              - uwp: X810000-0
+              - uwp: Small Gas Giant
+              - uwp: X000000-0
+            companion:
+              type: BD
+          far:
+            type: BD
+            bodies:
+              - uwp: X621000-0
+              - uwp: X000000-0
+    rogues:
+      - x: 2
+        y: 3
+        type: large comet
+        name: DSR-5
+        known: false
+      - x: 2
+        y: 6
+        type: tiny comet
+        name: DSR-6
+        known: false
   - name: Cross H
     type: RIFT
     index: H
@@ -35,21 +403,337 @@ subsectors:
   - name: Cross J
     type: DEEP_RIFT
     index: J
+    exclude:
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
   - name: Cross K
     type: DEEP_RIFT
     index: K
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 8 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 5 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 5 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
+    required:
+      - x: 5
+        y: 4
+        name: DSA-2
+        known: false
+        primary:
+          type: F7
+          bodies:
+            - uwp: Small Gas Giant
+            - uwp: X000000-0
+            - uwp: X9A0000-0
+      - x: 5
+        y: 7
+        name: DSS-5
+        known: false
+        primary:
+          type: O9
+          class: Ia
+          bodies:
+            - uwp: X000000-0
+          companion:
+            type: O9
+            class: Ia
+          far:
+            type: M9
+            bodies:
+              - uwp: Small Gas Giant
+              - uwp: X210000-0
+              - uwp: Small Gas Giant
+    rogues:
+      - x: 3
+        y: 2
+        type: large comet
+        name: DSR-7
+        known: false
+      - x: 4
+        y: 2
+        type: small gas giant
+        name: DSR-8
+        known: false
+      - x: 3
+        y: 8
+        type: medium gas giant
+        name: DSR-9
+        known: false
+      - x: 2
+        y: 10
+        type: medium comet
+        name: DSR-10
+        known: false
   - name: Cross L
     type: RIFT
     index: L
+    exclude:
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
   - name: Cross M
     type: RIFT_FADE
     index: M
   - name: Cross N
     type: RIFT_FADE
     index: N
+    exclude:
+      - { x: 2, y: 10 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 5 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
   - name: Cross O
     type: DEEP_RIFT
     index: O
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 5, y: 5 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 7 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 5 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+    required:
+      - x: 3
+        y: 8
+        name: DSS-6
+        known: false
+        primary:
+          type: A5
+          bodies:
+            - uwp: Large Gas Giant
+            - uwp: XBA0000-0
+            - uwp: X878000-0
+              name: DTP
+            - uwp: Small Gas Giant
+            - uwp: X000000-0
+            - uwp: Small Gas Giant
+            - uwp: Large Gas Giant
+      - x: 2
+        y: 9
+        name: DSA-3
+        known: false
+        primary:
+          type: NB
+          near:
+            type: BD
+            bodies:
+              - uwp: Small Gas Giant
+              - uwp: Small Gas Giant
+              - uwp: X800000-0
+              - uwp: Large Gas Giant
+    rogues:
+      - x: 5
+        y: 2
+        type: medium comet
+        name: DSR-11
+        known: false
+      - x: 3
+        y: 5
+        type: small gas giant
+        name: DSR-12
+        known: false
   - name: Cross P
     type: RIFT_FADE
     index: P
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }

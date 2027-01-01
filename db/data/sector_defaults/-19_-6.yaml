@@ -11,21 +11,219 @@ subsectors:
   - name: Brit B
     type: RIFT
     index: B
+    exclude:
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 3, y: 4 }
+      - { x: 3, y: 5 }
+      - { x: 3, y: 6 }
+      - { x: 3, y: 7 }
+      - { x: 3, y: 8 }
+      - { x: 3, y: 9 }
+      - { x: 3, y: 10 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 4, y: 4 }
+      - { x: 4, y: 5 }
+      - { x: 4, y: 6 }
+      - { x: 4, y: 7 }
+      - { x: 4, y: 8 }
+      - { x: 4, y: 9 }
+      - { x: 4, y: 10 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 5, y: 5 }
+      - { x: 5, y: 6 }
+      - { x: 5, y: 8 }
+      - { x: 5, y: 9 }
+      - { x: 5, y: 10 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 6, y: 5 }
+      - { x: 6, y: 6 }
+      - { x: 6, y: 7 }
+      - { x: 6, y: 8 }
+      - { x: 6, y: 9 }
+      - { x: 6, y: 10 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 7, y: 5 }
+      - { x: 7, y: 6 }
+      - { x: 7, y: 7 }
+      - { x: 7, y: 8 }
+      - { x: 7, y: 9 }
+      - { x: 7, y: 10 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
+      - { x: 8, y: 4 }
+      - { x: 8, y: 5 }
+      - { x: 8, y: 6 }
+      - { x: 8, y: 7 }
+      - { x: 8, y: 8 }
+      - { x: 8, y: 9 }
+      - { x: 8, y: 10 }
+    required:
+      - x: 5
+        y: 7
+        name: DSS-7
+        known: false
+        primary:
+          type: BD
+          bodies:
+            - uwp: Large Gas Giant
+    rogues:
+      - x: 7
+        y: 1
+        type: medium comet
+        name: DSR-13
+        known: false
+      - x: 6
+        y: 2
+        type: large gas giant
+        name: DSR-14
+        known: false
+      - x: 6
+        y: 5
+        type: medium comet
+        name: DSR-15
+        known: false
+      - x: 5
+        y: 9
+        type: large comet
+        name: DSR-16
+        known: false
+      - x: 6
+        y: 10
+        type: medium comet
+        name: DSR-17
+        known: false
   - name: Brit C
     type: RIFT
     index: C
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 2 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 1, y: 5 }
+      - { x: 1, y: 6 }
+      - { x: 1, y: 7 }
+      - { x: 1, y: 8 }
+      - { x: 1, y: 9 }
+      - { x: 1, y: 10 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 2, y: 4 }
+      - { x: 2, y: 5 }
+      - { x: 2, y: 6 }
+      - { x: 2, y: 7 }
+      - { x: 2, y: 8 }
+      - { x: 2, y: 9 }
+      - { x: 2, y: 10 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 6, y: 1 }
   - name: Brit D
     type: MINIMAL
     index: D
   - name: Brit E
-    type: RIFT
+    type: SPARSE
     index: E
   - name: Brit F
-    type: RIFT
+    type: LOW
     index: F
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+      - { x: 4, y: 1 }
+      - { x: 4, y: 2 }
+      - { x: 4, y: 3 }
+      - { x: 5, y: 1 }
+      - { x: 5, y: 2 }
+      - { x: 5, y: 3 }
+      - { x: 5, y: 4 }
+      - { x: 6, y: 1 }
+      - { x: 6, y: 2 }
+      - { x: 6, y: 3 }
+      - { x: 6, y: 4 }
+      - { x: 7, y: 1 }
+      - { x: 7, y: 2 }
+      - { x: 7, y: 3 }
+      - { x: 7, y: 4 }
+      - { x: 8, y: 1 }
+      - { x: 8, y: 2 }
+      - { x: 8, y: 3 }
   - name: Brit G
     type: MINIMAL
     index: G
+    exclude:
+      - { x: 1, y: 1 }
+      - { x: 1, y: 3 }
+      - { x: 1, y: 4 }
+      - { x: 2, y: 1 }
+      - { x: 2, y: 2 }
+      - { x: 2, y: 3 }
+      - { x: 3, y: 1 }
+      - { x: 3, y: 2 }
+      - { x: 3, y: 3 }
+    required:
+      - x: 1
+        y: 5
+        known: false
+      - x: 1
+        y: 2
+        name: FSR-1
+        known: false
+        primary:
+          type: K6
+          bodies:
+            - uwp: X000000-0
+            - uwp: Small Gas Giant
+              ringCount: 1
+              moons:
+                - uwp: X6A1000-0
+                - uwp: small moon
+                - uwp: small moon
+            - uwp: X110000-0
+            - uwp: X400000-0
+            - uwp: X42A000-0
+            - uwp: X5A0000-0
+            - uwp: Small Gas Giant
   - name: Brit H
     type: SPARSE
     index: H
