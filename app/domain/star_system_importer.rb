@@ -35,7 +35,7 @@ class StarSystemImporter
       @star_system.build_log    = data['buildLog']
       @star_system.survey_index = data['surveyIndex'] || 0
       allegiance_code           = data.fetch('allegiance')
-      @star_system.allegiance   = allegiance_code ? find_or_create_allegiance(allegiance_code) : nil
+      @star_system.allegiance   = allegiance_code ? Allegiance.find_or_ensure_code(allegiance_code) : nil
       @star_system.save!
 
       finish_import!(data, config_bases: config_bases) do
@@ -66,7 +66,7 @@ class StarSystemImporter
       @star_system.parsec = parsec
       allegiance = data['allegiance']
       unless allegiance.nil?
-        @star_system.allegiance = find_or_create_allegiance(allegiance)
+        @star_system.allegiance = Allegiance.find_or_ensure_code(allegiance)
       end
       @star_system.name = resolve_system_name(system_name, data['name'])
       @star_system.language = system_language if system_language.present?
@@ -185,12 +185,6 @@ class StarSystemImporter
     @deferred_tidal_lock_assignments.each do |entry|
       target = objects_by_orbit_seq[entry[:orbit_sequence]]
       entry[:object].update_column(:tidal_lock_target_id, target.id) if target
-    end
-  end
-
-  def find_or_create_allegiance(code)
-    Allegiance.find_or_create_by!(code: code) do |a|
-      a.name = code
     end
   end
 

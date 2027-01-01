@@ -230,9 +230,7 @@ class Subsector < ApplicationRecord
       codes << pop.dig(region, 'allegiance')
     end
 
-    codes.compact.uniq.each do |code|
-      Allegiance.find_or_create_by!(code: code) { |a| a.name = code }
-    end
+    Allegiance.ensure_codes(codes)
   end
 
   def normalize_config!(node)
