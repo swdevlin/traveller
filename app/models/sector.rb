@@ -118,6 +118,16 @@ class Sector < ApplicationRecord
     StarSystem.where(parsec_id: parsecs.select(:id))
   end
 
+  # Links of network jump routes with either end in this sector, leaving out any that lead to a deleted sector.
+  def network_links
+    system_ids = systems_scope.select(:id)
+    kept_system_ids = StarSystem.joins(parsec: :sector).merge(Sector.kept).select(:id)
+
+    JumpRouteLink.joins(:jump_route).merge(JumpRoute.network)
+                 .and(JumpRouteLink.where(from_star_system_id: system_ids).or(JumpRouteLink.where(to_star_system_id: system_ids)))
+                 .where(from_star_system_id: kept_system_ids, to_star_system_id: kept_system_ids)
+  end
+
   def worlds_scope
     StellarObject.where(star_system_id: systems_scope.select(:id), type: StellarObject::POPULATED_WORLD_TYPES).populated
   end
