@@ -42,8 +42,10 @@ class SvgRasteriser
       Vips::Image.new_from_file(path.to_s).thumbnail_image(max_pixels, size: :down).pngsave_buffer
   end
 
-  def initialize(svg)
+  # With +max_pixels+ a larger drawing is rendered to fit that many pixels a side, rather than at its full size.
+  def initialize(svg, max_pixels: nil)
     @svg = svg
+    @max_pixels = max_pixels
   end
 
   def webp
@@ -51,15 +53,24 @@ class SvgRasteriser
   end
 
   def png
-    render_png(bake_patterns(@svg))
+    render_png(bake_patterns(@svg), *size_limit)
   end
 
   private
 
   SVG_NS = { 's' => 'http://www.w3.org/2000/svg' }.freeze
 
-  def render_png(svg)
-    data, status = Open3.capture2('rsvg-convert', '-f', 'png', stdin_data: svg, binmode: true)
+  def size_limit
+    return [] unless @max_pixels
+
+    root = Nokogiri::XML(@svg).root
+    return [] if [root['width'].to_f, root['height'].to_f].max <= @max_pixels
+
+    ['--width', @max_pixels.to_s, '--height', @max_pixels.to_s, '--keep-aspect-ratio']
+  end
+
+  def render_png(svg, *options)
+    data, status = Open3.capture2('rsvg-convert', '-f', 'png', *options, stdin_data: svg, binmode: true)
     raise "rsvg-convert failed (exit #{status.exitstatus})" unless status.success?
 
     data

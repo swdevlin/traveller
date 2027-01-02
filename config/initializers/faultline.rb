@@ -212,11 +212,12 @@ Faultline.configure do |config|
   # =============================================================================
 
   # Enable Rack middleware to catch unhandled exceptions automatically
-  config.enable_middleware = true
+  # Off in tests: it traces every line of Ruby a request runs, which makes request tests several times slower.
+  config.enable_middleware = !Rails.env.test?
 
   # Subscribe to Rails error reporting API (Rails.error.report/handle/record)
   # This captures errors from background jobs and explicit Rails.error calls
-  config.register_error_subscriber = true
+  config.register_error_subscriber = !Rails.env.test?
 
   # Paths to ignore (no error tracking for these)
   config.middleware_ignore_paths = ['/assets', '/up', '/health', '/admin/faultline']
@@ -264,7 +265,7 @@ Faultline.configure do |config|
 
   # Enable basic APM to track request performance metrics.
   # Captures response times, database queries, and throughput per endpoint.
-  config.enable_apm = true
+  config.enable_apm = !Rails.env.test?
 
   # Sample rate for high-traffic apps (0.0 to 1.0, default: 1.0 = every request)
   # config.apm_sample_rate = 1.0

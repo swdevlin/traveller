@@ -19,11 +19,16 @@ class StarSurveyFormTest < ActiveSupport::TestCase
     @giant = add_planet('GasGiant', 3.5)
     @far = add_planet('TerrestrialPlanet', 5.0)
     OrbitSequenceAssigner.new(@system).assign!
+    # Otherwise it still counts its orbit as just changed, and each body added below renumbers the whole system.
+    @primary.reload
   end
 
-  def add_planet(type, orbit)
+  def add_planet(type, orbit, renumber: true)
     type.constantize.new(star_system: @system, orbiting: @primary, orbit: orbit, au: orbit, eccentricity: 0.1,
-                         size_code: '6').tap { |body| body.save!(validate: false) }
+                         size_code: '6').tap do |body|
+      body.skip_import_callbacks = !renumber
+      body.save!(validate: false)
+    end
   end
 
   def form(star = @primary) = StarSurveyForm.new(star.reload, @campaign)
@@ -220,7 +225,9 @@ class StarSurveyFormTest < ActiveSupport::TestCase
   end
 
   test 'a long list of bodies fits the page and says how many are left out' do
-    80.times { |index| add_planet('TerrestrialPlanet', 6.0 + (index / 10.0)).tap { |body| body.update_columns(orbit_sequence: "A #{index}") } }
+    80.times do |index|
+      add_planet('TerrestrialPlanet', 6.0 + (index / 10.0), renumber: false).update_columns(orbit_sequence: "A #{index}")
+    end
     page = form.pages.first
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 

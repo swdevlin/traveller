@@ -20,6 +20,8 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     @small_far = add_moon('S', 450.0, 40.0)
     @tiny = add_moon('0', 100.0, 5.0)
     OrbitSequenceAssigner.new(@system).assign!
+    # Otherwise it still counts its orbit as just changed, and each body added below renumbers the whole system.
+    @giant.reload
   end
 
   def add_moon(size, diameter, orbit, renumber: false)

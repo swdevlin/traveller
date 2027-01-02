@@ -50,8 +50,14 @@ WebMock.disable_net_connect!(allow_localhost: true)
 class ActiveSupport::TestCase
   parallelize(workers: :number_of_processors)
 
+  # Load the app once here, or every worker loads it again for itself: the build config schema alone takes seconds.
+  # A run too small to be split between workers skips this.
+  parallelize_before_fork { Rails.application.eager_load! }
+
   # Fixture ids are identical in every worker, so give each its own scratch directories.
   parallelize_setup do |worker|
+    # The workers already use every core, so libvips must not start a thread per core in each of them.
+    Vips.concurrency_set(1)
     SectorMapImage.root = Rails.root.join('tmp', 'test_workers', worker.to_s, 'storage')
     Admin::RulebooksController.upload_dir = Rails.root.join('tmp', 'test_workers', worker.to_s, 'rulebook_uploads')
   end

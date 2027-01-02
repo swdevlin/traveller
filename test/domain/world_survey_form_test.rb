@@ -25,6 +25,8 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
                              'previousLiquid' => nil }
     @world.save!(validate: false)
     OrbitSequenceAssigner.new(@system).assign!
+    # Otherwise it still counts its orbit as just changed, and each body added below renumbers the whole system.
+    @world.reload
   end
 
   def form(theme: nil) = WorldSurveyForm.new(@world.reload, @campaign, theme: theme)
@@ -333,10 +335,11 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
 
   test 'a long list of cities fits the page and says how many are left out' do
     120.times { |index| @world.cities.create!(name: "Town #{index}", population: 1000 + index) }
-    page = form.pages.last
+    pages = form.pages
+    page = pages.last
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 
-    assert_operator form.pages.size, :<=, 2
+    assert_operator pages.size, :<=, 2
     assert_operator bottom, :<=, page.height - WorldSurveyForm::MARGIN + 0.01
     assert_includes texts(page), 'Town 119'
     assert(texts(page).any? { |text| text.match?(/\A\+ \d+ more\z/) })
@@ -499,16 +502,12 @@ class WorldSurveyFormTest < ActiveSupport::TestCase
   end
 
   test 'a long list of moons fits the page and says how many are left out' do
-    80.times do |index|
-      moon = Moon.new(star_system: @system, orbiting: @world, orbit: 2.0 + index, eccentricity: 0.1, size_code: '3',
-                      diameter: 1000.0)
-      moon.skip_import_callbacks = true # renumbering the moons after each one would take a minute
-      moon.save!(validate: false)
-    end
-    page = form.pages.last
+    add_moons(80)
+    pages = form.pages
+    page = pages.last
     bottom = page.items.grep(HandoutCanvas::Rect).map { |rect| rect.y + rect.height }.max
 
-    assert_operator form.pages.size, :<=, 2
+    assert_operator pages.size, :<=, 2
     assert_operator bottom, :<=, page.height - WorldSurveyForm::MARGIN + 0.01
     assert(texts(page).any? { |text| text.match?(/\A\+ \d+ more\z/) })
   end

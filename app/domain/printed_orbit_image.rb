@@ -6,6 +6,9 @@ require 'base64'
 # PDFs, at a sensible size, which keeps the PDF small. See MoonOrbitImage and StarOrbitImage.
 module PrintedOrbitImage
   MAX_PIXELS = 1400
+  # A map with many bodies is thousands of pixels across, which takes many seconds to draw and trim at full size. It is
+  # drawn no larger than this, which leaves detail to spare once it is trimmed.
+  MAX_DRAWN_PIXELS = MAX_PIXELS * 2
   THEME = 'light'
   # Pixels of paper kept around the drawing when it is trimmed, so the outermost labels don't touch the edge.
   TRIM_PADDING = 12
@@ -14,7 +17,7 @@ module PrintedOrbitImage
 
   # @return [Array(String, Float)] the data URI and the image's aspect ratio (width over height)
   def self.from_svg(svg, trim: false)
-    image = Vips::Image.new_from_buffer(SvgRasteriser.new(svg).png, '')
+    image = Vips::Image.new_from_buffer(SvgRasteriser.new(svg, max_pixels: MAX_DRAWN_PIXELS).png, '')
     image = trimmed(image) if trim
     image = image.thumbnail_image(MAX_PIXELS, height: MAX_PIXELS, size: :down) if [image.width, image.height].max > MAX_PIXELS
     ["data:image/png;base64,#{Base64.strict_encode64(image.pngsave_buffer)}", image.width.to_f / image.height]

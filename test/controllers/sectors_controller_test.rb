@@ -89,7 +89,7 @@ class SectorsControllerTest < AuthenticatedIntegrationTest
     end
 
     subsectors(:subsector_1_1).update!(build: 'type: STANDARD')
-    Sector.create!(name: 'Empty', x: 999, y: 999, skip_subsector_creation: true).tap do |sector|
+    Sector.create!(name: 'Empty', x: 9, y: 9, skip_subsector_creation: true).tap do |sector|
       Subsector.create!(sector: sector, name: 'Empty A', x: 1, y: 1, build: 'type: STANDARD')
     end
     get sectors_url
@@ -100,7 +100,7 @@ class SectorsControllerTest < AuthenticatedIntegrationTest
   test 'pagination is shown only for multiple pages and resets with filtering' do
     get sectors_url
     assert_select 'nav.pagy', count: 0
-    11.times { |i| Sector.create!(name: "Pagination #{i}", x: 800 + i, y: 800, skip_subsector_creation: true) }
+    11.times { |i| Sector.create!(name: "Pagination #{i}", x: 20 + i, y: 9, skip_subsector_creation: true) }
     get sectors_url
     assert_select 'nav.pagy'
     get sectors_url, params: { q: 'Pagination 10' }
