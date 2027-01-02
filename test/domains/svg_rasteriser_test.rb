@@ -30,4 +30,12 @@ class SvgRasteriserTest < ActiveSupport::TestCase
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>'
     assert_equal svg, SvgRasteriser.new(svg).send(:bake_patterns, svg)
   end
+
+  test 'a drawing larger than the pixel limit is rendered to fit it, and a smaller one is left at its own size' do
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="red"/></svg>'
+    size = ->(limit) { Vips::Image.new_from_buffer(SvgRasteriser.new(svg, max_pixels: limit).png, '').size }
+
+    assert_equal [100, 50], size.call(100)
+    assert_equal [400, 200], size.call(1000)
+  end
 end

@@ -8,6 +8,16 @@ class CampaignTest < ActiveSupport::TestCase
       .to_return(status: status, body: body || { 'Subsectors' => [] }.to_json)
   end
 
+  # A saved campaign with no schema of its own, for tests of what the campaign itself is given on create: building the
+  # schema runs every migration.
+  def create_without_tenant(campaign_type)
+    campaign = Campaign.new(name: 'New Campaign', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: campaign_type)
+    campaign.define_singleton_method(:create_tenant) { }
+    campaign.define_singleton_method(:enqueue_deepnight_setup) { }
+    campaign.save!
+    campaign
+  end
+
   test 'creating a campaign seeds a CampaignRulebook for every existing rulebook' do
     stub_sector_metadata(10, 10)
     campaign = Campaign.create!(name: 'New Campaign', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one),
@@ -139,42 +149,28 @@ class CampaignTest < ActiveSupport::TestCase
   end
 
   test 'creating a deepnight_revelation campaign defaults the starting sector to Incognita Citerior' do
-    campaign = Campaign.create!(name: 'Deepnight', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'deepnight_revelation')
+    campaign = create_without_tenant('deepnight_revelation')
 
     assert_equal(-10, campaign.starting_sector_x)
     assert_equal(-2, campaign.starting_sector_y)
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'creating a deepnight_revelation campaign defaults sophont_check to the rare earth universe variant' do
-    campaign = Campaign.create!(name: 'Deepnight', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'deepnight_revelation')
+    campaign = create_without_tenant('deepnight_revelation')
 
     assert_equal 'rareEarth', campaign.sophont_check
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'creating a charted_space campaign still defaults sophont_check to none' do
-    stub_sector_metadata(10, 10)
-    campaign = Campaign.create!(name: 'Charted', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'charted_space',
-                                 initial_sector_name: 'Spinward Marches', starting_sector_x: 10, starting_sector_y: 10)
+    campaign = create_without_tenant('charted_space')
 
     assert_equal 'none', campaign.sophont_check
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'creating a homebrew campaign still defaults sophont_check to standard' do
-    campaign = Campaign.create!(name: 'Homebrew', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'homebrew')
+    campaign = create_without_tenant('homebrew')
 
     assert_equal 'standard', campaign.sophont_check
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'creating a campaign with no existing rulebooks does not error' do
@@ -294,15 +290,10 @@ class CampaignTest < ActiveSupport::TestCase
   # hex_size
 
   test 'hex_size defaults to medium on create' do
-    stub_sector_metadata(10, 10)
-    campaign = Campaign.create!(name: 'New Campaign', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one),
-                                 initial_sector_name: 'Spinward Marches', starting_sector_x: 10, starting_sector_y: 10)
+    campaign = create_without_tenant('charted_space')
 
     assert_equal 'medium', campaign.hex_size
     assert_equal 40, campaign.hex_size_value
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'hex_size_value maps each size to its pixel value' do
@@ -337,14 +328,9 @@ class CampaignTest < ActiveSupport::TestCase
   # sector_source
 
   test 'charted_space campaigns default sector_source to traveller_map on create' do
-    stub_sector_metadata(10, 10)
-    campaign = Campaign.create!(name: 'New Campaign', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'charted_space',
-                                 initial_sector_name: 'Spinward Marches', starting_sector_x: 10, starting_sector_y: 10)
+    campaign = create_without_tenant('charted_space')
 
     assert_equal 'traveller_map', campaign.sector_source
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'charted_space campaigns with a blank sector_source pick it up on the next save' do
@@ -368,12 +354,9 @@ class CampaignTest < ActiveSupport::TestCase
   end
 
   test 'deepnight_revelation campaigns default sector_source to deepnight_defaults on create' do
-    campaign = Campaign.create!(name: 'Deepnight', slug: "camp-#{SecureRandom.hex(4)}", referee: users(:one), campaign_type: 'deepnight_revelation')
+    campaign = create_without_tenant('deepnight_revelation')
 
     assert_equal 'deepnight_defaults', campaign.sector_source
-  ensure
-    Apartment::Tenant.drop(campaign.schema_name) rescue nil
-    campaign&.destroy
   end
 
   test 'deepnight_revelation campaigns with a blank sector_source pick it up on the next save' do

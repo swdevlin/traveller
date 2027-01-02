@@ -20,6 +20,8 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
     @small_far = add_moon('S', 450.0, 40.0)
     @tiny = add_moon('0', 100.0, 5.0)
     OrbitSequenceAssigner.new(@system).assign!
+    # Otherwise it still counts its orbit as just changed, and each body added below renumbers the whole system.
+    @giant.reload
   end
 
   def add_moon(size, diameter, orbit, renumber: false)
@@ -124,13 +126,16 @@ class GasGiantSurveyFormTest < ActiveSupport::TestCase
   end
 
   test 'a trimmed moon orbit image drops the empty side of the canvas left by an eccentric orbit' do
-    @small_far.update_columns(eccentricity: 0.7)
+    # A moon with no position is drawn at a bearing taken from its id, and a diagonal orbit trims to nearly a square.
+    # Placing the moon at periapsis on the x axis lays its orbit along the width of the canvas.
+    eccentricity = 0.7
+    @small_far.update_columns(eccentricity: eccentricity, orbit_x: @small_far.distance_km * (1 - eccentricity), orbit_y: 0.0)
 
     _, square = MoonOrbitImage.for(@giant.reload, significant_only: false)
     _, trimmed = MoonOrbitImage.for(@giant, significant_only: false, trim: true)
 
     assert_in_delta 1.0, square, 0.001
-    assert_not_in_delta 1.0, trimmed, 0.05
+    assert_operator trimmed, :>, 1.2
   end
 
   test 'is a single page with no map, and no world sections' do

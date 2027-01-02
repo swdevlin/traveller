@@ -26,6 +26,8 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
     @belt = PlanetoidBelt.new(star_system: @system, orbiting: @primary, orbit: 2.7, eccentricity: 0.1, period: 234.0)
     @belt.save!(validate: false)
     OrbitSequenceAssigner.new(@system).assign!
+    # Otherwise it still counts its orbit as just changed, and each body added below renumbers the whole system.
+    @primary.reload
   end
 
   def form = StarSystemClassIiSurveyForm.new(@system.reload, @campaign)
@@ -154,9 +156,12 @@ class StarSystemClassIiSurveyFormTest < ActiveSupport::TestCase
 
   test 'a long list of objects fits the page and says how many are left out' do
     80.times do |index|
-      TerrestrialPlanet.new(star_system: @system, orbiting: @primary, orbit: 4 + (index * 0.1), eccentricity: 0.1,
-                            size_code: '4', period: 100.0).save!(validate: false)
+      planet = TerrestrialPlanet.new(star_system: @system, orbiting: @primary, orbit: 4 + (index * 0.1), eccentricity: 0.1,
+                                     size_code: '4', period: 100.0)
+      planet.skip_import_callbacks = true # the system is numbered once, below
+      planet.save!(validate: false)
     end
+    OrbitSequenceAssigner.new(@system).assign!
 
     page = form
     bottom = page.items.grep(HandoutCanvas::Rect).map { |r| r.y + r.height }.max
