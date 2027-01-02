@@ -22,4 +22,12 @@ class WorldStatisticsHelperTest < ActionView::TestCase
 
     assert_includes total_population_display(stats).to_s, '2.5 million'
   end
+
+  test 'population_summary_fragment is nil when there are no populated worlds' do
+    assert_nil population_summary_fragment(FakeStats.new(0, 0, 0), nil)
+  end
+
+  test 'population_summary_fragment reports incomplete census data when no populated world has a census' do
+    assert_equal 'incomplete census data', population_summary_fragment(FakeStats.new(3, 0, 0), nil)
+  end
 end

@@ -1133,7 +1133,7 @@ codecStarData =
         |> Codec.field "diameter" .diameter (Codec.nullable Codec.float)
         |> Codec.field "temperature" .temperature (Codec.nullable Codec.int)
         |> Codec.field "age" .age Codec.float
-        |> Codec.optionalField "colour" .colour codecStarColour
+        |> Codec.optionalNullableField "colour" .colour codecStarColour
         |> Codec.field "companion" .companion (Codec.nullable <| Codec.lazy (\_ -> codecStarData))
         |> Codec.field "orbit" .orbit Codec.float
         |> Codec.field "period" .period Codec.float

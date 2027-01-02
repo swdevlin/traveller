@@ -1,6 +1,7 @@
 class Allegiance < ApplicationRecord
   include HasWorldStatistics
   include HasHexColour
+  include EnsuresCodes
 
   before_validation { self.background_colour = nil if background_colour.blank? }
   before_validation { self.border_colour     = nil if border_colour.blank? }

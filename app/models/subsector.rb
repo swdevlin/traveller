@@ -169,20 +169,26 @@ class Subsector < ApplicationRecord
   end
 
   def apply_deepnight_defaults!(data)
-    entry = data['subsectors']&.find { |s| s['index'] == letter }
-    return unless entry
+    config = deepnight_config(data)
+    return unless config
 
-    self.name = entry['name']
-
-    config = entry.except('name', 'index')
-    config['unusualChance'] = data['unusualChance'] if !config.key?('unusualChance') && data['unusualChance']
-    config['defaultSI']     = data['defaultSI']     if !config.key?('defaultSI') && data['defaultSI']
-    config['populated']     = data['populated']     if !config.key?('populated') && data['populated'].present?
-    normalize_config!(config)
-
+    self.name = deepnight_entry(data)['name']
     ensure_populated_allegiances(config)
     self.build = YAML.dump(config)
     self.build_source = 'deepnight_books'
+  end
+
+  # The build that a sector's source data gives this subsector. Changes nothing, including the data.
+  def deepnight_config(data)
+    entry = deepnight_entry(data)
+    return unless entry
+
+    config = entry.except('name', 'index').deep_dup
+    config['unusualChance'] = data['unusualChance'] if !config.key?('unusualChance') && data['unusualChance']
+    config['defaultSI']     = data['defaultSI']     if !config.key?('defaultSI') && data['defaultSI']
+    config['populated']     = data['populated'].deep_dup if !config.key?('populated') && data['populated'].present?
+    normalize_config!(config)
+    config
   end
 
   def load_travellermap_defaults!
@@ -213,6 +219,10 @@ class Subsector < ApplicationRecord
     "https://wiki.travellerrpg.com/#{name.tr(' ', '_')}_Subsector"
   end
 
+  def deepnight_entry(data)
+    data['subsectors']&.find { |s| s['index'] == letter }
+  end
+
   def deepnight_sector_data
     path = Rails.root.join('db', 'data', 'sector_defaults', "#{sector.x}_#{sector.y}.yaml")
     return nil unless File.exist?(path)
@@ -230,9 +240,7 @@ class Subsector < ApplicationRecord
       codes << pop.dig(region, 'allegiance')
     end
 
-    codes.compact.uniq.each do |code|
-      Allegiance.find_or_create_by!(code: code) { |a| a.name = code }
-    end
+    Allegiance.ensure_codes(codes)
   end
 
   def normalize_config!(node)
@@ -277,7 +285,8 @@ class Subsector < ApplicationRecord
   end
 
   def uwp_code?(value)
-    value.match?(/\A[0-9A-Za-z][0-9A-Fa-f]{6}-[0-9A-Fa-f]\z/)
+    BuildConfigSchema # Defines UWP_CODE. rubocop:disable Lint/Void
+    value.match?(UWP_CODE)
   end
 
   def normalize_uwp_label(value)

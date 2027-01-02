@@ -1,5 +1,9 @@
 class TravelZone < ApplicationRecord
   include HasHexColour
+  include EnsuresCodes
+
+  # For a zone added because imported data mentions it.
+  DEFAULT_COLOUR = '#6b7280'
 
   validates :code,   presence: true, uniqueness: true
   validates :name,   presence: true

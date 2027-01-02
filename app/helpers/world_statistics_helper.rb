@@ -32,7 +32,10 @@ module WorldStatisticsHelper
     abbreviated_population(stats.total_population.to_i)
   end
 
+  # Nil when nobody lives there: there is no census to report on.
   def population_summary_fragment(stats, highest_population_world)
+    return unless stats.number_of_populated_worlds.positive?
+
     total_text =
       if stats.worlds_with_known_census_count.positive?
         safe_join([abbreviated_population(stats.total_population.to_i), ' population'])

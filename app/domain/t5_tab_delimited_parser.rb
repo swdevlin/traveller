@@ -57,26 +57,11 @@ class T5TabDelimitedParser
   attr_reader :systems
 
   def ensure_allegiances
-    systems.each do |sys|
-      code = sys['Allegiance'].presence
-      next unless code
-
-      Allegiance.find_or_create_by!(code: code) do |a|
-        a.name = code
-      end
-    end
+    Allegiance.ensure_codes(systems.pluck('Allegiance'))
   end
 
   def ensure_travel_zones
-    systems.each do |sys|
-      code = sys['Zone'].presence
-      next unless code
-
-      TravelZone.find_or_create_by!(code: code) do |tz|
-        tz.name   = code
-        tz.colour = '#6b7280'
-      end
-    end
+    TravelZone.ensure_codes(systems.pluck('Zone'), colour: TravelZone::DEFAULT_COLOUR)
   end
 
   def build_plan(survey_index: nil)

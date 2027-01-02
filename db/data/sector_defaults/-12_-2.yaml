@@ -198,13 +198,13 @@ subsectors:
         known: false
         primary:
           type: K5
-        near:
-          type: K5
-          bodies:
-            - uwp: X56A000-0
-            - uwp: Large Gas Giant
-            - uwp: X000000-0
-            - uwp: X000000-0
+          near:
+            type: K5
+            bodies:
+              - uwp: X56A000-0
+              - uwp: Large Gas Giant
+              - uwp: X000000-0
+              - uwp: X000000-0
   - name: Deepn I
     type: SPARSE
     index: I

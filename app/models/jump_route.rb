@@ -19,6 +19,7 @@ class JumpRoute < ApplicationRecord
   SECTOR_ROWS = 40
 
   scope :ordered, -> { order(:name) }
+  scope :network, -> { where(route_type: 'network') }
 
   def plotted? = route_type == 'plotted'
   def network? = route_type == 'network'
