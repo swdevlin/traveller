@@ -101,7 +101,7 @@ gem 'pagy'
 
 gem 'dry-schema'
 
-gem 'commonmarker', '~> 3.0'
+gem 'commonmarker', '~> 3.1'
 
 gem 'ultimate_turbo_modal', '~> 3.4'
 
