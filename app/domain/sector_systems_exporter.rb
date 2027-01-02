@@ -27,7 +27,7 @@ class SectorSystemsExporter
 
   def star_systems
     @sector.systems_scope
-           .includes({ parsec: :sector }, :facilities, main_world: :trade_codes)
+           .includes({ parsec: :sector }, :allegiance, :facilities, main_world: :trade_codes)
            .sort_by { |star_system| [star_system.parsec.hex_code, star_system.id] }
   end
 
@@ -40,6 +40,7 @@ class SectorSystemsExporter
     {
       address: star_system.parsec.hex_code,
       name: star_system.name,
+      allegiance: star_system.allegiance&.code,
       uwp: uwp&.to_s,
       significance: star_system.main_world_importance || estimate&.importance,
       wtn: star_system.main_world_wtn || estimate&.world_trade_number,

@@ -5,7 +5,7 @@ class SectorSystemsExporterTest < ActiveSupport::TestCase
     @sector = Sector.create!(name: 'Export Sector', x: 9060, y: 9060, skip_subsector_creation: true)
     @empty_system = build_system('0203')
     @system = build_system('0102', name: 'Regina')
-    @system.update!(main_world: build_world(@system))
+    @system.update!(main_world: build_world(@system), allegiance: allegiances(:one))
     @system.facilities = [facility('N'), facility('S')]
     @system.main_world.trade_codes = [trade_code('Ri'), trade_code('Ag')]
   end
@@ -15,6 +15,7 @@ class SectorSystemsExporterTest < ActiveSupport::TestCase
       {
         address: '0102',
         name: 'Regina',
+        allegiance: '3eIm',
         uwp: 'A788899-C',
         significance: 4,
         wtn: 10.5,
@@ -38,6 +39,7 @@ class SectorSystemsExporterTest < ActiveSupport::TestCase
     system = export[:systems].last
 
     assert_equal '0203', system[:address]
+    assert_nil system[:allegiance]
     assert_nil system[:uwp]
     assert_nil system[:significance]
     assert_nil system[:wtn]
